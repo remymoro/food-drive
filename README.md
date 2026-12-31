@@ -18,12 +18,13 @@ architecture, one business rule per commit.
 ```sh
 npm ci
 npm test
+npm run lint
 npm run typecheck
 ```
 
 ## Continuous integration
 
-Every pull request runs the type check and the tests, blocks on high or critical
+Every pull request runs the import rules, the type check and the tests, blocks on high or critical
 advisories in production dependencies, and scans the Git history for secrets.
 
 ## Layout
@@ -32,7 +33,10 @@ Code is organised by bounded context first, then by zone:
 
 ```
 libs/food-drive/domain   business rules, no framework and no database
+tools/architecture       tests that the import rules really refuse
 ```
+
+`npm run lint` refuses an import that breaks these zones.
 
 ## Data
 

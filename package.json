@@ -9,12 +9,16 @@
   },
   "scripts": {
     "test": "nx run-many -t test",
-    "typecheck": "tsc -p tsconfig.json"
+    "typecheck": "tsc -p tsconfig.json",
+    "lint": "eslint ."
   },
   "devDependencies": {
+    "@nx/eslint-plugin": "^24.2.1",
     "@types/node": "^24.19.5",
+    "eslint": "^10.17.0",
     "nx": "^24.2.1",
     "typescript": "~6.0.3",
+    "typescript-eslint": "^8.79.0",
     "vitest": "~5.1.2"
   },
   "overrides": {

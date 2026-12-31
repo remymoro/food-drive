@@ -6,6 +6,7 @@
     "default": ["{projectRoot}/**/*", "sharedGlobals"],
     "sharedGlobals": [
       "{workspaceRoot}/package-lock.json",
+      "{workspaceRoot}/eslint.config.mjs",
       "{workspaceRoot}/tsconfig.json",
       "{workspaceRoot}/vitest.config.mts"
     ]
