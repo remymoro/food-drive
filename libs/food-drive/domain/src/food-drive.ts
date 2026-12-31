@@ -1,6 +1,7 @@
 import { DomainError } from '@food-drive/shared-domain';
 import { CalendarDay } from './calendar-day.js';
 import { FoodDriveName } from './food-drive-name.js';
+import type { FoodDriveStarted } from './food-drive-started.js';
 import { Period } from './period.js';
 
 export type FoodDriveStatus = 'preparation' | 'running';
@@ -76,7 +77,7 @@ export class FoodDrive {
    * Opens the weighings. Stores that have not answered do not prevent it.
    * @param now the current instant, given by the clock of the use case
    */
-  start({ hasParticipatingStore }: { hasParticipatingStore: boolean }, now: Date): void {
+  start({ hasParticipatingStore }: { hasParticipatingStore: boolean }, now: Date): FoodDriveStarted {
     this.assertInPreparation();
     if (this.period.start.isAfter(CalendarDay.inParis(now))) {
       throw new DomainError(
@@ -91,6 +92,7 @@ export class FoodDrive {
       );
     }
     this.currentStatus = 'running';
+    return { type: 'food-drive-started', foodDriveId: this.id, at: now.toISOString() };
   }
 
   assertInPreparation(): void {

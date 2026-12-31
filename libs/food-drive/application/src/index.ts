@@ -10,9 +10,12 @@ export {
 } from './declare-store-participation.js';
 export type { Directory } from './directory.js';
 export { EditFoodDrive, type EditFoodDriveCommand } from './edit-food-drive.js';
+export type { EventPublisher } from './event-publisher.js';
 export type { FoodDriveRepository } from './food-drive.repository.js';
 export type { IdGenerator } from './id-generator.js';
 export { ListPendingCenters } from './list-pending-centers.js';
+export type { Notification, NotificationRepository } from './notification.repository.js';
+export { NotifyCentersOfStart } from './notify-centers-of-start.js';
 export { ReassignStore, type ReassignStoreCommand } from './reassign-store.js';
 export { StartFoodDrive } from './start-food-drive.js';
 export type { StoreListValidationRepository } from './store-list-validation.repository.js';

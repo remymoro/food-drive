@@ -1,0 +1,13 @@
+/** A message shown inside the application to the managers of a center. */
+export interface Notification {
+  centerId: string;
+  type: 'food-drive-started';
+  foodDriveId: string;
+  /** ISO 8601 instant, in UTC. */
+  at: string;
+}
+
+/** Port: where notifications are kept. */
+export interface NotificationRepository {
+  add(notification: Notification): Promise<void>;
+}
