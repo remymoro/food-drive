@@ -77,3 +77,46 @@ describe('reloading a food drive', () => {
     expect(FoodDrive.restore(old).toSnapshot()).toEqual(old);
   });
 });
+
+describe('editing a food drive', () => {
+  const edited = { name: 'Collecte de printemps', startDay: '2027-02-12', endDay: '2027-03-20' };
+
+  it('changes the name and the days during the preparation', () => {
+    const foodDrive = FoodDrive.create(valid, now);
+
+    foodDrive.edit(edited, now);
+
+    expect(foodDrive.toSnapshot()).toEqual({ ...valid, ...edited, status: 'preparation' });
+  });
+
+  it('is refused once the food drive has started', () => {
+    const running = FoodDrive.restore({ ...valid, status: 'running' });
+
+    expect(() => running.edit(edited, now)).toThrow(
+      expect.objectContaining({ code: 'food-drive-not-in-preparation' }),
+    );
+    expect(running.toSnapshot()).toEqual({ ...valid, status: 'running' });
+  });
+
+  it.each([
+    ['an empty name', { name: '' }, 'food-drive-name-required'],
+    ['an end before the start', { endDay: '2027-02-11' }, 'period-end-not-after-start'],
+    ['a new start in the past', { startDay: '2027-01-09' }, 'food-drive-start-in-past'],
+  ])('refuses %s and changes nothing', (_, change, code) => {
+    const foodDrive = FoodDrive.create(valid, now);
+
+    expect(() => foodDrive.edit({ ...edited, ...change }, now)).toThrow(
+      expect.objectContaining({ code }),
+    );
+    expect(foodDrive.toSnapshot()).toEqual({ ...valid, status: 'preparation' });
+  });
+
+  it('can still fix the name when the planned start has gone by', () => {
+    const foodDrive = FoodDrive.create(valid, now);
+    const dayAfterStart = new Date('2027-02-06T09:00:00Z');
+
+    foodDrive.edit({ ...valid, name: 'Collecte 47' }, dayAfterStart);
+
+    expect(foodDrive.name.value).toBe('Collecte 47');
+  });
+});

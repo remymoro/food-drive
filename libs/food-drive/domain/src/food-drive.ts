@@ -3,7 +3,7 @@ import { CalendarDay } from './calendar-day.js';
 import { FoodDriveName } from './food-drive-name.js';
 import { Period } from './period.js';
 
-export type FoodDriveStatus = 'preparation';
+export type FoodDriveStatus = 'preparation' | 'running';
 
 /** Plain data, the only shape that leaves the domain to be stored. */
 export interface FoodDriveSnapshot {
@@ -18,8 +18,8 @@ export interface FoodDriveSnapshot {
 export class FoodDrive {
   private constructor(
     readonly id: string,
-    readonly name: FoodDriveName,
-    readonly period: Period,
+    private currentName: FoodDriveName,
+    private currentPeriod: Period,
     readonly status: FoodDriveStatus,
   ) {}
 
@@ -36,9 +36,7 @@ export class FoodDrive {
       CalendarDay.parse(params.startDay),
       CalendarDay.parse(params.endDay),
     );
-    if (CalendarDay.inParis(now).isAfter(period.start)) {
-      throw new DomainError('food-drive-start-in-past', 'A food drive cannot start in the past.');
-    }
+    assertNotInPast(period, now);
     return new FoodDrive(params.id, name, period, 'preparation');
   }
 
@@ -55,6 +53,42 @@ export class FoodDrive {
     );
   }
 
+  /**
+   * Changes the name and the days, before the start only.
+   * @param now the current instant, given by the clock of the use case
+   */
+  edit(params: { name: string; startDay: string; endDay: string }, now: Date): void {
+    this.assertInPreparation();
+    const name = FoodDriveName.create(params.name);
+    const period = Period.create(
+      CalendarDay.parse(params.startDay),
+      CalendarDay.parse(params.endDay),
+    );
+    // A late start must not prevent fixing the name: only a new day is checked.
+    if (period.start.value !== this.period.start.value) {
+      assertNotInPast(period, now);
+    }
+    this.currentName = name;
+    this.currentPeriod = period;
+  }
+
+  assertInPreparation(): void {
+    if (this.status !== 'preparation') {
+      throw new DomainError(
+        'food-drive-not-in-preparation',
+        'This is only possible while the food drive is in preparation.',
+      );
+    }
+  }
+
+  get name(): FoodDriveName {
+    return this.currentName;
+  }
+
+  get period(): Period {
+    return this.currentPeriod;
+  }
+
   toSnapshot(): FoodDriveSnapshot {
     return {
       id: this.id,
@@ -68,5 +102,11 @@ export class FoodDrive {
   /** The year of the campaign: the one of its first day. */
   get year(): number {
     return this.period.start.year;
+  }
+}
+
+function assertNotInPast(period: Period, now: Date): void {
+  if (CalendarDay.inParis(now).isAfter(period.start)) {
+    throw new DomainError('food-drive-start-in-past', 'A food drive cannot start in the past.');
   }
 }
