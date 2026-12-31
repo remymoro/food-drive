@@ -1,3 +1,4 @@
+import type { Reason } from './reason.js';
 import type { Signature } from './signature.js';
 
 export type ParticipationStatus = 'participates' | 'declines' | 'unanswered';
@@ -6,6 +7,7 @@ export type ParticipationStatus = 'participates' | 'declines' | 'unanswered';
 export type ParticipationEvent = Readonly<
   { by: string; at: string } & (
     | { type: 'answered'; participates: boolean }
+    | { type: 'corrected'; participates: boolean; reason: string }
     | { type: 'reassigned'; fromCenterId: string; toCenterId: string }
   )
 >;
@@ -56,6 +58,14 @@ export class StoreParticipation {
     this.record({ type: 'answered', participates, by, at });
   }
 
+  /** The administrator replaces the answer, and says why. */
+  correct(participates: boolean, reason: Reason, { by, at }: Signature): void {
+    if (this.status === (participates ? 'participates' : 'declines')) {
+      return;
+    }
+    this.record({ type: 'corrected', participates, reason: reason.value, by, at });
+  }
+
   /**
    * Another center takes care of the store, for this food drive only. The store
    * keeps its answer: a new center does not change its decision.
@@ -81,7 +91,9 @@ export class StoreParticipation {
 
   /** Silence is not a refusal. */
   get status(): ParticipationStatus {
-    const answer = this.events.findLast((event) => event.type === 'answered');
+    const answer = this.events.findLast(
+      (event) => event.type === 'answered' || event.type === 'corrected',
+    );
     if (!answer) {
       return 'unanswered';
     }

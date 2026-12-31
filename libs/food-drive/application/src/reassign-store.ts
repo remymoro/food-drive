@@ -1,9 +1,10 @@
-import { Signature, StoreParticipation } from '@food-drive/food-drive-domain';
+import { Signature } from '@food-drive/food-drive-domain';
 import type { Clock } from '@food-drive/shared-application';
 import { DomainError } from '@food-drive/shared-domain';
 import type { Directory } from './directory.js';
 import type { FoodDriveRepository } from './food-drive.repository.js';
 import { getFoodDrive } from './get-food-drive.js';
+import { participationOf } from './participation-of.js';
 import type { StoreParticipationRepository } from './store-participation.repository.js';
 
 export interface ReassignStoreCommand {
@@ -36,25 +37,17 @@ export class ReassignStore {
     if (!(await this.directory.centerIds()).includes(toCenterId)) {
       throw new DomainError('center-not-found', `There is no active center "${toCenterId}".`);
     }
-    const participation =
-      (await this.participations.find(foodDriveId, storeId)) ??
-      (await this.openParticipation(foodDriveId, storeId));
+    const participation = await participationOf(
+      this.participations,
+      this.directory,
+      foodDriveId,
+      storeId,
+    );
     // Saving here would freeze the center of a store that nobody exchanged.
     if (participation.managingCenterId === toCenterId) {
       return;
     }
     participation.reassignTo(toCenterId, Signature.create(reassignedBy, this.clock.now()));
     await this.participations.save(participation);
-  }
-
-  private async openParticipation(
-    foodDriveId: string,
-    storeId: string,
-  ): Promise<StoreParticipation> {
-    const managingCenterId = await this.directory.centerOfStore(storeId);
-    if (!managingCenterId) {
-      throw new DomainError('store-not-found', `There is no store "${storeId}".`);
-    }
-    return StoreParticipation.open({ foodDriveId, storeId, managingCenterId });
   }
 }
