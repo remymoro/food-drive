@@ -30,6 +30,7 @@ export const GLOSSARY: readonly Term[] = [
 
   // Weighing and closing
   { french: 'poids', code: 'Weight', definition: 'What one line weighs, to the gram.' },
+  { french: 'ligne de pesée', code: 'WeighingLine', definition: 'One product family and its weight, inside a weighing.' },
   { french: 'passage', code: 'Weighing', definition: 'One delivery weighed for one store, with its lines. Also called "pesée".' },
   { french: 'passage annulé', code: 'CancelledWeighing', definition: 'A weighing entered by mistake: still visible, no longer counted.' },
   { french: 'saisie tardive', code: 'LateEntry', definition: 'A weighing that arrives after the end. The center must be reopened first.' },
