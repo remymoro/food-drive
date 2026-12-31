@@ -99,16 +99,24 @@ export class Weighing {
   }
 }
 
+/** The order of the lines does not matter. A repeated line counts each time. */
 function haveSameLines(
   one: readonly WeighingLineSnapshot[],
   other: readonly WeighingLineSnapshot[],
 ): boolean {
+  const [left, right] = [one.toSorted(byFamilyThenWeight), other.toSorted(byFamilyThenWeight)];
   return (
-    one.length === other.length &&
-    one.every(
-      (line, index) =>
-        line.productFamilyId === other[index]?.productFamilyId &&
-        line.kilograms === other[index].kilograms,
-    )
+    left.length === right.length &&
+    left.every((line, index) => {
+      const match = right[index];
+      return match !== undefined && byFamilyThenWeight(line, match) === 0;
+    })
   );
+}
+
+function byFamilyThenWeight(a: WeighingLineSnapshot, b: WeighingLineSnapshot): number {
+  if (a.productFamilyId !== b.productFamilyId) {
+    return a.productFamilyId < b.productFamilyId ? -1 : 1;
+  }
+  return a.kilograms - b.kilograms;
 }
