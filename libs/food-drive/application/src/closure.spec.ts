@@ -8,7 +8,7 @@ import {
   ReopenCenter,
   RequestClosure,
 } from './index.js';
-import { InMemoryEventBus, surveySetup } from './testing/index.js';
+import { InMemoryEventBus, InMemoryStoreParticipationRepository, surveySetup } from './testing/index.js';
 
 /** store-1 belongs to center-1 and store-3 to center-2; both participate. */
 async function setup(status: 'preparation' | 'running' | 'finished' = 'running') {
@@ -73,6 +73,7 @@ async function setup(status: 'preparation' | 'running' | 'finished' = 'running')
   return {
     foodDrives,
     participations,
+    progresses,
     events,
     answer,
     refusesApproval,
@@ -210,6 +211,31 @@ describe('the centers that count for the closure', () => {
 
     expect(await requested()).toBe(false);
     await refusesApproval('closure-not-requested');
+  });
+
+  it('must be at least one, even if the closure was already requested', async () => {
+    const { answer, done, refusesApproval } = await setup();
+    await done('center-1');
+    await done('center-2');
+    await answer('store-1', 'center-1', false);
+    await answer('store-3', 'center-2', false);
+
+    await refusesApproval('centers-not-completed');
+  });
+
+  it('do not request a closure when there is none', async () => {
+    const { foodDrives, progresses, requested } = await setup();
+    const none = new InMemoryStoreParticipationRepository();
+    const listener = new RequestClosure(foodDrives, none, progresses);
+
+    await listener.handle({
+      type: 'center-completed',
+      foodDriveId: 'drive-2027',
+      centerId: 'center-1',
+      at: '2027-03-16T10:00:00.000Z',
+    });
+
+    expect(await requested()).toBe(false);
   });
 });
 
