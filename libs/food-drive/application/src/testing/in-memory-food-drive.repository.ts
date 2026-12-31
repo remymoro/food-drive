@@ -1,11 +1,17 @@
-import type { FoodDrive } from '@food-drive/food-drive-domain';
+import { FoodDrive, type FoodDriveSnapshot } from '@food-drive/food-drive-domain';
 import type { FoodDriveRepository } from '../food-drive.repository.js';
 
+/** Stores plain data and rebuilds the aggregate, as a real database would. */
 export class InMemoryFoodDriveRepository implements FoodDriveRepository {
-  readonly #drives = new Map<string, FoodDrive>();
+  readonly #rows = new Map<string, FoodDriveSnapshot>();
 
   async save(foodDrive: FoodDrive): Promise<void> {
-    this.#drives.set(foodDrive.id, foodDrive);
+    this.#rows.set(foodDrive.id, foodDrive.toSnapshot());
+  }
+
+  async findById(id: string): Promise<FoodDrive | undefined> {
+    const row = this.#rows.get(id);
+    return row && FoodDrive.restore(row);
   }
 
   async findByYear(year: number): Promise<FoodDrive | undefined> {
@@ -14,6 +20,6 @@ export class InMemoryFoodDriveRepository implements FoodDriveRepository {
 
   /** For assertions only: what was saved. */
   all(): FoodDrive[] {
-    return [...this.#drives.values()];
+    return [...this.#rows.values()].map((row) => FoodDrive.restore(row));
   }
 }
