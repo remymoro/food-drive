@@ -34,6 +34,7 @@ Code is organised by bounded context first, then by zone:
 ```
 libs/food-drive/domain   business rules, no framework and no database
 tools/architecture       tests that the import rules really refuse
+tools/glossary           business words, French to code
 ```
 
 `npm run lint` refuses an import that breaks these zones.

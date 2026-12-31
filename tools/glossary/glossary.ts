@@ -1,0 +1,35 @@
+/** One word of the business: what people say in French, and its only name in the code. */
+export interface Term {
+  french: string;
+  /** Classes in PascalCase, properties and actions in camelCase. */
+  code: string;
+  definition: string;
+}
+
+export const GLOSSARY: readonly Term[] = [
+  // The food drive
+  { french: 'collecte', code: 'FoodDrive', definition: 'The yearly campaign, from preparation to closing.' },
+  { french: 'centre', code: 'Center', definition: 'A local branch that runs its stores and its volunteers.' },
+  { french: 'magasin', code: 'Store', definition: 'A shop that belongs to one center all year long.' },
+  { french: 'centre gestionnaire', code: 'managingCenter', definition: 'The center in charge of a store for one given food drive.' },
+
+  // Before the start
+  { french: 'recensement', code: 'StoreSurvey', definition: 'The time before the start when each center declares its stores.' },
+  { french: 'participation', code: 'StoreParticipation', definition: 'The answer of a store for one food drive: yes, no, or no answer yet.' },
+  { french: 'notification', code: 'Notification', definition: 'A message shown inside the application. Never an e-mail in version 1.' },
+
+  // Weighing and closing
+  { french: 'passage', code: 'Weighing', definition: 'One delivery weighed for one store, with its lines. Also called "pesée".' },
+  { french: 'passage annulé', code: 'CancelledWeighing', definition: 'A weighing entered by mistake: still visible, no longer counted.' },
+  { french: 'saisie tardive', code: 'LateEntry', definition: 'A weighing that arrives after the end. The center must be reopened first.' },
+  { french: 'réouverture', code: 'reopening', definition: 'An administrator lets a finished center weigh again, with a reason.' },
+
+  // Products
+  { french: 'famille', code: 'ProductFamily', definition: 'The main group of a product, refined by a subfamily.' },
+  { french: 'sous-famille', code: 'ProductSubfamily', definition: 'The detailed group of a product inside its family.' },
+
+  // People and schedules
+  { french: 'bénévole', code: 'Volunteer', definition: 'A person registered in a center, at any time of the year.' },
+  { french: 'créneau', code: 'Shift', definition: 'A time slot given to a volunteer.' },
+  { french: 'transport', code: 'TransportShift', definition: 'A driving shift. The shift has this type, not the person.' },
+];

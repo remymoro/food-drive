@@ -13,6 +13,8 @@ Code and repository documentation are written in English.
 - Never add real data, secrets, internal documents or infrastructure addresses.
 - Ask before adding a structural dependency or changing a security setting.
 - Run `npm run lint`, `npm run typecheck` and `npm test` before opening a pull request.
+- Name things with the words of `tools/glossary/glossary.ts`. A new business word
+  is added there in the same pull request.
 
 ## Review guidelines
 
