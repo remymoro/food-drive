@@ -1,4 +1,9 @@
 export { CalendarDay } from './calendar-day.js';
+export {
+  CenterProgress,
+  type CenterProgressEvent,
+  type CenterProgressSnapshot,
+} from './center-progress.js';
 export { FoodDriveName } from './food-drive-name.js';
 export type { FoodDriveStarted } from './food-drive-started.js';
 export { FoodDrive, type FoodDriveSnapshot, type FoodDriveStatus } from './food-drive.js';

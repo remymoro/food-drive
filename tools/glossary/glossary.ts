@@ -34,6 +34,7 @@ export const GLOSSARY: readonly Term[] = [
   { french: 'passage', code: 'Weighing', definition: 'One delivery weighed for one store, with its lines. Also called "pesée".' },
   { french: 'passage annulé', code: 'CancelledWeighing', definition: 'A weighing entered by mistake: still visible, no longer counted.' },
   { french: 'saisie tardive', code: 'LateEntry', definition: 'A weighing that arrives after the end. The center must be reopened first.' },
+  { french: 'avancement d’un centre', code: 'CenterProgress', definition: 'Where a center stands in the entries of one food drive.' },
   { french: 'réouverture', code: 'reopening', definition: 'An administrator lets a finished center weigh again, with a reason.' },
 
   // Products

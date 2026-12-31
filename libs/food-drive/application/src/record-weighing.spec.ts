@@ -4,7 +4,7 @@ import { RecordWeighing } from './index.js';
 import { SequentialIds, surveySetup } from './testing/index.js';
 
 async function setup(status: 'preparation' | 'running' | 'finished' = 'running') {
-  const { foodDrives, participations, directory, weighings, clock } = await surveySetup({
+  const { foodDrives, participations, directory, weighings, progresses, clock } = await surveySetup({
     status,
     now: '2027-02-06T10:00:00Z',
   });
@@ -31,6 +31,7 @@ async function setup(status: 'preparation' | 'running' | 'finished' = 'running')
     foodDrives,
     participations,
     weighings,
+    progresses,
     directory,
     new SequentialIds('weighing'),
     clock,
