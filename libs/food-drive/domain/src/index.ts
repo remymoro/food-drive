@@ -12,3 +12,4 @@ export {
   type ParticipationStatus,
   type StoreParticipationSnapshot,
 } from './store-participation.js';
+export { Weight } from './weight.js';
