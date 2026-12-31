@@ -1,3 +1,4 @@
+export { CorrectStoreAnswer, type CorrectStoreAnswerCommand } from './correct-store-answer.js';
 export { CreateFoodDrive, type CreateFoodDriveCommand } from './create-food-drive.js';
 export {
   DeclareStoreParticipation,

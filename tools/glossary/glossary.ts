@@ -21,6 +21,8 @@ export const GLOSSARY: readonly Term[] = [
   { french: 'échange', code: 'reassignment', definition: 'Another center takes care of a store, for one food drive only.' },
   { french: 'transfert', code: 'transfer', definition: 'A store moves to another center for good, in the directory.' },
   { french: 'validation de la liste', code: 'StoreListValidation', definition: 'A center says, once, that its list of stores is ready.' },
+  { french: 'correction', code: 'correction', definition: 'The administrator replaces the answer a center gave for a store.' },
+  { french: 'raison', code: 'Reason', definition: 'Why an administrator did something unusual.' },
   { french: 'signature', code: 'Signature', definition: 'Who did something, and when.' },
   { french: 'notification', code: 'Notification', definition: 'A message shown inside the application. Never an e-mail in version 1.' },
 
