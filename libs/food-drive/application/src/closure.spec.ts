@@ -1,5 +1,5 @@
 import { Signature, StoreParticipation } from '@food-drive/food-drive-domain';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   ApproveClosure,
   CancelClosureRequest,
@@ -55,7 +55,35 @@ async function setup(status: 'preparation' | 'running' | 'finished' = 'running')
   const drive = async () => (await foodDrives.findById('drive-2027'))?.toSnapshot();
   const saved = async () => (await drive())?.status;
   const requested = async () => (await drive())?.closureRequested ?? false;
-  return { participations, approve, saved, requested, done, force, reopen };
+  /** Adds a participating store, or one whose answer is no. */
+  const answer = async (storeId: string, managingCenterId: string, participates: boolean) => {
+    const store = StoreParticipation.open({ foodDriveId: 'drive-2027', storeId, managingCenterId });
+    store.answer(participates, Signature.create('manager-1', new Date('2027-01-12T10:00:00Z')));
+    await participations.save(store);
+  };
+  /** Checks that a refused approval writes nothing at all. */
+  const refusesApproval = async (code: string) => {
+    const before = await drive();
+    const save = vi.spyOn(foodDrives, 'save');
+    await expect(approve.execute('drive-2027')).rejects.toMatchObject({ code });
+    expect(save).not.toHaveBeenCalled();
+    expect(await drive()).toEqual(before);
+    save.mockRestore();
+  };
+  return {
+    foodDrives,
+    participations,
+    events,
+    answer,
+    refusesApproval,
+    drive,
+    approve,
+    saved,
+    requested,
+    done,
+    force,
+    reopen,
+  };
 }
 
 const FORCE = { foodDriveId: 'drive-2027', centerId: 'center-2', forcedBy: 'admin-1' };
@@ -98,34 +126,28 @@ describe('the closure of a food drive', () => {
   });
 
   it('cannot be approved while a single center is late', async () => {
-    const { approve, saved, done } = await setup();
+    const { done, refusesApproval } = await setup();
     await done('center-1');
 
-    await expect(approve.execute('drive-2027')).rejects.toMatchObject({
-      code: 'closure-not-requested',
-    });
-    expect(await saved()).toBe('running');
+    await refusesApproval('closure-not-requested');
   });
 
   it('is cancelled by a reopening, then requested again', async () => {
-    const { approve, saved, requested, done, reopen } = await setup();
+    const { refusesApproval, requested, done, reopen } = await setup();
     await done('center-1');
     await done('center-2');
 
     await reopen.execute(REOPEN);
 
     expect(await requested()).toBe(false);
-    await expect(approve.execute('drive-2027')).rejects.toMatchObject({
-      code: 'closure-not-requested',
-    });
-    expect(await saved()).toBe('running');
+    await refusesApproval('closure-not-requested');
 
     await done('center-2');
     expect(await requested()).toBe(true);
   });
 
   it('checks the centers again when approved', async () => {
-    const { participations, approve, saved, done } = await setup();
+    const { participations, refusesApproval, done } = await setup();
     await done('center-1');
     await done('center-2');
     // A center joins after the request, and is not done.
@@ -137,21 +159,15 @@ describe('the closure of a food drive', () => {
     late.answer(true, Signature.create('admin-1', new Date('2027-03-16T11:00:00Z')));
     await participations.save(late);
 
-    await expect(approve.execute('drive-2027')).rejects.toMatchObject({
-      code: 'centers-not-completed',
-    });
-    expect(await saved()).toBe('running');
+    await refusesApproval('centers-not-completed');
   });
 
   it.each(['preparation', 'finished'] as const)(
     'cannot be approved for a food drive in %s',
     async (status) => {
-      const { approve, saved } = await setup(status);
+      const { refusesApproval } = await setup(status);
 
-      await expect(approve.execute('drive-2027')).rejects.toMatchObject({
-        code: 'food-drive-not-running',
-      });
-      expect(await saved()).toBe(status);
+      await refusesApproval('food-drive-not-running');
     },
   );
 
@@ -161,5 +177,81 @@ describe('the closure of a food drive', () => {
     await expect(approve.execute('unknown')).rejects.toMatchObject({
       code: 'food-drive-not-found',
     });
+  });
+});
+
+describe('the centers that count for the closure', () => {
+  it('leave out a center without a participating store', async () => {
+    const { answer, requested, done } = await setup();
+    await answer('store-4', 'center-3', false);
+
+    await done('center-1');
+    await done('center-2');
+
+    expect(await requested()).toBe(true);
+  });
+
+  it('are counted once, whatever their number of stores', async () => {
+    const { answer, events, approve, saved, done } = await setup();
+    await answer('store-2', 'center-1', true);
+
+    await done('center-1');
+    await done('center-2');
+    await approve.execute('drive-2027');
+
+    expect(events.published().filter((event) => event.type === 'center-completed')).toHaveLength(2);
+    expect(await saved()).toBe('finished');
+  });
+
+  it('request nothing when no center takes part any more', async () => {
+    const { answer, requested, refusesApproval } = await setup();
+    await answer('store-1', 'center-1', false);
+    await answer('store-3', 'center-2', false);
+
+    expect(await requested()).toBe(false);
+    await refusesApproval('closure-not-requested');
+  });
+});
+
+describe('an approved closure', () => {
+  it('leaves no request behind', async () => {
+    const { approve, drive, done } = await setup();
+    await done('center-1');
+    await done('center-2');
+
+    await approve.execute('drive-2027');
+
+    expect(await drive()).toEqual({
+      id: 'drive-2027',
+      name: 'Collecte 2027',
+      startDay: '2027-02-05',
+      endDay: '2027-03-15',
+      status: 'finished',
+    });
+  });
+
+  it('cannot be approved twice', async () => {
+    const { approve, done, refusesApproval } = await setup();
+    await done('center-1');
+    await done('center-2');
+    await approve.execute('drive-2027');
+
+    await refusesApproval('food-drive-not-running');
+  });
+});
+
+describe('a closure request that was lost on the way', () => {
+  it('comes back when the center is reopened and done again', async () => {
+    const { foodDrives, requested, done, reopen } = await setup();
+    await done('center-1');
+    // The center is saved, then the listener fails to save the request.
+    vi.spyOn(foodDrives, 'save').mockRejectedValueOnce(new Error('storage unavailable'));
+    await expect(done('center-2')).rejects.toThrow('storage unavailable');
+    expect(await requested()).toBe(false);
+
+    await reopen.execute(REOPEN);
+    await done('center-2');
+
+    expect(await requested()).toBe(true);
   });
 });
