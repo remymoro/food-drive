@@ -1,7 +1,7 @@
 import { CenterProgress, Reason, Signature, StoreParticipation } from '@food-drive/food-drive-domain';
 import { describe, expect, it } from 'vitest';
 import { CompleteCenter, ForceCenterCompletion, RecordWeighing, ReopenCenter } from './index.js';
-import { SequentialIds, surveySetup } from './testing/index.js';
+import { InMemoryEventBus, SequentialIds, surveySetup } from './testing/index.js';
 
 /** A running food drive whose last day is 15 March 2027, with one participating store. */
 async function setup(now: string, status: 'preparation' | 'running' | 'finished' = 'running') {
@@ -44,13 +44,14 @@ async function setup(now: string, status: 'preparation' | 'running' | 'finished'
     weighings,
     directory,
     clock,
+    new InMemoryEventBus(),
   );
   const completion = {
     foodDriveId: 'drive-2027',
     centerId: 'center-1',
     completedBy: 'center-1-account',
   };
-  const reopen = new ReopenCenter(foodDrives, progresses, clock);
+  const reopen = new ReopenCenter(foodDrives, progresses, clock, new InMemoryEventBus());
   const reopening = {
     foodDriveId: 'drive-2027',
     centerId: 'center-1',
@@ -65,6 +66,7 @@ async function setup(now: string, status: 'preparation' | 'running' | 'finished'
     progresses,
     directory,
     clock,
+    new InMemoryEventBus(),
   );
   const forcing = { foodDriveId: 'drive-2027', centerId: 'center-1', forcedBy: 'admin-1' };
   return {

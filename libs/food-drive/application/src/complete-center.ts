@@ -2,6 +2,7 @@ import { CenterProgress, Reason, Signature } from '@food-drive/food-drive-domain
 import type { Clock } from '@food-drive/shared-application';
 import type { CenterProgressRepository } from './center-progress.repository.js';
 import type { Directory } from './directory.js';
+import type { EventPublisher } from './event-publisher.js';
 import type { FoodDriveRepository } from './food-drive.repository.js';
 import { getFoodDrive } from './get-food-drive.js';
 import { assertParticipatingCenter } from './participating-center.js';
@@ -26,6 +27,7 @@ export class CompleteCenter {
     private readonly weighings: WeighingRepository,
     private readonly directory: Directory,
     private readonly clock: Clock,
+    private readonly events: EventPublisher,
   ) {}
 
   async execute(command: CompleteCenterCommand): Promise<void> {
@@ -37,7 +39,7 @@ export class CompleteCenter {
     const progress =
       (await this.progresses.find(foodDriveId, centerId)) ??
       CenterProgress.open(foodDriveId, centerId);
-    progress.complete(
+    const event = progress.complete(
       {
         hasWeighed: (await this.weighings.countForCenter(foodDriveId, centerId)) > 0,
         reason: command.reason === undefined ? undefined : Reason.create(command.reason),
@@ -45,5 +47,6 @@ export class CompleteCenter {
       Signature.create(command.completedBy, this.clock.now()),
     );
     await this.progresses.save(progress);
+    await this.events.publish(event);
   }
 }

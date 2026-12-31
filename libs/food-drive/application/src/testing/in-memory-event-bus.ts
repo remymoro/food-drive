@@ -1,28 +1,32 @@
-import type { FoodDriveStarted } from '@food-drive/food-drive-domain';
+import type { DomainEvent } from '@food-drive/food-drive-domain';
 import type { EventPublisher } from '../event-publisher.js';
 
-interface Listener {
-  handle(event: FoodDriveStarted): Promise<void>;
+type EventOf<Type extends DomainEvent['type']> = Extract<DomainEvent, { type: Type }>;
+
+interface Listener<Event> {
+  handle(event: Event): Promise<void>;
 }
 
-/** Hands each event to its listeners, one after the other. */
+/** Hands each event to the listeners of its type, one after the other. */
 export class InMemoryEventBus implements EventPublisher {
-  readonly #listeners: Listener[] = [];
-  readonly #published: FoodDriveStarted[] = [];
+  readonly #listeners: { type: string; listener: Listener<never> }[] = [];
+  readonly #published: DomainEvent[] = [];
 
-  subscribe(listener: Listener): void {
-    this.#listeners.push(listener);
+  subscribe<Type extends DomainEvent['type']>(type: Type, listener: Listener<EventOf<Type>>): void {
+    this.#listeners.push({ type, listener });
   }
 
-  async publish(event: FoodDriveStarted): Promise<void> {
+  async publish(event: DomainEvent): Promise<void> {
     this.#published.push(event);
-    for (const listener of this.#listeners) {
-      await listener.handle(event);
+    for (const { type, listener } of this.#listeners) {
+      if (type === event.type) {
+        await listener.handle(event as never);
+      }
     }
   }
 
   /** For assertions only. */
-  published(): FoodDriveStarted[] {
+  published(): DomainEvent[] {
     return this.#published;
   }
 }

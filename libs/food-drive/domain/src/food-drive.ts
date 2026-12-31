@@ -13,6 +13,8 @@ export interface FoodDriveSnapshot {
   startDay: string;
   endDay: string;
   status: FoodDriveStatus;
+  /** Present while the closure awaits the approval of the administrator. */
+  closureRequested?: true;
 }
 
 /** The yearly campaign. Aggregate root of this context. */
@@ -22,6 +24,7 @@ export class FoodDrive {
     private currentName: FoodDriveName,
     private currentPeriod: Period,
     private currentStatus: FoodDriveStatus,
+    private isClosureRequested = false,
   ) {}
 
   /**
@@ -51,6 +54,7 @@ export class FoodDrive {
       FoodDriveName.restore(snapshot.name),
       Period.restore(CalendarDay.parse(snapshot.startDay), CalendarDay.parse(snapshot.endDay)),
       snapshot.status,
+      snapshot.closureRequested ?? false,
     );
   }
 
@@ -95,9 +99,24 @@ export class FoodDrive {
     return { type: 'food-drive-started', foodDriveId: this.id, at: now.toISOString() };
   }
 
-  /** The weighings stop. One late center is enough to block. */
-  finish({ allCentersCompleted }: { allCentersCompleted: boolean }): void {
+  /** Every center is done: the administrator can now approve the closure. */
+  requestClosure(): void {
     this.assertRunning();
+    this.isClosureRequested = true;
+  }
+
+  /** A center weighs again: the request no longer holds. */
+  cancelClosureRequest(): void {
+    this.assertRunning();
+    this.isClosureRequested = false;
+  }
+
+  /** The weighings stop. One late center is enough to block. */
+  approveClosure({ allCentersCompleted }: { allCentersCompleted: boolean }): void {
+    this.assertRunning();
+    if (!this.isClosureRequested) {
+      throw new DomainError('closure-not-requested', 'No closure awaits an approval.');
+    }
     if (!allCentersCompleted) {
       throw new DomainError(
         'centers-not-completed',
@@ -105,6 +124,7 @@ export class FoodDrive {
       );
     }
     this.currentStatus = 'finished';
+    this.isClosureRequested = false;
   }
 
   assertInPreparation(): void {
@@ -159,6 +179,7 @@ export class FoodDrive {
       startDay: this.period.start.value,
       endDay: this.period.end.value,
       status: this.status,
+      ...(this.isClosureRequested && { closureRequested: true }),
     };
   }
 

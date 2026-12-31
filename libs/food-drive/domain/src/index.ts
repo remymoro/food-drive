@@ -5,6 +5,8 @@ export {
   type CenterProgressSnapshot,
 } from './center-progress.js';
 export { FoodDriveName } from './food-drive-name.js';
+export type { CenterCompleted, CenterReopened } from './center-events.js';
+export type { DomainEvent } from './domain-event.js';
 export type { FoodDriveStarted } from './food-drive-started.js';
 export { FoodDrive, type FoodDriveSnapshot, type FoodDriveStatus } from './food-drive.js';
 export { Period } from './period.js';

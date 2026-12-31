@@ -1,4 +1,5 @@
 import { DomainError } from '@food-drive/shared-domain';
+import type { CenterCompleted, CenterReopened } from './center-events.js';
 import type { Reason } from './reason.js';
 import type { Signature } from './signature.js';
 
@@ -42,22 +43,24 @@ export class CenterProgress {
   complete(
     { hasWeighed, reason }: { hasWeighed: boolean; reason: Reason | undefined },
     { by, at }: Signature,
-  ): void {
+  ): CenterCompleted {
     this.assertNotCompleted();
     if (!hasWeighed && !reason) {
       throw new DomainError('reason-required', 'Say why this center has nothing to weigh.');
     }
     this.record({ type: 'completed', ...(reason && { reason: reason.value }), by, at });
+    return this.event('center-completed', at);
   }
 
   /** The administrator ends the entries of a center that did not do it itself. */
-  forceCompletion({ by, at }: Signature): void {
+  forceCompletion({ by, at }: Signature): CenterCompleted {
     this.assertNotCompleted();
     this.record({ type: 'completion-forced', by, at });
+    return this.event('center-completed', at);
   }
 
   /** The administrator lets a done center weigh again, and says why. */
-  reopen(reason: Reason, { by, at }: Signature): void {
+  reopen(reason: Reason, { by, at }: Signature): CenterReopened {
     if (!this.isCompleted) {
       throw new DomainError(
         'center-not-completed',
@@ -65,6 +68,7 @@ export class CenterProgress {
       );
     }
     this.record({ type: 'reopened', reason: reason.value, by, at });
+    return this.event('center-reopened', at);
   }
 
   assertCanWeigh(): void {
@@ -96,6 +100,10 @@ export class CenterProgress {
         `The entries of center "${this.centerId}" are already done.`,
       );
     }
+  }
+
+  private event<Type extends string>(type: Type, at: string) {
+    return { type, foodDriveId: this.foodDriveId, centerId: this.centerId, at };
   }
 
   private record(event: CenterProgressEvent): void {
