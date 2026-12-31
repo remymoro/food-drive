@@ -2,6 +2,8 @@ export {
   AddStoreDuringFoodDrive,
   type AddStoreDuringFoodDriveCommand,
 } from './add-store-during-food-drive.js';
+export type { CenterProgressRepository } from './center-progress.repository.js';
+export { CompleteCenter, type CompleteCenterCommand } from './complete-center.js';
 export { CorrectStoreAnswer, type CorrectStoreAnswerCommand } from './correct-store-answer.js';
 export { CreateFoodDrive, type CreateFoodDriveCommand } from './create-food-drive.js';
 export {
