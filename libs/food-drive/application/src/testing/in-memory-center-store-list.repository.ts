@@ -14,6 +14,11 @@ export class InMemoryCenterStoreListRepository implements CenterStoreListReposit
     return row && CenterStoreList.restore(row);
   }
 
+  async findByStore(foodDriveId: string, storeId: string): Promise<CenterStoreList | undefined> {
+    const lists = await this.findByFoodDrive(foodDriveId);
+    return lists.find((list) => list.participationOf(storeId) !== 'unanswered');
+  }
+
   async findByFoodDrive(foodDriveId: string): Promise<CenterStoreList[]> {
     return this.#rows
       .filter((row) => row.foodDriveId === foodDriveId)
