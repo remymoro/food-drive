@@ -12,6 +12,9 @@ export function statusOfRefusal(code: string): number {
   if (code === 'sign-in-refused') {
     return 401;
   }
+  if (code === 'too-many-attempts') {
+    return 429;
+  }
   if (NOT_ALLOWED.includes(code)) {
     return 403;
   }

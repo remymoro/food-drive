@@ -1,2 +1,3 @@
 export { InMemoryAccountRepository } from './in-memory-account.repository.js';
 export { ReversibleHasher } from './reversible-hasher.js';
+export { InMemorySignInAttemptRepository } from './in-memory-sign-in-attempt.repository.js';

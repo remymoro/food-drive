@@ -13,6 +13,8 @@ import { sessionProviders } from './session/session.providers.js';
 
 export interface ApiOptions {
   database: Database;
+  /** How many proxies of ours stand in front: 0 when browsers talk to the API directly. */
+  trustedProxyHops?: number;
   /** Controllers added to those of the API. */
   controllers?: Type[];
   logger?: LoggerService | LogLevel[];
@@ -23,6 +25,7 @@ class ApiModule {}
 /** The whole API, ready to listen. The tests and the program start the same one. */
 export async function createApi({
   database,
+  trustedProxyHops = 0,
   controllers = [],
   logger = ['error', 'warn', 'log'],
 }: ApiOptions): Promise<NestExpressApplication> {
@@ -42,6 +45,8 @@ export async function createApi({
     logger,
     bodyParser: false,
   });
+  // Only our own proxies are believed when they say where a request comes from.
+  api.set('trust proxy', trustedProxyHops);
   protect(api);
   return api;
 }

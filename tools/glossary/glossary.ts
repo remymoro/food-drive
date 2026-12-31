@@ -50,6 +50,7 @@ export const GLOSSARY: readonly Term[] = [
   { french: 'identifiant', code: 'Login', definition: 'The name typed to sign in.' },
   { french: 'mot de passe', code: 'Password', definition: 'At least 12 characters. It is never kept, not even in a log.' },
   { french: 'connexion', code: 'SignIn', definition: 'Proving with a login and a password that an account is yours.' },
+  { french: 'essai de connexion', code: 'SignInAttempt', definition: 'Counted for 15 minutes, by login and by place, then forgotten.' },
   { french: 'empreinte', code: 'passwordHash', definition: 'What is kept of a password: enough to check it, not to find it again.' },
 
   // Products

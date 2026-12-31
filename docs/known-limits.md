@@ -26,3 +26,11 @@ another service would first need the event to be saved, then sent after the tran
 A message can repeat a password, an e-mail or what somebody typed, so the log keeps only
 the type of the error, its code and the lines of code it went through. Finding the cause
 may then need to play the same action again on invented data.
+
+## Attempts to sign in
+
+The address of an attempt is removed by the next attempt that comes 15 minutes later or
+more. The last ones of a season stay until somebody signs in again.
+
+Somebody who sends 50 wrong passwords from many places still locks one login for 15
+minutes.

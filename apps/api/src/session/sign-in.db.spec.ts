@@ -2,7 +2,7 @@ import { CreateAccount } from '@food-drive/identity-application';
 import { Argon2PasswordHasher, PrismaAccountRepository } from '@food-drive/identity-infrastructure';
 import { SequentialIds } from '@food-drive/shared-application/testing';
 import { createTestDatabase, type TestDatabase } from '@food-drive/shared-infrastructure/testing';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { useRunningApi } from '../testing/running-api.js';
 
 const RIGHT = { login: 'agen', password: 'correct horse' };
@@ -16,13 +16,14 @@ beforeAll(async () => {
     new SequentialIds('account'),
   ).execute(RIGHT);
 });
+beforeEach(() => test.query('TRUNCATE identity.sign_in_attempt'));
 afterAll(() => test.drop());
 
 const { call, logged } = useRunningApi(() => ({ database: test.database }));
-const signIn = async (body: unknown) => {
-  const response = await call('/api/session', {
+const signIn = async (body: unknown, headers = {}, api = call) => {
+  const response = await api('/api/session', {
     method: 'POST',
-    headers: { 'content-type': 'application/json' },
+    headers: { 'content-type': 'application/json', ...headers },
     body: JSON.stringify(body),
   });
   return [response.status, await response.text()];
@@ -50,5 +51,55 @@ describe('signing in', () => {
     ['null', null],
   ])('does not even look at %s', async (_, body) => {
     expect(await signIn(body)).toEqual([400, '{"code":"request-invalid"}']);
+  });
+});
+
+describe('too many attempts', () => {
+  const wrong = { ...RIGHT, password: 'battery staple' };
+  const tooMany = [429, '{"code":"too-many-attempts"}'];
+  const from = (address: string) => ({ 'x-forwarded-for': address });
+  const statuses = async (attempts: Promise<unknown[]>[]) =>
+    (await Promise.all(attempts)).map(([status]) => status).sort();
+
+  it('are refused, even when they are all sent together', async () => {
+    const together = Array.from({ length: 30 }, () => signIn(wrong));
+
+    const refusals = await statuses(together);
+
+    expect(refusals.filter((status) => status === 401).length).toBeLessThanOrEqual(5);
+    expect(refusals.filter((status) => status === 429).length).toBeGreaterThanOrEqual(25);
+  });
+
+  it('cannot be hidden by pretending to come from elsewhere', async () => {
+    for (let time = 0; time < 5; time += 1) {
+      await signIn(wrong, from(`198.51.100.${time}`));
+    }
+
+    expect(await signIn(RIGHT, from('198.51.100.9'))).toEqual(tooMany);
+  });
+
+  describe('behind one proxy of ours', () => {
+    const { call: behindProxy } = useRunningApi(() => ({
+      database: test.database,
+      trustedProxyHops: 1,
+    }));
+
+    it('are counted for the address that the proxy saw, not for the one invented', async () => {
+      for (let time = 0; time < 5; time += 1) {
+        await signIn(wrong, from(`203.0.113.${time}, 198.51.100.1`), behindProxy);
+      }
+
+      expect(await signIn(RIGHT, from('198.51.100.1'), behindProxy)).toEqual(tooMany);
+      expect(await signIn(RIGHT, from('198.51.100.2'), behindProxy)).toEqual([204, '']);
+    });
+
+    it('are counted together for one home, which has billions of IPv6 addresses', async () => {
+      for (let time = 1; time <= 5; time += 1) {
+        await signIn(wrong, from(`2001:db8:1:2::${time}`), behindProxy);
+      }
+
+      expect(await signIn(RIGHT, from('2001:db8:1:2::9'), behindProxy)).toEqual(tooMany);
+      expect(await signIn(RIGHT, from('2001:db8:1:3::9'), behindProxy)).toEqual([204, '']);
+    });
   });
 });
