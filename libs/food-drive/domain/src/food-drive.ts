@@ -111,12 +111,13 @@ export class FoodDrive {
   }
 
   /**
-   * The entries stay open until the end of the last day, Paris time.
+   * The entries stay open until the end of the last day, Paris time. A reopened
+   * center may still enter a late weighing, as long as the food drive runs.
    * @param now the current instant, given by the clock of the use case
    */
-  assertAcceptsWeighing(now: Date): void {
+  assertAcceptsWeighing({ centerReopened }: { centerReopened: boolean }, now: Date): void {
     this.assertRunning();
-    if (CalendarDay.inParis(now).isAfter(this.period.end)) {
+    if (!centerReopened && CalendarDay.inParis(now).isAfter(this.period.end)) {
       throw new DomainError(
         'food-drive-entry-closed',
         `The entries closed at the end of ${this.period.end.value}.`,
