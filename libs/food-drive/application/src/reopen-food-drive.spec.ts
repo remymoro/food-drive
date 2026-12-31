@@ -208,15 +208,16 @@ describe('ReopenFoodDrive', () => {
     expect(snapshot?.closureHistory).toHaveLength(4);
   });
 
-  it('requires a reason', async () => {
+  it.each([
+    ['a reason', { reason: ' ' }, 'reason-required'],
+    ['an author', { reopenedBy: ' ' }, 'signature-author-required'],
+  ])('requires %s', async (_, missing, code) => {
     const { foodDrives, close, reopen, drive } = await setup();
     await close();
     const before = await drive();
     const save = vi.spyOn(foodDrives, 'save');
 
-    await expect(reopen.execute({ ...REOPEN, reason: ' ' })).rejects.toMatchObject({
-      code: 'reason-required',
-    });
+    await expect(reopen.execute({ ...REOPEN, ...missing })).rejects.toMatchObject({ code });
     expect(save).not.toHaveBeenCalled();
     expect(await drive()).toEqual(before);
   });

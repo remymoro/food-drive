@@ -71,10 +71,10 @@ async function setup(status: 'preparation' | 'running' | 'finished' = 'running')
     await participations.save(store);
   };
   /** Checks that a refused approval writes nothing at all. */
-  const refusesApproval = async (code: string) => {
+  const refusesApproval = async (code: string, command = APPROVE) => {
     const before = await drive();
     const save = vi.spyOn(foodDrives, 'save');
-    await expect(approve.execute(APPROVE)).rejects.toMatchObject({ code });
+    await expect(approve.execute(command)).rejects.toMatchObject({ code });
     expect(save).not.toHaveBeenCalled();
     expect(await drive()).toEqual(before);
     save.mockRestore();
@@ -180,6 +180,14 @@ describe('the closure of a food drive', () => {
       await refusesApproval('food-drive-not-running');
     },
   );
+
+  it('cannot be approved by nobody', async () => {
+    const { done, refusesApproval } = await setup();
+    await done('center-1');
+    await done('center-2');
+
+    await refusesApproval('signature-author-required', { ...APPROVE, approvedBy: ' ' });
+  });
 
   it('cannot be approved for an unknown food drive', async () => {
     const { approve } = await setup();
