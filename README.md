@@ -26,6 +26,14 @@ npm run lint
 npm run typecheck
 ```
 
+The tests that need PostgreSQL run apart. Each one creates its own database and
+removes it:
+
+```sh
+docker compose up -d
+npm run test:database
+```
+
 ## Continuous integration
 
 Every pull request runs the import rules, the type check and the tests, blocks on high or critical
@@ -38,6 +46,7 @@ Code is organised by bounded context first, then by zone:
 ```
 libs/food-drive/domain       business rules, no framework and no database
 libs/food-drive/application  use cases and ports, tested with in-memory adapters
+libs/shared/infrastructure   the database: Prisma schema, migrations, test databases
 libs/shared/domain           the error raised when a business rule says no
 libs/shared/application      the clock port, and the fixed clock used by tests
 tools/architecture           tests that the import rules really refuse

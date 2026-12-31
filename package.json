@@ -11,21 +11,33 @@
     "node": "^24.15.0"
   },
   "scripts": {
+    "prepare": "prisma generate",
     "test": "nx run-many -t test",
+    "test:database": "vitest run --config vitest.database.config.mts",
     "typecheck": "tsc -p tsconfig.json",
-    "lint": "eslint ."
+    "lint": "eslint .",
+    "db:migrate": "prisma migrate deploy"
   },
   "devDependencies": {
     "@nx/eslint-plugin": "^24.2.1",
     "@types/node": "^24.19.5",
+    "@types/pg": "8.23.1",
     "eslint": "^10.17.0",
     "nx": "^24.2.1",
+    "prisma": "7.10.1",
     "typescript": "~6.0.3",
     "typescript-eslint": "^8.79.0",
     "vitest": "~5.1.2"
   },
   "overrides": {
     "minimatch": "11.0.31",
-    "@isaacs/nonrecursive-glob-match": "1.1.14"
+    "@isaacs/nonrecursive-glob-match": "1.1.14",
+    "effect": "3.22.6",
+    "mysql2": "3.27.0"
+  },
+  "dependencies": {
+    "@prisma/adapter-pg": "7.10.1",
+    "@prisma/client": "7.10.1",
+    "pg": "8.23.1"
   }
 }

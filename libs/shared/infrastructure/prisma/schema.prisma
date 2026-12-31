@@ -1,0 +1,12 @@
+// One PostgreSQL schema per bounded context: food_drive is the first one.
+generator client {
+  provider            = "prisma-client"
+  output              = "../src/generated"
+  moduleFormat        = "esm"
+  importFileExtension = "js"
+}
+
+datasource db {
+  provider = "postgresql"
+  schemas  = ["food_drive"]
+}

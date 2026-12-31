@@ -23,7 +23,7 @@ const onlyOurCode = (...extra) => [
 const readsTheClock = 'The core never reads the computer clock. Use the Clock port.';
 
 export default [
-  { ignores: ['**/node_modules', '**/dist', '.nx'] },
+  { ignores: ['**/node_modules', '**/dist', '**/generated', '.nx'] },
   {
     files: [`**/*.${CODE}`],
     languageOptions: { parser: tseslint.parser },
@@ -38,6 +38,10 @@ export default [
             {
               sourceTag: 'zone:application',
               onlyDependOnLibsWithTags: ['zone:domain', 'zone:application'],
+            },
+            {
+              sourceTag: 'zone:infrastructure',
+              onlyDependOnLibsWithTags: ['zone:domain', 'zone:application', 'zone:infrastructure'],
             },
             { sourceTag: 'context:shared', onlyDependOnLibsWithTags: ['context:shared'] },
             {

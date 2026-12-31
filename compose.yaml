@@ -1,0 +1,11 @@
+# The PostgreSQL server of a developer. Only this machine can reach it, and it
+# only ever holds invented data.
+services:
+  database:
+    image: postgres:16.16
+    environment:
+      POSTGRES_USER: food_drive
+      POSTGRES_PASSWORD: food_drive
+      POSTGRES_DB: food_drive
+    ports:
+      - '127.0.0.1:5432:5432'
