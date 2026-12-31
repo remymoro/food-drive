@@ -64,8 +64,7 @@ async function setup({ status = 'running' as FoodDriveStatus, now = AFTER } = {}
     participations,
     progresses,
     directory,
-    clock,
-  );
+    clock, events);
   const done = (centerId: string) =>
     complete.execute({ foodDriveId, centerId, reason: 'Nothing left', completedBy: 'account' });
   const approve = () => approval.execute({ foodDriveId, approvedBy: 'admin-1' });

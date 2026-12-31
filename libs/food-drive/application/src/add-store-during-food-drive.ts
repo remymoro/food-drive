@@ -2,8 +2,10 @@ import { Reason, Signature } from '@food-drive/food-drive-domain';
 import type { Clock } from '@food-drive/shared-application';
 import type { CenterProgressRepository } from './center-progress.repository.js';
 import type { Directory } from './directory.js';
+import type { EventPublisher } from './event-publisher.js';
 import type { FoodDriveRepository } from './food-drive.repository.js';
 import { getFoodDrive } from './get-food-drive.js';
+import { participatingCenterIds } from './participating-center.js';
 import { participationOf } from './participation-of.js';
 import type { StoreParticipationRepository } from './store-participation.repository.js';
 
@@ -22,6 +24,7 @@ export class AddStoreDuringFoodDrive {
     private readonly progresses: CenterProgressRepository,
     private readonly directory: Directory,
     private readonly clock: Clock,
+    private readonly events: EventPublisher,
   ) {}
 
   async execute(command: AddStoreDuringFoodDriveCommand): Promise<void> {
@@ -35,17 +38,29 @@ export class AddStoreDuringFoodDrive {
       command.foodDriveId,
       command.storeId,
     );
-    participation.add(reason, Signature.create(command.addedBy, this.clock.now()));
-    // A center that is done could not weigh the new store: it is reopened first.
-    const progress = await this.progresses.find(
-      command.foodDriveId,
-      participation.managingCenterId,
-    );
+    const now = this.clock.now();
+    const signature = Signature.create(command.addedBy, now);
+    participation.add(reason, signature);
+
+    const centerId = participation.managingCenterId;
+    const progress = await this.progresses.find(command.foodDriveId, centerId);
+    const centers = await participatingCenterIds(this.participations, command.foodDriveId);
+    // A done center without any store left cannot be reopened on its own: the new
+    // store brings it back. Otherwise the administrator reopens the center first.
+    const reopened =
+      progress?.isCompleted && !centers.includes(centerId)
+        ? progress.reopen({ entriesClosed: foodDrive.hasClosedEntries(now) }, reason, signature)
+        : undefined;
     progress?.assertCanWeigh();
+
     await this.participations.save(participation);
     if (foodDrive.closureRequested) {
       foodDrive.cancelClosureRequest();
       await this.foodDrives.save(foodDrive);
+    }
+    if (progress && reopened) {
+      await this.progresses.save(progress);
+      await this.events.publish(reopened);
     }
   }
 }

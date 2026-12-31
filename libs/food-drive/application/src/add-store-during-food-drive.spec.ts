@@ -1,7 +1,7 @@
 import { CenterProgress, FoodDrive, Signature } from '@food-drive/food-drive-domain';
 import { describe, expect, it, vi } from 'vitest';
 import { AddStoreDuringFoodDrive, DeclareStoreParticipation } from './index.js';
-import { surveySetup } from './testing/index.js';
+import { InMemoryEventBus, surveySetup } from './testing/index.js';
 
 async function setup(status: 'preparation' | 'running' = 'running') {
   const { foodDrives, participations, progresses, directory, clock } = await surveySetup({
@@ -13,8 +13,7 @@ async function setup(status: 'preparation' | 'running' = 'running') {
     participations,
     progresses,
     directory,
-    clock,
-  );
+    clock, new InMemoryEventBus());
   const command = {
     foodDriveId: 'drive-2027',
     storeId: 'store-1',
@@ -55,7 +54,7 @@ describe('AddStoreDuringFoodDrive', () => {
     const running = (await surveySetup({ status: 'running' })).foodDrives;
     directory.attach('store-1', 'center-2');
 
-    await new AddStoreDuringFoodDrive(running, participations, progresses, directory, clock).execute(
+    await new AddStoreDuringFoodDrive(running, participations, progresses, directory, clock, new InMemoryEventBus()).execute(
       command,
     );
 
@@ -98,6 +97,8 @@ describe('AddStoreDuringFoodDrive', () => {
 
   it('refuses a store of a center that is done: reopen the center first', async () => {
     const { participations, progresses, add, command } = await setup();
+    // The center takes part with another store.
+    await add.execute({ ...command, storeId: 'store-2' });
     const progress = CenterProgress.open('drive-2027', 'center-1');
     progress.complete(
       { hasWeighed: true, reason: undefined },
@@ -106,7 +107,7 @@ describe('AddStoreDuringFoodDrive', () => {
     await progresses.save(progress);
 
     await expect(add.execute(command)).rejects.toMatchObject({ code: 'center-entry-completed' });
-    expect(participations.all()).toEqual([]);
+    expect(await participations.find('drive-2027', 'store-1')).toBeUndefined();
   });
 
   it('does not save the food drive when no closure was requested', async () => {
