@@ -1,29 +1,8 @@
 import type { WeighingSnapshot } from '@food-drive/food-drive-domain';
 import { expect, it } from 'vitest';
 import {
-  AddStoreDuringFoodDrive,
-  ApproveClosure,
-  CancelClosureRequest,
-  CancelWeighing,
-  CompleteCenter,
-  CorrectStoreAnswer,
-  CreateFoodDrive,
-  DeclareStoreParticipation,
-  ForceCenterCompletion,
-  ListPendingCenters,
-  NotifyCentersOfStart,
-  RecordWeighing,
-  RemoveStoreDuringFoodDrive,
-  ReopenCenter,
-  ReopenFoodDrive,
-  RequestClosure,
-  StartFoodDrive,
-  ValidateStoreList,
-} from './index.js';
-import {
   InMemoryCenterProgressRepository,
   InMemoryDirectory,
-  InMemoryEventBus,
   InMemoryFoodDriveRepository,
   InMemoryFoodDriveTransaction,
   InMemoryNotificationRepository,
@@ -31,68 +10,39 @@ import {
   InMemoryStoreParticipationRepository,
   InMemoryWeighingRepository,
   SequentialIds,
+  wireApplication,
 } from './testing/index.js';
 
 const ADMIN = 'admin-1';
 
 /**
- * Every use case, wired together as the application will do. The centers are
- * north (market and corner), south (plaza) and east (shop).
+ * The whole application, in memory. The centers are north (market and corner),
+ * south (plaza) and east (shop).
  */
 function application() {
   let instant = '2027-01-10T09:00:00Z';
-  const clock = { now: () => new Date(instant) };
-  const transaction = new InMemoryFoodDriveTransaction();
-  const drives = new InMemoryFoodDriveRepository();
-  const stores = new InMemoryStoreParticipationRepository();
-  const lists = new InMemoryStoreListValidationRepository();
-  const weighings = new InMemoryWeighingRepository();
-  const progresses = new InMemoryCenterProgressRepository();
-  const notifications = new InMemoryNotificationRepository();
-  const directory = new InMemoryDirectory(['north', 'south', 'east'])
-    .attach('market', 'north')
-    .attach('corner', 'north')
-    .attach('plaza', 'south')
-    .attach('shop', 'east');
-  const events = new InMemoryEventBus();
-  const requestClosure = new RequestClosure(drives, stores, progresses);
-  events.subscribe('food-drive-started', new NotifyCentersOfStart(directory, notifications));
-  events.subscribe('center-completed', requestClosure);
-  events.subscribe('store-removed', requestClosure);
-  events.subscribe('center-reopened', new CancelClosureRequest(drives));
-
+  const adapters = {
+    transaction: new InMemoryFoodDriveTransaction(),
+    drives: new InMemoryFoodDriveRepository(),
+    stores: new InMemoryStoreParticipationRepository(),
+    lists: new InMemoryStoreListValidationRepository(),
+    weighings: new InMemoryWeighingRepository(),
+    progresses: new InMemoryCenterProgressRepository(),
+    notifications: new InMemoryNotificationRepository(),
+    directory: new InMemoryDirectory(['north', 'south', 'east'])
+      .attach('market', 'north')
+      .attach('corner', 'north')
+      .attach('plaza', 'south')
+      .attach('shop', 'east'),
+    ids: new SequentialIds('drive'),
+    clock: { now: () => new Date(instant) },
+  };
   return {
-    drives,
-    stores,
-    weighings,
-    notifications,
-    events,
+    ...adapters,
+    ...wireApplication(adapters),
     at: (next: string) => {
       instant = next;
     },
-    create: new CreateFoodDrive(drives, new SequentialIds('drive'), clock),
-    declare: new DeclareStoreParticipation(drives, stores, directory, clock),
-    validate: new ValidateStoreList(drives, lists, directory, clock),
-    pending: new ListPendingCenters(drives, lists, directory),
-    correct: new CorrectStoreAnswer(drives, stores, directory, clock),
-    start: new StartFoodDrive(drives, stores, clock, events),
-    add: new AddStoreDuringFoodDrive(drives, stores, progresses, directory, clock, events),
-    remove: new RemoveStoreDuringFoodDrive(drives, stores, weighings, clock, events),
-    record: new RecordWeighing(
-      transaction,
-      drives,
-      stores,
-      weighings,
-      progresses,
-      directory,
-      clock,
-    ),
-    cancel: new CancelWeighing(drives, weighings, progresses, clock),
-    complete: new CompleteCenter(drives, stores, progresses, weighings, directory, clock, events),
-    force: new ForceCenterCompletion(drives, stores, progresses, directory, clock, events),
-    reopenCenter: new ReopenCenter(drives, stores, progresses, directory, clock, events),
-    approve: new ApproveClosure(drives, stores, progresses, clock),
-    reopen: new ReopenFoodDrive(drives, clock),
   };
 }
 

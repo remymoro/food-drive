@@ -3,6 +3,7 @@ import type { Clock } from '@food-drive/shared-application';
 import { DomainError } from '@food-drive/shared-domain';
 import type { Directory } from './directory.js';
 import type { FoodDriveRepository } from './food-drive.repository.js';
+import type { FoodDriveTransaction } from './food-drive-transaction.js';
 import { getFoodDrive } from './get-food-drive.js';
 import { participationOf } from './participation-of.js';
 import type { StoreParticipationRepository } from './store-participation.repository.js';
@@ -19,13 +20,18 @@ export interface ReassignStoreCommand {
 /** For one food drive only: the store stays attached to its center in the directory. */
 export class ReassignStore {
   constructor(
+    private readonly transaction: FoodDriveTransaction,
     private readonly foodDrives: FoodDriveRepository,
     private readonly participations: StoreParticipationRepository,
     private readonly directory: Directory,
     private readonly clock: Clock,
   ) {}
 
-  async execute({
+  execute(command: ReassignStoreCommand): Promise<void> {
+    return this.transaction.run(command.foodDriveId, () => this.reassign(command));
+  }
+
+  private async reassign({
     foodDriveId,
     storeId,
     toCenterId,

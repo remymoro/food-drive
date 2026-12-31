@@ -1,6 +1,7 @@
 import type { Clock } from '@food-drive/shared-application';
 import { DomainError } from '@food-drive/shared-domain';
 import type { FoodDriveRepository } from './food-drive.repository.js';
+import type { FoodDriveTransaction } from './food-drive-transaction.js';
 import { getFoodDrive } from './get-food-drive.js';
 
 export interface EditFoodDriveCommand {
@@ -14,11 +15,16 @@ export interface EditFoodDriveCommand {
 
 export class EditFoodDrive {
   constructor(
+    private readonly transaction: FoodDriveTransaction,
     private readonly foodDrives: FoodDriveRepository,
     private readonly clock: Clock,
   ) {}
 
-  async execute(command: EditFoodDriveCommand): Promise<void> {
+  execute(command: EditFoodDriveCommand): Promise<void> {
+    return this.transaction.run(command.foodDriveId, () => this.edit(command));
+  }
+
+  private async edit(command: EditFoodDriveCommand): Promise<void> {
     const foodDrive = await getFoodDrive(this.foodDrives, command.foodDriveId);
     foodDrive.edit(command, this.clock.now());
 

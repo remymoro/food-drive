@@ -3,6 +3,7 @@ import type { Clock } from '@food-drive/shared-application';
 import { DomainError } from '@food-drive/shared-domain';
 import type { Directory } from './directory.js';
 import type { FoodDriveRepository } from './food-drive.repository.js';
+import type { FoodDriveTransaction } from './food-drive-transaction.js';
 import { getFoodDrive } from './get-food-drive.js';
 import type { StoreParticipationRepository } from './store-participation.repository.js';
 
@@ -17,13 +18,18 @@ export interface DeclareStoreParticipationCommand {
 
 export class DeclareStoreParticipation {
   constructor(
+    private readonly transaction: FoodDriveTransaction,
     private readonly foodDrives: FoodDriveRepository,
     private readonly participations: StoreParticipationRepository,
     private readonly directory: Directory,
     private readonly clock: Clock,
   ) {}
 
-  async execute(command: DeclareStoreParticipationCommand): Promise<void> {
+  execute(command: DeclareStoreParticipationCommand): Promise<void> {
+    return this.transaction.run(command.foodDriveId, () => this.declare(command));
+  }
+
+  private async declare(command: DeclareStoreParticipationCommand): Promise<void> {
     const foodDrive = await getFoodDrive(this.foodDrives, command.foodDriveId);
     foodDrive.assertInPreparation();
 

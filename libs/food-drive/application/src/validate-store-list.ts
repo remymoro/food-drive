@@ -3,6 +3,7 @@ import type { Clock } from '@food-drive/shared-application';
 import { DomainError } from '@food-drive/shared-domain';
 import type { Directory } from './directory.js';
 import type { FoodDriveRepository } from './food-drive.repository.js';
+import type { FoodDriveTransaction } from './food-drive-transaction.js';
 import { getFoodDrive } from './get-food-drive.js';
 import type { StoreListValidationRepository } from './store-list-validation.repository.js';
 
@@ -19,13 +20,22 @@ export interface ValidateStoreListCommand {
  */
 export class ValidateStoreList {
   constructor(
+    private readonly transaction: FoodDriveTransaction,
     private readonly foodDrives: FoodDriveRepository,
     private readonly validations: StoreListValidationRepository,
     private readonly directory: Directory,
     private readonly clock: Clock,
   ) {}
 
-  async execute({ foodDriveId, centerId, validatedBy }: ValidateStoreListCommand): Promise<void> {
+  execute(command: ValidateStoreListCommand): Promise<void> {
+    return this.transaction.run(command.foodDriveId, () => this.validate(command));
+  }
+
+  private async validate({
+    foodDriveId,
+    centerId,
+    validatedBy,
+  }: ValidateStoreListCommand): Promise<void> {
     const foodDrive = await getFoodDrive(this.foodDrives, foodDriveId);
     foodDrive.assertInPreparation();
 

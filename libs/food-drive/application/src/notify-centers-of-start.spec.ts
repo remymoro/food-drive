@@ -6,7 +6,13 @@ import { InMemoryEventBus, InMemoryNotificationRepository, surveySetup } from '.
 const FIRST_DAY = '2027-02-05T08:00:00Z';
 
 async function setup({ participating }: { participating: boolean }) {
-  const { foodDrives, participations, directory, clock } = await surveySetup({ now: FIRST_DAY });
+  const {
+    transaction,
+    foodDrives,
+    participations,
+    directory,
+    clock,
+  } = await surveySetup({ now: FIRST_DAY });
   if (participating) {
     const store = StoreParticipation.open({
       foodDriveId: 'drive-2027',
@@ -19,7 +25,7 @@ async function setup({ participating }: { participating: boolean }) {
   const notifications = new InMemoryNotificationRepository();
   const events = new InMemoryEventBus();
   events.subscribe('food-drive-started', new NotifyCentersOfStart(directory, notifications));
-  const start = new StartFoodDrive(foodDrives, participations, clock, events);
+  const start = new StartFoodDrive(transaction, foodDrives, participations, clock, events);
   return { start, events, notifications };
 }
 

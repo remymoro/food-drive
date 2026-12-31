@@ -5,8 +5,9 @@ real use.
 
 ## Two actions at the same time
 
-Recording a weighing is safe. The other use cases read, decide, then save, and nothing
-detects that another action saved in between.
+Recording a weighing is safe, and so is everything that happens before the start. The
+other use cases read, decide, then save, and nothing detects that another action saved
+in between.
 
 | What happens together | Possible result |
 | --- | --- |

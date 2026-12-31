@@ -3,9 +3,15 @@ import { CorrectStoreAnswer, DeclareStoreParticipation } from './index.js';
 import { surveySetup } from './testing/index.js';
 
 async function setup(status?: 'preparation' | 'running') {
-  const { foodDrives, participations, directory, clock } = await surveySetup({ status });
-  const correct = new CorrectStoreAnswer(foodDrives, participations, directory, clock);
-  const declare = new DeclareStoreParticipation(foodDrives, participations, directory, clock);
+  const {
+    transaction,
+    foodDrives,
+    participations,
+    directory,
+    clock,
+  } = await surveySetup({ status });
+  const correct = new CorrectStoreAnswer(transaction, foodDrives, participations, directory, clock);
+  const declare = new DeclareStoreParticipation(transaction, foodDrives, participations, directory, clock);
   const command = {
     foodDriveId: 'drive-2027',
     storeId: 'store-1',
