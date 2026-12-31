@@ -150,13 +150,17 @@ describe('a center that declares its entries done', () => {
     ).rejects.toMatchObject({ code: 'center-already-completed' });
   });
 
-  it('cannot do it before the start', async () => {
-    const { complete, completion } = await setup(DURING, 'preparation');
+  it.each(['preparation', 'finished'] as const)(
+    'cannot do it unless the food drive runs: %s',
+    async (status) => {
+      const { progresses, complete, completion } = await setup(DURING, status);
 
-    await expect(
-      complete.execute({ ...completion, reason: 'Too early' }),
-    ).rejects.toMatchObject({ code: 'food-drive-not-running' });
-  });
+      await expect(
+        complete.execute({ ...completion, reason: 'Not the time' }),
+      ).rejects.toMatchObject({ code: 'food-drive-not-running' });
+      expect(await progresses.find('drive-2027', 'center-1')).toBeUndefined();
+    },
+  );
 
   it('must take part in the food drive', async () => {
     const { progresses, complete, completion } = await setup(DURING);
