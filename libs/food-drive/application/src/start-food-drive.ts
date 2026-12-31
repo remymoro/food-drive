@@ -13,9 +13,9 @@ export class StartFoodDrive {
   async execute(foodDriveId: string): Promise<void> {
     const foodDrive = await getFoodDrive(this.foodDrives, foodDriveId);
     const stores = await this.participations.findByFoodDrive(foodDriveId);
-    const participatingStores = stores.filter((store) => store.status === 'participates').length;
+    const hasParticipatingStore = stores.some((store) => store.status === 'participates');
 
-    foodDrive.start({ participatingStores }, this.clock.now());
+    foodDrive.start({ hasParticipatingStore }, this.clock.now());
     await this.foodDrives.save(foodDrive);
   }
 }

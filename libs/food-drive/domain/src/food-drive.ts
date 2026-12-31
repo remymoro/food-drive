@@ -76,7 +76,7 @@ export class FoodDrive {
    * Opens the weighings. Stores that have not answered do not prevent it.
    * @param now the current instant, given by the clock of the use case
    */
-  start({ participatingStores }: { participatingStores: number }, now: Date): void {
+  start({ hasParticipatingStore }: { hasParticipatingStore: boolean }, now: Date): void {
     this.assertInPreparation();
     if (this.period.start.isAfter(CalendarDay.inParis(now))) {
       throw new DomainError(
@@ -84,7 +84,7 @@ export class FoodDrive {
         `This food drive starts on ${this.period.start.value}.`,
       );
     }
-    if (participatingStores === 0) {
+    if (!hasParticipatingStore) {
       throw new DomainError(
         'food-drive-without-store',
         'A food drive needs at least one participating store to start.',

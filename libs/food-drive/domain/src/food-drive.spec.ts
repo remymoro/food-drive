@@ -128,18 +128,18 @@ describe('starting a food drive', () => {
   it('is possible from the first minute of its first day in Paris', () => {
     const foodDrive = FoodDrive.create(valid, now);
 
-    foodDrive.start({ participatingStores: 1 }, firstMinute);
+    foodDrive.start({ hasParticipatingStore: true }, firstMinute);
 
     expect(foodDrive.status).toBe('running');
   });
 
   it.each([
-    ['before its first day', 1, lastMinuteBefore, 'food-drive-start-too-early'],
-    ['without a participating store', 0, firstMinute, 'food-drive-without-store'],
-  ])('is refused %s', (_, participatingStores, instant, code) => {
+    ['before its first day', true, lastMinuteBefore, 'food-drive-start-too-early'],
+    ['without a participating store', false, firstMinute, 'food-drive-without-store'],
+  ])('is refused %s', (_, hasParticipatingStore, instant, code) => {
     const foodDrive = FoodDrive.create(valid, now);
 
-    expect(() => foodDrive.start({ participatingStores }, instant)).toThrow(
+    expect(() => foodDrive.start({ hasParticipatingStore }, instant)).toThrow(
       expect.objectContaining({ code }),
     );
     expect(foodDrive.status).toBe('preparation');
@@ -147,9 +147,9 @@ describe('starting a food drive', () => {
 
   it('happens once', () => {
     const foodDrive = FoodDrive.create(valid, now);
-    foodDrive.start({ participatingStores: 1 }, firstMinute);
+    foodDrive.start({ hasParticipatingStore: true }, firstMinute);
 
-    expect(() => foodDrive.start({ participatingStores: 1 }, firstMinute)).toThrow(
+    expect(() => foodDrive.start({ hasParticipatingStore: true }, firstMinute)).toThrow(
       expect.objectContaining({ code: 'food-drive-not-in-preparation' }),
     );
   });
