@@ -45,7 +45,14 @@ async function setup(status: 'preparation' | 'running' | 'finished' = 'running')
     clock,
     events,
   );
-  const reopen = new ReopenCenter(foodDrives, progresses, clock, events);
+  const reopen = new ReopenCenter(
+    foodDrives,
+    participations,
+    progresses,
+    directory,
+    clock,
+    events,
+  );
   const done = (centerId: string) =>
     complete.execute({
       foodDriveId: 'drive-2027',

@@ -41,7 +41,7 @@ export const GLOSSARY: readonly Term[] = [
   { french: 'demande de clôture', code: 'closureRequested', definition: 'Every center is done; the administrator has to approve the closure.' },
   { french: 'réouverture de la collecte', code: 'ReopenFoodDrive', definition: 'The administrator puts a finished food drive in correction, with a reason.' },
   { french: 'collecte en correction', code: 'correcting', definition: 'A food drive reopened after its closure: its results are provisional until the next one.' },
-  { french: 'réouverture', code: 'reopening', definition: 'An administrator lets a finished center weigh again, with a reason.' },
+  { french: 'réouverture', code: 'reopening', definition: 'An administrator lets a center weigh again once its entries are closed, with a reason.' },
 
   // Products
   { french: 'famille', code: 'ProductFamily', definition: 'The main group of a product, refined by a subfamily.' },

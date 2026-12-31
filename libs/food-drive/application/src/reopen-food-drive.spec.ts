@@ -28,6 +28,7 @@ async function setup({ status = 'running' as FoodDriveStatus, now = AFTER } = {}
     store.answer(true, Signature.create('manager-1', new Date('2027-01-12T10:00:00Z')));
     await participations.save(store);
   }
+  directory.attach('store-4', 'center-3');
   const events = new InMemoryEventBus();
   events.subscribe('center-completed', new RequestClosure(foodDrives, participations, progresses));
   events.subscribe('center-reopened', new CancelClosureRequest(foodDrives));
@@ -41,7 +42,14 @@ async function setup({ status = 'running' as FoodDriveStatus, now = AFTER } = {}
     events,
   );
   const approval = new ApproveClosure(foodDrives, participations, progresses, clock);
-  const centers = new ReopenCenter(foodDrives, progresses, clock, events);
+  const centers = new ReopenCenter(
+    foodDrives,
+    participations,
+    progresses,
+    directory,
+    clock,
+    events,
+  );
   const weighing = new RecordWeighing(
     foodDrives,
     participations,
@@ -156,6 +164,25 @@ describe('ReopenFoodDrive', () => {
     await weigh('center-1', 'store-2');
 
     expect(weighings.all()).toHaveLength(1);
+  });
+
+  it('lets a center that took no part weigh a forgotten store', async () => {
+    const { weighings, close, reopen, addStore, weigh, reopenCenter, done, approve, drive } =
+      await setup();
+    await close();
+    await reopen.execute(REOPEN);
+
+    await addStore('store-4');
+    await expect(weigh('center-3', 'store-4')).rejects.toMatchObject({
+      code: 'food-drive-entry-closed',
+    });
+    await reopenCenter('center-3');
+    await weigh('center-3', 'store-4');
+    await done('center-3');
+    await approve();
+
+    expect(weighings.all()).toHaveLength(1);
+    expect((await drive())?.status).toBe('finished');
   });
 
   it('can be closed again at once when it was a mistake', async () => {
