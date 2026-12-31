@@ -21,6 +21,11 @@ npm test
 npm run typecheck
 ```
 
+## Continuous integration
+
+Every pull request runs the type check and the tests, blocks on high or critical
+advisories in production dependencies, and scans the Git history for secrets.
+
 ## Layout
 
 Code is organised by bounded context first, then by zone:
