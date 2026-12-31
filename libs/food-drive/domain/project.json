@@ -1,0 +1,15 @@
+{
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "name": "food-drive-domain",
+  "projectType": "library",
+  "sourceRoot": "libs/food-drive/domain/src",
+  "tags": ["context:food-drive", "zone:domain"],
+  "targets": {
+    "test": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "vitest run --config vitest.config.mts libs/food-drive/domain"
+      }
+    }
+  }
+}
