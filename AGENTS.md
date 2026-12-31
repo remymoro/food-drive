@@ -12,7 +12,7 @@ Code and repository documentation are written in English.
 - Never push to `main`, force-push or merge a pull request.
 - Never add real data, secrets, internal documents or infrastructure addresses.
 - Ask before adding a structural dependency or changing a security setting.
-- Run `npm test` and `npm run typecheck` before opening a pull request.
+- Run `npm run lint`, `npm run typecheck` and `npm test` before opening a pull request.
 
 ## Review guidelines
 
