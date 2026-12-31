@@ -39,6 +39,8 @@ model FoodDrive {
   status           FoodDriveStatus
   closureRequested Boolean         @map("closure_requested")
   closureHistory   ClosureEvent[]
+  participations   StoreParticipation[]
+  validations      StoreListValidation[]
 
   @@map("food_drive")
   @@schema("food_drive")
@@ -57,5 +59,60 @@ model ClosureEvent {
 
   @@id([foodDriveId, position])
   @@map("closure_event")
+  @@schema("food_drive")
+}
+
+enum ParticipationEventType {
+  answered
+  corrected
+  added
+  removed
+  reassigned
+
+  @@map("participation_event_type")
+  @@schema("food_drive")
+}
+
+/// Centers and stores belong to another context: only their ids are kept here.
+model StoreParticipation {
+  foodDriveId      String               @map("food_drive_id")
+  storeId          String               @map("store_id")
+  managingCenterId String               @map("managing_center_id")
+  foodDrive        FoodDrive            @relation(fields: [foodDriveId], references: [id], onDelete: Restrict)
+  history          ParticipationEvent[]
+
+  @@id([foodDriveId, storeId])
+  @@map("store_participation")
+  @@schema("food_drive")
+}
+
+/// Rows are only ever added.
+model ParticipationEvent {
+  foodDriveId   String                 @map("food_drive_id")
+  storeId       String                 @map("store_id")
+  position      Int
+  type          ParticipationEventType
+  participates  Boolean?
+  reason        String?
+  fromCenterId  String?                @map("from_center_id")
+  toCenterId    String?                @map("to_center_id")
+  by            String
+  at            DateTime               @db.Timestamptz(3)
+  participation StoreParticipation     @relation(fields: [foodDriveId, storeId], references: [foodDriveId, storeId], onDelete: Restrict)
+
+  @@id([foodDriveId, storeId, position])
+  @@map("participation_event")
+  @@schema("food_drive")
+}
+
+model StoreListValidation {
+  foodDriveId String    @map("food_drive_id")
+  centerId    String    @map("center_id")
+  by          String
+  at          DateTime  @db.Timestamptz(3)
+  foodDrive   FoodDrive @relation(fields: [foodDriveId], references: [id], onDelete: Restrict)
+
+  @@id([foodDriveId, centerId])
+  @@map("store_list_validation")
   @@schema("food_drive")
 }

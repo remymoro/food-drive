@@ -5,7 +5,13 @@ export class InMemoryStoreListValidationRepository implements StoreListValidatio
   readonly #validations: StoreListValidation[] = [];
 
   async save(validation: StoreListValidation): Promise<void> {
-    this.#validations.push(validation);
+    const { foodDriveId, centerId } = validation;
+    const isKnown = this.#validations.some(
+      (other) => other.foodDriveId === foodDriveId && other.centerId === centerId,
+    );
+    if (!isKnown) {
+      this.#validations.push(validation);
+    }
   }
 
   async findByFoodDrive(foodDriveId: string): Promise<StoreListValidation[]> {
