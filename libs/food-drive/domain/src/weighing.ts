@@ -1,3 +1,4 @@
+import { DomainError } from '@food-drive/shared-domain';
 import type { Signature } from './signature.js';
 import type { WeighingLines, WeighingLineSnapshot } from './weighing-lines.js';
 
@@ -21,6 +22,7 @@ export class Weighing {
   private constructor(private readonly data: WeighingSnapshot) {}
 
   static record(params: {
+    /** Given by the screen, so that a weighing sent twice is recognised. */
     id: string;
     foodDriveId: string;
     storeId: string;
@@ -31,6 +33,9 @@ export class Weighing {
     signature: Signature;
   }): Weighing {
     const { lines, signature, ...identity } = params;
+    if (identity.id.trim() === '') {
+      throw new DomainError('weighing-id-required', 'A weighing needs an id.');
+    }
     return new Weighing({
       ...identity,
       lines: lines.toSnapshot(),
@@ -41,6 +46,26 @@ export class Weighing {
 
   static restore(snapshot: WeighingSnapshot): Weighing {
     return new Weighing(structuredClone(snapshot));
+  }
+
+  /** The same weighing sent again is fine. The same id for something else is not. */
+  assertSameAs(params: {
+    foodDriveId: string;
+    storeId: string;
+    centerId: string;
+    lines: WeighingLines;
+  }): void {
+    const isSame =
+      this.data.foodDriveId === params.foodDriveId &&
+      this.data.storeId === params.storeId &&
+      this.data.centerId === params.centerId &&
+      haveSameLines(this.data.lines, params.lines.toSnapshot());
+    if (!isSame) {
+      throw new DomainError(
+        'weighing-already-recorded',
+        'Another weighing was already recorded with this id.',
+      );
+    }
   }
 
   get id(): string {
@@ -54,4 +79,18 @@ export class Weighing {
   toSnapshot(): WeighingSnapshot {
     return structuredClone(this.data);
   }
+}
+
+function haveSameLines(
+  one: readonly WeighingLineSnapshot[],
+  other: readonly WeighingLineSnapshot[],
+): boolean {
+  return (
+    one.length === other.length &&
+    one.every(
+      (line, index) =>
+        line.productFamilyId === other[index]?.productFamilyId &&
+        line.kilograms === other[index].kilograms,
+    )
+  );
 }

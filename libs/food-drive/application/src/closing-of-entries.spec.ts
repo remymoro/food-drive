@@ -1,6 +1,12 @@
 import { CenterProgress, Reason, Signature, StoreParticipation } from '@food-drive/food-drive-domain';
 import { describe, expect, it } from 'vitest';
-import { CompleteCenter, ForceCenterCompletion, RecordWeighing, ReopenCenter } from './index.js';
+import {
+  CompleteCenter,
+  ForceCenterCompletion,
+  RecordWeighing,
+  ReopenCenter,
+  type RecordWeighingCommand,
+} from './index.js';
 import { InMemoryEventBus, SequentialIds, surveySetup } from './testing/index.js';
 
 /** A running food drive whose last day is 15 March 2027, with one participating store. */
@@ -21,15 +27,20 @@ async function setup(now: string, status: 'preparation' | 'running' | 'finished'
     store.answer(true, Signature.create('manager-1', new Date('2027-01-12T10:00:00Z')));
     await participations.save(store);
   }
-  const record = new RecordWeighing(
+  const recorder = new RecordWeighing(
     foodDrives,
     participations,
     weighings,
     progresses,
     directory,
-    new SequentialIds('weighing'),
     clock,
   );
+  const ids = new SequentialIds('weighing');
+  /** Each call is a new weighing. */
+  const record = {
+    execute: (weighing: Omit<RecordWeighingCommand, 'weighingId'>) =>
+      recorder.execute({ ...weighing, weighingId: ids.next() }),
+  };
   const command = {
     foodDriveId: 'drive-2027',
     centerId: 'center-1',

@@ -1,7 +1,7 @@
-import { Signature, StoreParticipation } from '@food-drive/food-drive-domain';
+import { FoodDrive, Signature, StoreParticipation } from '@food-drive/food-drive-domain';
 import { describe, expect, it } from 'vitest';
 import { RecordWeighing } from './index.js';
-import { SequentialIds, surveySetup } from './testing/index.js';
+import { surveySetup } from './testing/index.js';
 
 async function setup(status: 'preparation' | 'running' | 'finished' = 'running') {
   const { foodDrives, participations, directory, weighings, progresses, clock } = await surveySetup({
@@ -33,17 +33,17 @@ async function setup(status: 'preparation' | 'running' | 'finished' = 'running')
     weighings,
     progresses,
     directory,
-    new SequentialIds('weighing'),
     clock,
   );
   const command = {
+    weighingId: 'weighing-1',
     foodDriveId: 'drive-2027',
     centerId: 'center-1',
     storeId: 'store-1',
     lines: [{ productFamilyId: 'canned', kilograms: 12.5 }],
     recordedBy: 'center-1-account',
   };
-  return { weighings, record, command };
+  return { foodDrives, weighings, record, command };
 }
 
 describe('RecordWeighing', () => {
@@ -70,11 +70,13 @@ describe('RecordWeighing', () => {
     const { record, command } = await setup();
 
     expect(await record.execute(command)).toEqual({ id: 'weighing-1', number: 1 });
-    expect(await record.execute(command)).toEqual({ id: 'weighing-2', number: 2 });
-    expect(await record.execute({ ...command, storeId: 'store-2' })).toEqual({
-      id: 'weighing-3',
-      number: 1,
+    expect(await record.execute({ ...command, weighingId: 'weighing-2' })).toEqual({
+      id: 'weighing-2',
+      number: 2,
     });
+    expect(
+      await record.execute({ ...command, weighingId: 'weighing-3', storeId: 'store-2' }),
+    ).toEqual({ id: 'weighing-3', number: 1 });
   });
 
   it.each(['preparation', 'finished'] as const)('refuses a food drive in %s', async (status) => {
@@ -114,6 +116,61 @@ describe('RecordWeighing', () => {
 
     await expect(record.execute({ ...command, centerId: 'center-2' })).rejects.toMatchObject({
       code: 'store-managed-by-another-center',
+    });
+    expect(weighings.all()).toEqual([]);
+  });
+});
+
+describe('a weighing sent twice', () => {
+  it('is recorded once, and gets the same answer', async () => {
+    const { weighings, record, command } = await setup();
+    const first = await record.execute(command);
+
+    expect(await record.execute(command)).toEqual(first);
+    expect(weighings.all()).toHaveLength(1);
+  });
+
+  it('gets the same answer even if the food drive finished in between', async () => {
+    const { foodDrives, weighings, record, command } = await setup();
+    const first = await record.execute(command);
+    const foodDrive = (await foodDrives.findById('drive-2027')) as FoodDrive;
+    await foodDrives.save(FoodDrive.restore({ ...foodDrive.toSnapshot(), status: 'finished' }));
+
+    expect(await record.execute(command)).toEqual(first);
+    expect(weighings.all()).toHaveLength(1);
+  });
+
+  it.each([
+    ['another weight', { lines: [{ productFamilyId: 'canned', kilograms: 13 }] }],
+    ['another family', { lines: [{ productFamilyId: 'pasta', kilograms: 12.5 }] }],
+    [
+      'one more line',
+      {
+        lines: [
+          { productFamilyId: 'canned', kilograms: 12.5 },
+          { productFamilyId: 'pasta', kilograms: 1 },
+        ],
+      },
+    ],
+    ['another store', { storeId: 'store-2' }],
+    ['another center', { centerId: 'center-2' }],
+    ['another food drive', { foodDriveId: 'drive-2028' }],
+  ])('is refused with %s', async (_, change) => {
+    const { weighings, record, command } = await setup();
+    await record.execute(command);
+    const before = structuredClone(weighings.all());
+
+    await expect(record.execute({ ...command, ...change })).rejects.toMatchObject({
+      code: 'weighing-already-recorded',
+    });
+    expect(weighings.all()).toEqual(before);
+  });
+
+  it('needs an id to be recognised', async () => {
+    const { weighings, record, command } = await setup();
+
+    await expect(record.execute({ ...command, weighingId: ' ' })).rejects.toMatchObject({
+      code: 'weighing-id-required',
     });
     expect(weighings.all()).toEqual([]);
   });

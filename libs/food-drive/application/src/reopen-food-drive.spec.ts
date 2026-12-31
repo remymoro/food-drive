@@ -50,13 +50,13 @@ async function setup({ status = 'running' as FoodDriveStatus, now = AFTER } = {}
     clock,
     events,
   );
+  const ids = new SequentialIds('weighing');
   const weighing = new RecordWeighing(
     foodDrives,
     participations,
     weighings,
     progresses,
     directory,
-    new SequentialIds('weighing'),
     clock,
   );
   const stores = new AddStoreDuringFoodDrive(
@@ -85,6 +85,7 @@ async function setup({ status = 'running' as FoodDriveStatus, now = AFTER } = {}
       centers.execute({ foodDriveId, centerId, reason: 'Late parcels', reopenedBy: 'admin-1' }),
     weigh: (centerId: string, storeId: string) =>
       weighing.execute({
+        weighingId: ids.next(),
         foodDriveId,
         centerId,
         storeId,
