@@ -3,36 +3,55 @@ import { DeclareStoreParticipation, ListPendingCenters, ValidateStoreList } from
 import { surveySetup } from './testing/index.js';
 
 const command = { foodDriveId: 'drive-2027', centerId: 'center-1', validatedBy: 'manager-1' };
+const answer = {
+  foodDriveId: 'drive-2027',
+  centerId: 'center-1',
+  storeId: 'store-1',
+  participates: true,
+  declaredBy: 'manager-1',
+};
 
 async function setup(options?: Parameters<typeof surveySetup>[0]) {
-  const { foodDrives, storeLists, directory, clock } = await surveySetup(options);
+  const { foodDrives, participations, validations, directory, clock } = await surveySetup(options);
   return {
-    storeLists,
-    validate: new ValidateStoreList(foodDrives, storeLists, directory, clock),
-    declare: new DeclareStoreParticipation(foodDrives, storeLists, directory, clock),
-    pendingCenters: new ListPendingCenters(foodDrives, storeLists, directory),
+    participations,
+    validations,
+    validate: new ValidateStoreList(foodDrives, validations, directory, clock),
+    declare: new DeclareStoreParticipation(foodDrives, participations, directory, clock),
+    pendingCenters: new ListPendingCenters(foodDrives, validations, directory),
   };
 }
 
 describe('ValidateStoreList', () => {
-  it('keeps the answers and signs the list with the time of the clock', async () => {
-    const { storeLists, declare, validate } = await setup();
-    await declare.execute({
-      foodDriveId: 'drive-2027',
-      centerId: 'center-1',
-      storeId: 'store-1',
-      participates: true,
-      declaredBy: 'manager-1',
-    });
+  it('signs the list with the time of the clock', async () => {
+    const { validations, validate } = await setup();
 
     await validate.execute(command);
 
-    const list = await storeLists.find('drive-2027', 'center-1');
-    expect(list?.participationOf('store-1')).toBe('participates');
-    expect(list?.toSnapshot().validation).toEqual({
-      by: 'manager-1',
-      at: '2027-01-12T10:00:00.000Z',
-    });
+    expect(await validations.findByFoodDrive('drive-2027')).toMatchObject([
+      { centerId: 'center-1', signature: { by: 'manager-1', at: '2027-01-12T10:00:00.000Z' } },
+    ]);
+  });
+
+  it('happens once: the first signature is not replaced', async () => {
+    const { validations, validate } = await setup();
+    await validate.execute(command);
+
+    await expect(
+      validate.execute({ ...command, validatedBy: 'manager-2' }),
+    ).rejects.toMatchObject({ code: 'store-list-already-validated' });
+    expect(await validations.findByFoodDrive('drive-2027')).toMatchObject([
+      { signature: { by: 'manager-1' } },
+    ]);
+  });
+
+  it('does not prevent a silent store from answering later', async () => {
+    const { participations, declare, validate } = await setup();
+    await validate.execute(command);
+
+    await declare.execute(answer);
+
+    expect((await participations.find('drive-2027', 'store-1'))?.status).toBe('participates');
   });
 
   it('is only possible during the preparation', async () => {
@@ -53,20 +72,18 @@ describe('ValidateStoreList', () => {
 });
 
 describe('ListPendingCenters', () => {
-  it('gives the centers that have not validated, answers or not', async () => {
+  it('gives the centers that have not validated, with or without stores or answers', async () => {
     const { declare, validate, pendingCenters } = await setup();
-    await declare.execute({
-      foodDriveId: 'drive-2027',
-      centerId: 'center-2',
-      storeId: 'store-3',
-      participates: true,
-      declaredBy: 'manager-2',
-    });
-    expect(await pendingCenters.execute('drive-2027')).toEqual(['center-1', 'center-2']);
+    await declare.execute(answer);
+    expect(await pendingCenters.execute('drive-2027')).toEqual([
+      'center-1',
+      'center-2',
+      'center-3',
+    ]);
 
     await validate.execute(command);
 
-    expect(await pendingCenters.execute('drive-2027')).toEqual(['center-2']);
+    expect(await pendingCenters.execute('drive-2027')).toEqual(['center-2', 'center-3']);
   });
 
   it('refuses an unknown food drive', async () => {

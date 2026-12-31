@@ -1,11 +1,10 @@
 import { Signature } from '@food-drive/food-drive-domain';
 import type { Clock } from '@food-drive/shared-application';
 import { DomainError } from '@food-drive/shared-domain';
-import type { CenterStoreListRepository } from './center-store-list.repository.js';
 import type { Directory } from './directory.js';
 import type { FoodDriveRepository } from './food-drive.repository.js';
-import { getCenterStoreList } from './get-center-store-list.js';
 import { getFoodDrive } from './get-food-drive.js';
+import type { StoreListValidationRepository } from './store-list-validation.repository.js';
 
 export interface ValidateStoreListCommand {
   foodDriveId: string;
@@ -14,10 +13,14 @@ export interface ValidateStoreListCommand {
   validatedBy: string;
 }
 
+/**
+ * The center says that its list is ready. Silent stores do not prevent it, and
+ * a store can still answer afterwards.
+ */
 export class ValidateStoreList {
   constructor(
     private readonly foodDrives: FoodDriveRepository,
-    private readonly storeLists: CenterStoreListRepository,
+    private readonly validations: StoreListValidationRepository,
     private readonly directory: Directory,
     private readonly clock: Clock,
   ) {}
@@ -29,8 +32,11 @@ export class ValidateStoreList {
     if (!(await this.directory.centerIds()).includes(centerId)) {
       throw new DomainError('center-not-found', `There is no active center "${centerId}".`);
     }
-    const list = await getCenterStoreList(this.storeLists, foodDriveId, centerId);
-    list.validate(Signature.create(validatedBy, this.clock.now()));
-    await this.storeLists.save(list);
+    const validations = await this.validations.findByFoodDrive(foodDriveId);
+    if (validations.some((validation) => validation.centerId === centerId)) {
+      throw new DomainError('store-list-already-validated', 'This list is already validated.');
+    }
+    const signature = Signature.create(validatedBy, this.clock.now());
+    await this.validations.save({ foodDriveId, centerId, signature });
   }
 }
