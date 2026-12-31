@@ -1,3 +1,4 @@
+import { DomainError } from '@food-drive/shared-domain';
 import type { Reason } from './reason.js';
 import type { Signature } from './signature.js';
 
@@ -8,6 +9,7 @@ export type ParticipationEvent = Readonly<
   { by: string; at: string } & (
     | { type: 'answered'; participates: boolean }
     | { type: 'corrected'; participates: boolean; reason: string }
+    | { type: 'added'; reason: string }
     | { type: 'reassigned'; fromCenterId: string; toCenterId: string }
   )
 >;
@@ -66,6 +68,17 @@ export class StoreParticipation {
     this.record({ type: 'corrected', participates, reason: reason.value, by, at });
   }
 
+  /** The administrator brings the store in after the start, and says why. */
+  add(reason: Reason, { by, at }: Signature): void {
+    if (this.status === 'participates') {
+      throw new DomainError(
+        'store-already-participating',
+        `Store "${this.storeId}" already participates in this food drive.`,
+      );
+    }
+    this.record({ type: 'added', reason: reason.value, by, at });
+  }
+
   /**
    * Another center takes care of the store, for this food drive only. The store
    * keeps its answer: a new center does not change its decision.
@@ -91,13 +104,11 @@ export class StoreParticipation {
 
   /** Silence is not a refusal. */
   get status(): ParticipationStatus {
-    const answer = this.events.findLast(
-      (event) => event.type === 'answered' || event.type === 'corrected',
-    );
-    if (!answer) {
+    const last = this.events.findLast((event) => event.type !== 'reassigned');
+    if (!last) {
       return 'unanswered';
     }
-    return answer.participates ? 'participates' : 'declines';
+    return last.type === 'added' || last.participates ? 'participates' : 'declines';
   }
 
   toSnapshot(): StoreParticipationSnapshot {

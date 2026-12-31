@@ -102,6 +102,15 @@ export class FoodDrive {
     }
   }
 
+  assertRunning(): void {
+    if (this.status !== 'running') {
+      throw new DomainError(
+        'food-drive-not-running',
+        'This is only possible while the food drive is running.',
+      );
+    }
+  }
+
   get status(): FoodDriveStatus {
     return this.currentStatus;
   }
