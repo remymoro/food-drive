@@ -1,9 +1,11 @@
 import { Body, Controller, Post } from '@nestjs/common';
 import { describe, expect, it } from 'vitest';
+import { Public } from './access/public.js';
 import { useRunningApi } from './testing/running-api.js';
 
 @Controller('api/trial')
 class TrialController {
+  @Public()
   @Post('echo')
   echo(@Body() body: unknown): { received: unknown } {
     return { received: body ?? null };
