@@ -85,3 +85,26 @@ it('never gives the number of a cancelled weighing again', async () => {
   const numbers = recorded.map(({ number }) => number).sort((a, b) => a - b);
   expect(numbers).toEqual([2, 3]);
 });
+
+it('records once a weighing sent several times at the very same time', async () => {
+  const answers = await together(10, (turn) => record({}, turn));
+
+  expect(answers).toEqual(answers.map(() => ({ id: 'weighing-1', number: 1 })));
+  const weighings = new PrismaWeighingRepository(test.current.database);
+  expect(await weighings.countFor('drive-2027', 'store-1')).toBe(1);
+});
+
+it('keeps one of two different weighings that arrive with the same id', async () => {
+  const contents = [5, 6].map((kilograms) => [{ productFamilyId: 'rice', kilograms }]);
+
+  const results = await Promise.allSettled(
+    contents.map((lines, turn) => record({ lines }, turn)),
+  );
+
+  const refused = results.filter((result) => result.status === 'rejected');
+  expect(refused.map(({ reason }) => reason.code)).toEqual(['weighing-already-recorded']);
+  const kept = await new PrismaWeighingRepository(test.current.database).findById('weighing-1');
+  expect(kept?.toSnapshot().lines).toEqual(
+    contents[results.findIndex(({ status }) => status === 'fulfilled')],
+  );
+});

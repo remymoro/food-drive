@@ -37,7 +37,11 @@ export class RecordWeighing {
     private readonly clock: Clock,
   ) {}
 
-  async execute(command: RecordWeighingCommand): Promise<{ id: string; number: number }> {
+  execute(command: RecordWeighingCommand): Promise<{ id: string; number: number }> {
+    return this.transaction.run(command.foodDriveId, () => this.record(command));
+  }
+
+  private async record(command: RecordWeighingCommand): Promise<{ id: string; number: number }> {
     const { weighingId, foodDriveId, storeId, centerId } = command;
     const lines = WeighingLines.create(command.lines);
     const known = await this.weighings.findById(weighingId);
@@ -45,13 +49,7 @@ export class RecordWeighing {
       known.assertSameAs({ foodDriveId, storeId, centerId, lines });
       return { id: known.id, number: known.number };
     }
-    return this.transaction.run(foodDriveId, () => this.record(command, lines));
-  }
 
-  private async record(
-    { weighingId, foodDriveId, storeId, centerId, recordedBy }: RecordWeighingCommand,
-    lines: WeighingLines,
-  ): Promise<{ id: string; number: number }> {
     const foodDrive = await getFoodDrive(this.foodDrives, foodDriveId);
     const progress = await this.progresses.find(foodDriveId, centerId);
     foodDrive.assertAcceptsWeighing(
@@ -69,7 +67,7 @@ export class RecordWeighing {
       centerId,
       number: (await this.weighings.countFor(foodDriveId, storeId)) + 1,
       lines,
-      signature: Signature.create(recordedBy, this.clock.now()),
+      signature: Signature.create(command.recordedBy, this.clock.now()),
     });
     await this.weighings.save(weighing);
     return { id: weighing.id, number: weighing.number };
