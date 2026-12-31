@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { atOnce, useTwoServers } from './testing/two-servers.js';
+import { atOnce, serverOn, useTwoServers } from './testing/two-servers.js';
 
-const { test, servers, together } = useTwoServers('2027-02-06T10:00:00Z');
+const now = '2027-02-06T10:00:00Z';
+const { test, servers, together } = useTwoServers(now);
 const foodDriveId = 'drive-2027';
 const admin = 'admin-1';
 
@@ -184,5 +185,86 @@ describe('the closure', () => {
     expect(await together(reopen, reopen)).toEqual(['done', 'food-drive-not-finished']);
 
     expect((await drive())?.closureHistory).toHaveLength(2);
+  });
+});
+
+describe('the request of the closure', () => {
+  const requested = async () =>
+    (await servers.here.drives.findById(foodDriveId))?.closureRequested;
+
+  /** A server that breaks down once every listener of this event has done its work. */
+  function breakingOn(type: 'center-completed' | 'center-reopened' | 'store-removed') {
+    const server = serverOn(test.current.database, now);
+    server.events.subscribe(type, { handle: () => Promise.reject(new Error('Power cut')) });
+    return server;
+  }
+
+  it('is made when the last two centers finish together', async () => {
+    const finish = (server: 'here' | 'there', centerId: string) =>
+      servers[server].complete.execute({
+        foodDriveId,
+        centerId,
+        reason: 'Nothing collected',
+        completedBy: centerId,
+      });
+
+    expect(await atOnce(() => finish('here', 'north'), () => finish('there', 'south'))).toEqual([
+      'done',
+      'done',
+    ]);
+
+    expect(await requested()).toBe(true);
+  });
+
+  type Server = ReturnType<typeof serverOn>;
+  const last = { foodDriveId, centerId: 'south' };
+
+  it.each([
+    [
+      'declared by the center',
+      ({ complete }: Server) =>
+        complete.execute({ ...last, reason: 'Nothing collected', completedBy: 'south' }),
+    ],
+    [
+      'forced by the administrator',
+      ({ force }: Server) => force.execute({ ...last, forcedBy: admin }),
+    ],
+  ])('is saved with the last end %s, or neither is', async (_, finish) => {
+    await complete('north', 'Nothing collected');
+
+    await expect(finish(breakingOn('center-completed'))).rejects.toThrow('Power cut');
+    expect(await requested()).toBe(false);
+    expect(await historyOf('south')).toBeUndefined();
+
+    // Nothing to repair: the same action simply works the next time.
+    await finish(servers.here);
+    expect(await requested()).toBe(true);
+  });
+
+  it('is saved with the removal of the last late store, or neither is', async () => {
+    await complete('north', 'Nothing collected');
+    const late = { foodDriveId, storeId: 'plaza', reason: 'Closed', removedBy: admin };
+
+    await expect(breakingOn('store-removed').remove.execute(late)).rejects.toThrow('Power cut');
+    expect(await requested()).toBe(false);
+    expect(await statusOf('plaza')).toBe('participates');
+
+    await servers.here.remove.execute(late);
+    expect(await requested()).toBe(true);
+  });
+
+  it('is withdrawn with the reopening of a center, or neither is', async () => {
+    await complete('north', 'Nothing collected');
+    await complete('south', 'Nothing collected');
+    const again = { foodDriveId, centerId: 'north', reason: 'Forgotten', reopenedBy: admin };
+
+    await expect(
+      breakingOn('center-reopened').reopenCenter.execute(again),
+    ).rejects.toThrow('Power cut');
+    expect(await requested()).toBe(true);
+    expect(await historyOf('north')).toHaveLength(1);
+
+    await servers.here.reopenCenter.execute(again);
+    expect(await requested()).toBe(false);
   });
 });

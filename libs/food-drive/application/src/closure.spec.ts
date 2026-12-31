@@ -297,19 +297,3 @@ describe('the food drive', () => {
     expect(save).not.toHaveBeenCalled();
   });
 });
-
-describe('a closure request that was lost on the way', () => {
-  it('comes back when the center is reopened and done again', async () => {
-    const { foodDrives, requested, done, reopen } = await setup();
-    await done('center-1');
-    // The center is saved, then the listener fails to save the request.
-    vi.spyOn(foodDrives, 'save').mockRejectedValueOnce(new Error('storage unavailable'));
-    await expect(done('center-2')).rejects.toThrow('storage unavailable');
-    expect(await requested()).toBe(false);
-
-    await reopen.execute(REOPEN);
-    await done('center-2');
-
-    expect(await requested()).toBe(true);
-  });
-});
