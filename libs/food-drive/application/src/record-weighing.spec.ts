@@ -1,14 +1,31 @@
+import { Signature, StoreParticipation } from '@food-drive/food-drive-domain';
 import { describe, expect, it } from 'vitest';
 import { RecordWeighing } from './index.js';
 import { SequentialIds, surveySetup } from './testing/index.js';
 
 async function setup(status: 'preparation' | 'running' | 'finished' = 'running') {
-  const { foodDrives, directory, weighings, clock } = await surveySetup({
+  const { foodDrives, participations, directory, weighings, clock } = await surveySetup({
     status,
     now: '2027-02-06T10:00:00Z',
   });
+  const signature = Signature.create('manager-1', new Date('2027-01-12T10:00:00Z'));
+  // store-1 and store-2 participate; store-3, of center-2, declines.
+  for (const [storeId, managingCenterId, participates] of [
+    ['store-1', 'center-1', true],
+    ['store-2', 'center-1', true],
+    ['store-3', 'center-2', false],
+  ] as const) {
+    const store = StoreParticipation.open({
+      foodDriveId: 'drive-2027',
+      storeId,
+      managingCenterId,
+    });
+    store.answer(participates, signature);
+    await participations.save(store);
+  }
   const record = new RecordWeighing(
     foodDrives,
+    participations,
     weighings,
     directory,
     new SequentialIds('weighing'),
@@ -70,6 +87,27 @@ describe('RecordWeighing', () => {
 
     await expect(record.execute({ ...command, lines })).rejects.toMatchObject({
       code: 'product-family-not-found',
+    });
+    expect(weighings.all()).toEqual([]);
+  });
+
+  it.each([
+    ['a store that declines', 'center-2', 'store-3'],
+    ['a store unknown to the food drive', 'center-1', 'store-9'],
+  ])('refuses %s: nothing is recorded', async (_, centerId, storeId) => {
+    const { weighings, record, command } = await setup();
+
+    await expect(record.execute({ ...command, centerId, storeId })).rejects.toMatchObject({
+      code: 'store-not-participating',
+    });
+    expect(weighings.all()).toEqual([]);
+  });
+
+  it('refuses the store of another center', async () => {
+    const { weighings, record, command } = await setup();
+
+    await expect(record.execute({ ...command, centerId: 'center-2' })).rejects.toMatchObject({
+      code: 'store-managed-by-another-center',
     });
     expect(weighings.all()).toEqual([]);
   });
