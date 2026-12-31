@@ -1,4 +1,4 @@
-import type { Weighing, WeighingSnapshot } from '@food-drive/food-drive-domain';
+import { Weighing, type WeighingSnapshot } from '@food-drive/food-drive-domain';
 import type { WeighingRepository } from '../weighing.repository.js';
 
 export class InMemoryWeighingRepository implements WeighingRepository {
@@ -6,6 +6,11 @@ export class InMemoryWeighingRepository implements WeighingRepository {
 
   async save(weighing: Weighing): Promise<void> {
     this.#rows.push(weighing.toSnapshot());
+  }
+
+  async findById(id: string): Promise<Weighing | undefined> {
+    const row = this.#rows.find((other) => other.id === id);
+    return row && Weighing.restore(row);
   }
 
   async countFor(foodDriveId: string, storeId: string): Promise<number> {
