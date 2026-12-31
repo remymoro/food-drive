@@ -84,6 +84,11 @@ export function useTwoServers(now: string) {
   return { test, servers, together };
 }
 
+/** The actions really start together: nobody knows which one comes first. */
+export async function atOnce(...actions: (() => Promise<unknown>)[]): Promise<string[]> {
+  return (await Promise.all(actions.map(arrive))).sort();
+}
+
 async function arrive(action: () => Promise<unknown>): Promise<string> {
   try {
     await action();

@@ -19,7 +19,15 @@ const foodDriveId = 'drive-2027';
 
 /** store-1 and store-2 belong to center-1, store-3 to center-2; all participate. */
 async function setup(status: FoodDriveStatus = 'running') {
-  const { foodDrives, participations, weighings, progresses, directory, clock } = await surveySetup(
+  const {
+    transaction,
+    foodDrives,
+    participations,
+    weighings,
+    progresses,
+    directory,
+    clock,
+  } = await surveySetup(
     { status, now: '2027-02-20T10:00:00Z' },
   );
   const answered = Signature.create('manager-1', new Date('2027-01-12T10:00:00Z'));
@@ -37,6 +45,7 @@ async function setup(status: FoodDriveStatus = 'running') {
   events.subscribe('center-completed', requestClosure);
   events.subscribe('store-removed', requestClosure);
   const remover = new RemoveStoreDuringFoodDrive(
+    transaction,
     foodDrives,
     participations,
     weighings,
