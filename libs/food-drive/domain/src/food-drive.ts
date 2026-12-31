@@ -3,8 +3,12 @@ import { CalendarDay } from './calendar-day.js';
 import { FoodDriveName } from './food-drive-name.js';
 import type { FoodDriveStarted } from './food-drive-started.js';
 import { Period } from './period.js';
+import type { Signature } from './signature.js';
 
 export type FoodDriveStatus = 'preparation' | 'running' | 'finished';
+
+/** An approved closure. Never erased. */
+export type ClosureEvent = Readonly<{ type: 'closed'; by: string; at: string }>;
 
 /** Plain data, the only shape that leaves the domain to be stored. */
 export interface FoodDriveSnapshot {
@@ -15,6 +19,8 @@ export interface FoodDriveSnapshot {
   status: FoodDriveStatus;
   /** Present while the closure awaits the approval of the administrator. */
   closureRequested?: true;
+  /** Present once a closure was approved. */
+  closureHistory?: readonly ClosureEvent[];
 }
 
 /** The yearly campaign. Aggregate root of this context. */
@@ -25,6 +31,7 @@ export class FoodDrive {
     private currentPeriod: Period,
     private currentStatus: FoodDriveStatus,
     private isClosureRequested = false,
+    private closureEvents: readonly ClosureEvent[] = [],
   ) {}
 
   /**
@@ -55,6 +62,7 @@ export class FoodDrive {
       Period.restore(CalendarDay.parse(snapshot.startDay), CalendarDay.parse(snapshot.endDay)),
       snapshot.status,
       snapshot.closureRequested ?? false,
+      (snapshot.closureHistory ?? []).map((event) => Object.freeze({ ...event })),
     );
   }
 
@@ -112,7 +120,10 @@ export class FoodDrive {
   }
 
   /** The weighings stop. One late center is enough to block. */
-  approveClosure({ allCentersCompleted }: { allCentersCompleted: boolean }): void {
+  approveClosure(
+    { allCentersCompleted }: { allCentersCompleted: boolean },
+    { by, at }: Signature,
+  ): void {
     this.assertRunning();
     if (!this.isClosureRequested) {
       throw new DomainError('closure-not-requested', 'No closure awaits an approval.');
@@ -125,6 +136,7 @@ export class FoodDrive {
     }
     this.currentStatus = 'finished';
     this.isClosureRequested = false;
+    this.recordClosure({ type: 'closed', by, at });
   }
 
   assertInPreparation(): void {
@@ -184,12 +196,17 @@ export class FoodDrive {
       endDay: this.period.end.value,
       status: this.status,
       ...(this.isClosureRequested && { closureRequested: true }),
+      ...(this.closureEvents.length > 0 && { closureHistory: [...this.closureEvents] }),
     };
   }
 
   /** The year of the campaign: the one of its first day. */
   get year(): number {
     return this.period.start.year;
+  }
+
+  private recordClosure(event: ClosureEvent): void {
+    this.closureEvents = [...this.closureEvents, Object.freeze(event)];
   }
 }
 

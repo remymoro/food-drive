@@ -10,6 +10,8 @@ import {
 } from './index.js';
 import { InMemoryEventBus, InMemoryStoreParticipationRepository, surveySetup } from './testing/index.js';
 
+const APPROVE = { foodDriveId: 'drive-2027', approvedBy: 'admin-1' };
+
 /** store-1 belongs to center-1 and store-3 to center-2; both participate. */
 async function setup(status: 'preparation' | 'running' | 'finished' = 'running') {
   const { foodDrives, participations, progresses, weighings, directory, clock } = await surveySetup(
@@ -51,7 +53,7 @@ async function setup(status: 'preparation' | 'running' | 'finished' = 'running')
       reason: 'Nothing left',
       completedBy: 'account',
     });
-  const approve = new ApproveClosure(foodDrives, participations, progresses);
+  const approve = new ApproveClosure(foodDrives, participations, progresses, clock);
   const drive = async () => (await foodDrives.findById('drive-2027'))?.toSnapshot();
   const saved = async () => (await drive())?.status;
   const requested = async () => (await drive())?.closureRequested ?? false;
@@ -65,7 +67,7 @@ async function setup(status: 'preparation' | 'running' | 'finished' = 'running')
   const refusesApproval = async (code: string) => {
     const before = await drive();
     const save = vi.spyOn(foodDrives, 'save');
-    await expect(approve.execute('drive-2027')).rejects.toMatchObject({ code });
+    await expect(approve.execute(APPROVE)).rejects.toMatchObject({ code });
     expect(save).not.toHaveBeenCalled();
     expect(await drive()).toEqual(before);
     save.mockRestore();
@@ -121,7 +123,7 @@ describe('the closure of a food drive', () => {
     await done('center-1');
     await done('center-2');
 
-    await approve.execute('drive-2027');
+    await approve.execute(APPROVE);
 
     expect(await saved()).toBe('finished');
   });
@@ -175,7 +177,7 @@ describe('the closure of a food drive', () => {
   it('cannot be approved for an unknown food drive', async () => {
     const { approve } = await setup();
 
-    await expect(approve.execute('unknown')).rejects.toMatchObject({
+    await expect(approve.execute({ ...APPROVE, foodDriveId: 'unknown' })).rejects.toMatchObject({
       code: 'food-drive-not-found',
     });
   });
@@ -198,7 +200,7 @@ describe('the centers that count for the closure', () => {
 
     await done('center-1');
     await done('center-2');
-    await approve.execute('drive-2027');
+    await approve.execute(APPROVE);
 
     expect(events.published().filter((event) => event.type === 'center-completed')).toHaveLength(2);
     expect(await saved()).toBe('finished');
@@ -231,12 +233,12 @@ describe('the centers that count for the closure', () => {
 });
 
 describe('an approved closure', () => {
-  it('leaves no request behind', async () => {
+  it('records who approved it and when, and leaves no request behind', async () => {
     const { approve, drive, done } = await setup();
     await done('center-1');
     await done('center-2');
 
-    await approve.execute('drive-2027');
+    await approve.execute(APPROVE);
 
     expect(await drive()).toEqual({
       id: 'drive-2027',
@@ -244,6 +246,7 @@ describe('an approved closure', () => {
       startDay: '2027-02-05',
       endDay: '2027-03-15',
       status: 'finished',
+      closureHistory: [{ type: 'closed', by: 'admin-1', at: '2027-03-16T10:00:00.000Z' }],
     });
   });
 
@@ -251,7 +254,7 @@ describe('an approved closure', () => {
     const { approve, done, refusesApproval } = await setup();
     await done('center-1');
     await done('center-2');
-    await approve.execute('drive-2027');
+    await approve.execute(APPROVE);
 
     await refusesApproval('food-drive-not-running');
   });
