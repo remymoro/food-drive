@@ -51,7 +51,14 @@ async function setup(now: string, status: 'preparation' | 'running' | 'finished'
     centerId: 'center-1',
     completedBy: 'center-1-account',
   };
-  const reopen = new ReopenCenter(foodDrives, progresses, clock, new InMemoryEventBus());
+  const reopen = new ReopenCenter(
+    foodDrives,
+    participations,
+    progresses,
+    directory,
+    clock,
+    new InMemoryEventBus(),
+  );
   const reopening = {
     foodDriveId: 'drive-2027',
     centerId: 'center-1',
@@ -249,6 +256,7 @@ describe('a reopened center', () => {
     );
     const progress = doneOnTheLastDay();
     progress.reopen(
+      { entriesClosed: true },
       Reason.create('A forgotten pallet'),
       Signature.create('admin-1', new Date('2027-03-16T09:00:00Z')),
     );
@@ -274,11 +282,48 @@ describe('a reopened center', () => {
     });
   });
 
-  it('must have been done first', async () => {
+  it('does not need to be done first when the last day is over', async () => {
+    const { weighings, progresses, record, command, reopen, reopening } =
+      await setup('2027-03-17T10:00:00Z');
+
+    await reopen.execute(reopening);
+    await record.execute(command);
+
+    expect(weighings.all()).toHaveLength(1);
+    expect((await progresses.find('drive-2027', 'center-1'))?.toSnapshot().history).toEqual([
+      {
+        type: 'reopened',
+        reason: 'A forgotten pallet',
+        by: 'admin-1',
+        at: '2027-03-17T10:00:00.000Z',
+      },
+    ]);
+  });
+
+  it('is refused while the center can still weigh', async () => {
     const { progresses, reopen, reopening } = await setup(DURING);
 
-    await expect(reopen.execute(reopening)).rejects.toMatchObject({ code: 'center-not-completed' });
+    await expect(reopen.execute(reopening)).rejects.toMatchObject({ code: 'center-entry-open' });
     expect(await progresses.find('drive-2027', 'center-1')).toBeUndefined();
+  });
+
+  it('is not reopened twice', async () => {
+    const { progresses, reopen, reopening } = await setup('2027-03-17T10:00:00Z');
+    await reopen.execute(reopening);
+
+    await expect(reopen.execute(reopening)).rejects.toMatchObject({ code: 'center-entry-open' });
+    expect(
+      (await progresses.find('drive-2027', 'center-1'))?.toSnapshot().history,
+    ).toHaveLength(1);
+  });
+
+  it('must take part in the food drive', async () => {
+    const { progresses, reopen, reopening } = await setup('2027-03-17T10:00:00Z');
+
+    await expect(reopen.execute({ ...reopening, centerId: 'center-3' })).rejects.toMatchObject({
+      code: 'center-not-participating',
+    });
+    expect(await progresses.find('drive-2027', 'center-3')).toBeUndefined();
   });
 
   it('needs a reason', async () => {

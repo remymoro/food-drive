@@ -59,12 +59,19 @@ export class CenterProgress {
     return this.event('center-completed', at);
   }
 
-  /** The administrator lets a done center weigh again, and says why. */
-  reopen(reason: Reason, { by, at }: Signature): CenterReopened {
-    if (!this.isCompleted) {
+  /**
+   * The administrator lets a center weigh again, and says why. The center was
+   * done, or the entries of the food drive closed before it said so.
+   */
+  reopen(
+    { entriesClosed }: { entriesClosed: boolean },
+    reason: Reason,
+    { by, at }: Signature,
+  ): CenterReopened {
+    if (this.isReopened || (!this.isCompleted && !entriesClosed)) {
       throw new DomainError(
-        'center-not-completed',
-        `The entries of center "${this.centerId}" are not done.`,
+        'center-entry-open',
+        `Center "${this.centerId}" can already weigh.`,
       );
     }
     this.record({ type: 'reopened', reason: reason.value, by, at });

@@ -177,18 +177,17 @@ export class FoodDrive {
    */
   assertAcceptsWeighing({ centerReopened }: { centerReopened: boolean }, now: Date): void {
     this.assertRunning();
-    if (centerReopened) {
-      return;
-    }
-    if (this.status === 'correcting') {
-      throw new DomainError('food-drive-entry-closed', 'Only a reopened center can weigh now.');
-    }
-    if (CalendarDay.inParis(now).isAfter(this.period.end)) {
+    if (!centerReopened && this.hasClosedEntries(now)) {
       throw new DomainError(
         'food-drive-entry-closed',
-        `The entries closed at the end of ${this.period.end.value}.`,
+        'The entries are closed: only a reopened center can weigh.',
       );
     }
+  }
+
+  /** After the last day, Paris time, or in correction. */
+  hasClosedEntries(now: Date): boolean {
+    return this.status === 'correcting' || CalendarDay.inParis(now).isAfter(this.period.end);
   }
 
   /** A correction is a food drive that runs again. */
