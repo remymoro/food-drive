@@ -39,6 +39,10 @@ export class ReassignStore {
     const participation =
       (await this.participations.find(foodDriveId, storeId)) ??
       (await this.openParticipation(foodDriveId, storeId));
+    // Saving here would freeze the center of a store that nobody exchanged.
+    if (participation.managingCenterId === toCenterId) {
+      return;
+    }
     participation.reassignTo(toCenterId, Signature.create(reassignedBy, this.clock.now()));
     await this.participations.save(participation);
   }

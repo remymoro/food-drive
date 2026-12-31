@@ -51,6 +51,17 @@ describe('ReassignStore', () => {
     expect((await participations.find('drive-2027', 'store-1'))?.status).toBe('participates');
   });
 
+  it('keeps nothing when the center does not change, so the store can still move', async () => {
+    const { participations, directory, reassign, declare } = await setup();
+
+    await reassign.execute({ ...command, toCenterId: 'center-1' });
+    expect(participations.all()).toEqual([]);
+
+    directory.attach('store-1', 'center-2');
+    await declare.execute({ ...answer, centerId: 'center-2', declaredBy: 'manager-2' });
+    expect(participations.all()).toMatchObject([{ managingCenterId: 'center-2' }]);
+  });
+
   it('does not move the store in the directory', async () => {
     const { directory, reassign } = await setup();
 
