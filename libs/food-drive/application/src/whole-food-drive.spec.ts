@@ -185,7 +185,7 @@ it('runs a whole food drive, from its creation to a corrected closure', async ()
   expect((await drive())?.closureRequested).toBe(true);
   await app.approve.execute({ foodDriveId, approvedBy: ADMIN });
   expect((await drive())?.status).toBe('finished');
-  expect(kilogramsByCenter(app.weighings.all())).toEqual({ north: 42.5, south: 20, east: 5 });
+  expect(kilogramsByCenter(app.weighings.all())).toEqual({ north: 43, south: 20, east: 5 });
 
   // 20 March: south finds forgotten parcels. Only south opens again.
   app.at('2027-03-20T10:00:00Z');
@@ -218,7 +218,7 @@ it('runs a whole food drive, from its creation to a corrected closure', async ()
     ['reopened', '2027-03-20'],
     ['closed', '2027-03-20'],
   ]);
-  expect(kilogramsByCenter(app.weighings.all())).toEqual({ north: 42.5, south: 24, east: 5 });
+  expect(kilogramsByCenter(app.weighings.all())).toEqual({ north: 43, south: 24, east: 5 });
   expect(app.weighings.all().map(({ id }) => id)).toEqual(['w-1', 'w-2', 'w-3', 'w-4', 'w-5', 'w-7']);
   const corner = await app.stores.find(foodDriveId, 'corner');
   expect(corner?.toSnapshot().history.map(({ type }) => type)).toEqual([

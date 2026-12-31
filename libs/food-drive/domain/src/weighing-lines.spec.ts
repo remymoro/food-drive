@@ -10,16 +10,16 @@ describe('the lines of a weighing', () => {
     );
   });
 
-  it('adds up exactly: 0.1 + 0.2 is 0.3 kg', () => {
-    const lines = WeighingLines.create([line('canned', 0.1), line('pasta', 0.2)]);
+  it('rounds each line up, not the total: 12.3 + 4.2 is 18 kg', () => {
+    const lines = WeighingLines.create([line('canned', 12.3), line('pasta', 4.2)]);
 
-    expect(lines.totalKilograms).toBe(0.3);
+    expect(lines.totalKilograms).toBe(18);
   });
 
   it('keeps the family and the weight of each line', () => {
     const lines = WeighingLines.create([line('canned', 12.5), line('canned', 3)]);
 
-    expect(lines.toSnapshot()).toEqual([line('canned', 12.5), line('canned', 3)]);
+    expect(lines.toSnapshot()).toEqual([line('canned', 13), line('canned', 3)]);
   });
 
   it('needs a product family on each line', () => {

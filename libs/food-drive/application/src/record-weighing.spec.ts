@@ -59,7 +59,7 @@ describe('RecordWeighing', () => {
         storeId: 'store-1',
         centerId: 'center-1',
         number: 1,
-        lines: [{ productFamilyId: 'canned', kilograms: 12.5 }],
+        lines: [{ productFamilyId: 'canned', kilograms: 13 }],
         recordedBy: 'center-1-account',
         recordedAt: '2027-02-06T10:00:00.000Z',
       },
@@ -157,7 +157,7 @@ describe('a weighing sent twice', () => {
   });
 
   it.each([
-    ['another weight', { lines: [{ productFamilyId: 'canned', kilograms: 13 }] }],
+    ['another weight', { lines: [{ productFamilyId: 'canned', kilograms: 14 }] }],
     ['another family', { lines: [{ productFamilyId: 'pasta', kilograms: 12.5 }] }],
     [
       'one more line',
