@@ -4,6 +4,7 @@ import type { CenterProgressRepository } from './center-progress.repository.js';
 import type { Directory } from './directory.js';
 import type { EventPublisher } from './event-publisher.js';
 import type { FoodDriveRepository } from './food-drive.repository.js';
+import type { FoodDriveTransaction } from './food-drive-transaction.js';
 import { getFoodDrive } from './get-food-drive.js';
 import { assertParticipatingCenter } from './participating-center.js';
 import type { StoreParticipationRepository } from './store-participation.repository.js';
@@ -21,6 +22,7 @@ export interface CompleteCenterCommand {
 
 export class CompleteCenter {
   constructor(
+    private readonly transaction: FoodDriveTransaction,
     private readonly foodDrives: FoodDriveRepository,
     private readonly participations: StoreParticipationRepository,
     private readonly progresses: CenterProgressRepository,
@@ -30,7 +32,11 @@ export class CompleteCenter {
     private readonly events: EventPublisher,
   ) {}
 
-  async execute(command: CompleteCenterCommand): Promise<void> {
+  execute(command: CompleteCenterCommand): Promise<void> {
+    return this.transaction.run(command.foodDriveId, () => this.complete(command));
+  }
+
+  private async complete(command: CompleteCenterCommand): Promise<void> {
     const { foodDriveId, centerId } = command;
     const foodDrive = await getFoodDrive(this.foodDrives, foodDriveId);
     foodDrive.assertRunning();

@@ -113,6 +113,6 @@ describe('the start', () => {
     expect(await together(start, again)).toEqual(['done', 'food-drive-not-in-preparation']);
 
     const told = await test.current.query('SELECT center_id FROM food_drive.notification');
-    expect(told).toHaveLength(2);
+    expect(told).toHaveLength(3);
   });
 });

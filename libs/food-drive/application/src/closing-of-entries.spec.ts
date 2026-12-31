@@ -58,6 +58,7 @@ async function setup(now: string, status: 'preparation' | 'running' | 'finished'
     recordedBy: 'center-1-account',
   };
   const complete = new CompleteCenter(
+    transaction,
     foodDrives,
     participations,
     progresses,
@@ -72,6 +73,7 @@ async function setup(now: string, status: 'preparation' | 'running' | 'finished'
     completedBy: 'center-1-account',
   };
   const reopen = new ReopenCenter(
+    transaction,
     foodDrives,
     participations,
     progresses,
@@ -88,6 +90,7 @@ async function setup(now: string, status: 'preparation' | 'running' | 'finished'
   /** center-1 declared its entries done. */
   const completed = () => complete.execute({ ...completion, reason: 'Nothing left' });
   const force = new ForceCenterCompletion(
+    transaction,
     foodDrives,
     participations,
     progresses,
