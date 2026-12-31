@@ -9,5 +9,6 @@ export interface Notification {
 
 /** Port: where notifications are kept. */
 export interface NotificationRepository {
+  /** A center is told once for each food drive and type: the first notification stays. */
   add(notification: Notification): Promise<void>;
 }

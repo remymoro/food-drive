@@ -171,6 +171,8 @@ model Notification {
   at          DateTime         @db.Timestamptz(3)
   foodDrive   FoodDrive        @relation(fields: [foodDriveId], references: [id], onDelete: Restrict)
 
+  /// A center is told once.
+  @@unique([foodDriveId, centerId, type])
   @@index([centerId])
   @@map("notification")
   @@schema("food_drive")
