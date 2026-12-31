@@ -9,7 +9,10 @@ import { InMemoryStoreParticipationRepository } from './in-memory-store-particip
  * One food drive and three centers: center-1 has store-1 and store-2, center-2
  * has store-3, center-3 has no store.
  */
-export async function surveySetup({ status = 'preparation' as FoodDriveStatus } = {}) {
+export async function surveySetup({
+  status = 'preparation' as FoodDriveStatus,
+  now = '2027-01-12T10:00:00Z',
+} = {}) {
   const foodDrives = new InMemoryFoodDriveRepository();
   await foodDrives.save(
     FoodDrive.restore({
@@ -29,6 +32,6 @@ export async function surveySetup({ status = 'preparation' as FoodDriveStatus } 
     directory,
     participations: new InMemoryStoreParticipationRepository(),
     validations: new InMemoryStoreListValidationRepository(),
-    clock: new FixedClock('2027-01-12T10:00:00Z'),
+    clock: new FixedClock(now),
   };
 }
