@@ -43,7 +43,7 @@ async function setup(status: FoodDriveStatus = 'running') {
     clock,
     events,
   );
-  const add = new AddStoreDuringFoodDrive(foodDrives, participations, progresses, directory, clock);
+  const add = new AddStoreDuringFoodDrive(foodDrives, participations, progresses, directory, clock, events);
   const complete = new CompleteCenter(
     foodDrives,
     participations,
@@ -77,6 +77,7 @@ async function setup(status: FoodDriveStatus = 'running') {
         lines: WeighingLines.create([{ productFamilyId: 'canned', kilograms: 12.5 }]),
         signature: answered,
       }),
+    progress: (centerId: string) => progresses.find(foodDriveId, centerId),
     store: (storeId = 'store-1') => participations.find(foodDriveId, storeId),
     drive: async () => (await foodDrives.findById(foodDriveId))?.toSnapshot(),
   };
@@ -171,6 +172,52 @@ describe('RemoveStoreDuringFoodDrive', () => {
     });
 
     expect((await store())?.status).toBe('participates');
+  });
+
+  it('can be undone even if the center was done and has no other store', async () => {
+    const { add, remove, done, store, progress, events, drive } = await setup();
+    await done('center-2');
+    await remove({ storeId: 'store-3' });
+    await done('center-1');
+    expect((await drive())?.closureRequested).toBe(true);
+
+    await add.execute({
+      foodDriveId,
+      storeId: 'store-3',
+      reason: 'Removed by mistake',
+      addedBy: 'admin-1',
+    });
+
+    expect((await store('store-3'))?.status).toBe('participates');
+    expect((await progress('center-2'))?.toSnapshot().history).toEqual([
+      expect.objectContaining({ type: 'completed' }),
+      {
+        type: 'reopened',
+        reason: 'Removed by mistake',
+        by: 'admin-1',
+        at: '2027-02-20T10:00:00.000Z',
+      },
+    ]);
+    expect(events.published().at(-1)).toMatchObject({
+      type: 'center-reopened',
+      centerId: 'center-2',
+    });
+    expect((await drive())?.closureRequested).toBeUndefined();
+
+    await done('center-2');
+    expect((await drive())?.closureRequested).toBe(true);
+  });
+
+  it('still asks to reopen a done center that kept another store', async () => {
+    const { add, remove, done, store, progress } = await setup();
+    await done('center-1');
+    await remove();
+
+    await expect(
+      add.execute({ foodDriveId, storeId: 'store-1', reason: 'A mistake', addedBy: 'admin-1' }),
+    ).rejects.toMatchObject({ code: 'center-entry-completed' });
+    expect((await store())?.status).toBe('declines');
+    expect((await progress('center-1'))?.toSnapshot().history).toHaveLength(1);
   });
 
   it('requests the closure when the only late center has no store left', async () => {
