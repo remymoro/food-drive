@@ -61,12 +61,27 @@ describe.each(['domain', 'application'])('the %s zone uses only our own code', (
     ]);
   });
 
-  it.each(['new Date()', 'Date()', 'Date.now()'])(
+  it.each([
+    'new Date()',
+    'Date()',
+    'Date.now()',
+    "Date['now']()",
+    'globalThis.Date.now()',
+    'new globalThis.Date()',
+    'performance.now()',
+  ])(
     'refuses to read the computer clock with %s, even in a test',
     async (reading) => {
       const code = `export const x = ${reading};`;
       expect(await brokenRules(RULE, code)).toEqual(['no-restricted-syntax']);
       expect(await brokenRules(SPEC, code)).toEqual(['no-restricted-syntax']);
+    },
+  );
+
+  it.each(['const { now } = Date;', 'const Clock = Date;'])(
+    'refuses to rename the computer clock with %s',
+    async (code) => {
+      expect(await brokenRules(RULE, code)).toEqual(['no-restricted-syntax']);
     },
   );
 
