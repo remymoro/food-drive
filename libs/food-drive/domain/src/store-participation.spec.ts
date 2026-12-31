@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Signature, StoreParticipation } from './index.js';
+import { type ParticipationEvent, Signature, StoreParticipation } from './index.js';
 
 const signature = Signature.create('manager-1', new Date('2027-01-12T10:00:00Z'));
 const open = () =>
@@ -78,5 +78,39 @@ describe('the participation of a store in a food drive', () => {
     expect(StoreParticipation.restore(answered.toSnapshot()).toSnapshot()).toEqual(
       answered.toSnapshot(),
     );
+  });
+});
+
+describe('the history of a store', () => {
+  const answered = () => {
+    const participation = open();
+    participation.answer(true, signature);
+    return participation;
+  };
+  type Editable = { -readonly [Key in keyof ParticipationEvent]: ParticipationEvent[Key] };
+
+  it('cannot be changed through what the domain gives out', () => {
+    const participation = answered();
+    const before = structuredClone(participation.toSnapshot());
+    const history = participation.toSnapshot().history as Editable[];
+
+    expect(() => {
+      history[0].by = 'someone-else';
+    }).toThrow(TypeError);
+    history.pop();
+
+    expect(participation.toSnapshot()).toEqual(before);
+  });
+
+  it('cannot be changed through the data it was reloaded from', () => {
+    const stored = structuredClone(answered().toSnapshot());
+    const before = structuredClone(stored);
+    const participation = StoreParticipation.restore(stored);
+
+    const history = stored.history as Editable[];
+    history[0].by = 'someone-else';
+    history.pop();
+
+    expect(participation.toSnapshot()).toEqual(before);
   });
 });
