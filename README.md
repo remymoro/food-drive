@@ -34,6 +34,8 @@ docker compose up -d
 npm run test:database
 ```
 
+The backup test needs `pg_dump` and `pg_restore` in version 16, like the server.
+
 ## Continuous integration
 
 Every pull request runs the import rules, the type check and the tests, blocks on high or critical
