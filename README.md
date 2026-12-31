@@ -6,7 +6,11 @@ statistics.
 It is built from scratch to practise Domain-Driven Design and hexagonal
 architecture, one business rule per commit.
 
-**Status:** early setup. There is no application to run yet.
+**Status:** the rules of the food drive are written and tested in memory. There is
+no database and no application to run yet.
+
+To see how a food drive goes, from its creation to a corrected closure, read
+[`whole-food-drive.spec.ts`](libs/food-drive/application/src/whole-food-drive.spec.ts).
 
 ## Requirements
 
