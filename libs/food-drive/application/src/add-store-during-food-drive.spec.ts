@@ -1,13 +1,20 @@
+import { CenterProgress, FoodDrive, Signature } from '@food-drive/food-drive-domain';
 import { describe, expect, it } from 'vitest';
 import { AddStoreDuringFoodDrive, DeclareStoreParticipation } from './index.js';
 import { surveySetup } from './testing/index.js';
 
 async function setup(status: 'preparation' | 'running' = 'running') {
-  const { foodDrives, participations, directory, clock } = await surveySetup({
+  const { foodDrives, participations, progresses, directory, clock } = await surveySetup({
     status,
     now: '2027-02-08T09:30:00Z',
   });
-  const add = new AddStoreDuringFoodDrive(foodDrives, participations, directory, clock);
+  const add = new AddStoreDuringFoodDrive(
+    foodDrives,
+    participations,
+    progresses,
+    directory,
+    clock,
+  );
   const command = {
     foodDriveId: 'drive-2027',
     storeId: 'store-1',
@@ -20,7 +27,7 @@ async function setup(status: 'preparation' | 'running' = 'running') {
     by: 'admin-1',
     at: '2027-02-08T09:30:00.000Z',
   };
-  return { foodDrives, participations, directory, clock, add, command, added };
+  return { foodDrives, participations, progresses, directory, clock, add, command, added };
 }
 
 describe('AddStoreDuringFoodDrive', () => {
@@ -37,7 +44,7 @@ describe('AddStoreDuringFoodDrive', () => {
 
   it('keeps the earlier refusal and the center of a store known to the food drive', async () => {
     const context = await setup('preparation');
-    const { foodDrives, participations, directory, clock, command, added } = context;
+    const { foodDrives, participations, progresses, directory, clock, command, added } = context;
     await new DeclareStoreParticipation(foodDrives, participations, directory, clock).execute({
       foodDriveId: 'drive-2027',
       centerId: 'center-1',
@@ -48,7 +55,9 @@ describe('AddStoreDuringFoodDrive', () => {
     const running = (await surveySetup({ status: 'running' })).foodDrives;
     directory.attach('store-1', 'center-2');
 
-    await new AddStoreDuringFoodDrive(running, participations, directory, clock).execute(command);
+    await new AddStoreDuringFoodDrive(running, participations, progresses, directory, clock).execute(
+      command,
+    );
 
     const store = await participations.find('drive-2027', 'store-1');
     expect(store?.status).toBe('participates');
@@ -85,6 +94,31 @@ describe('AddStoreDuringFoodDrive', () => {
 
     await expect(add.execute(command)).rejects.toMatchObject({ code: 'food-drive-not-running' });
     expect(participations.all()).toEqual([]);
+  });
+
+  it('refuses a store of a center that is done: reopen the center first', async () => {
+    const { participations, progresses, add, command } = await setup();
+    const progress = CenterProgress.open('drive-2027', 'center-1');
+    progress.complete(
+      { hasWeighed: true, reason: undefined },
+      Signature.create('center-1-account', new Date('2027-02-08T08:00:00Z')),
+    );
+    await progresses.save(progress);
+
+    await expect(add.execute(command)).rejects.toMatchObject({ code: 'center-entry-completed' });
+    expect(participations.all()).toEqual([]);
+  });
+
+  it('cancels a closure request: the new store has to be weighed', async () => {
+    const { foodDrives, add, command } = await setup();
+    const foodDrive = (await foodDrives.findById('drive-2027')) as FoodDrive;
+    foodDrive.requestClosure();
+    await foodDrives.save(foodDrive);
+
+    await add.execute(command);
+
+    const saved = (await foodDrives.findById('drive-2027'))?.toSnapshot();
+    expect(saved?.closureRequested).toBeUndefined();
   });
 
   it('refuses an unknown store', async () => {
