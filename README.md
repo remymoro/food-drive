@@ -33,6 +33,8 @@ Code is organised by bounded context first, then by zone:
 
 ```
 libs/food-drive/domain   business rules, no framework and no database
+libs/shared/domain       the error raised when a business rule says no
+libs/shared/application  the clock port, and the fixed clock used by tests
 tools/architecture       tests that the import rules really refuse
 tools/glossary           business words, French to code
 ```
