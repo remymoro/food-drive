@@ -39,6 +39,8 @@ model FoodDrive {
   status           FoodDriveStatus
   closureRequested Boolean         @map("closure_requested")
   closureHistory   ClosureEvent[]
+  progresses       CenterProgress[]
+  notifications    Notification[]
   participations   StoreParticipation[]
   validations      StoreListValidation[]
 
@@ -114,5 +116,61 @@ model StoreListValidation {
 
   @@id([foodDriveId, centerId])
   @@map("store_list_validation")
+  @@schema("food_drive")
+}
+
+enum CenterProgressEventType {
+  completed
+  completion_forced
+  reopened
+
+  @@map("center_progress_event_type")
+  @@schema("food_drive")
+}
+
+model CenterProgress {
+  foodDriveId String                @map("food_drive_id")
+  centerId    String                @map("center_id")
+  foodDrive   FoodDrive             @relation(fields: [foodDriveId], references: [id], onDelete: Restrict)
+  history     CenterProgressEvent[]
+
+  @@id([foodDriveId, centerId])
+  @@map("center_progress")
+  @@schema("food_drive")
+}
+
+/// Rows are only ever added.
+model CenterProgressEvent {
+  foodDriveId String                  @map("food_drive_id")
+  centerId    String                  @map("center_id")
+  position    Int
+  type        CenterProgressEventType
+  reason      String?
+  by          String
+  at          DateTime                @db.Timestamptz(3)
+  progress    CenterProgress          @relation(fields: [foodDriveId, centerId], references: [foodDriveId, centerId], onDelete: Restrict)
+
+  @@id([foodDriveId, centerId, position])
+  @@map("center_progress_event")
+  @@schema("food_drive")
+}
+
+enum NotificationType {
+  food_drive_started
+
+  @@map("notification_type")
+  @@schema("food_drive")
+}
+
+model Notification {
+  id          Int              @id @default(autoincrement())
+  centerId    String           @map("center_id")
+  foodDriveId String           @map("food_drive_id")
+  type        NotificationType
+  at          DateTime         @db.Timestamptz(3)
+  foodDrive   FoodDrive        @relation(fields: [foodDriveId], references: [id], onDelete: Restrict)
+
+  @@index([centerId])
+  @@map("notification")
   @@schema("food_drive")
 }
