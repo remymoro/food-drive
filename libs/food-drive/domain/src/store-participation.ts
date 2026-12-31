@@ -1,6 +1,7 @@
 import { DomainError } from '@food-drive/shared-domain';
 import type { Reason } from './reason.js';
 import type { Signature } from './signature.js';
+import type { StoreRemoved } from './store-removed.js';
 
 export type ParticipationStatus = 'participates' | 'declines' | 'unanswered';
 
@@ -10,6 +11,7 @@ export type ParticipationEvent = Readonly<
     | { type: 'answered'; participates: boolean }
     | { type: 'corrected'; participates: boolean; reason: string }
     | { type: 'added'; reason: string }
+    | { type: 'removed'; reason: string }
     | { type: 'reassigned'; fromCenterId: string; toCenterId: string }
   )
 >;
@@ -79,6 +81,18 @@ export class StoreParticipation {
     this.record({ type: 'added', reason: reason.value, by, at });
   }
 
+  /** The administrator takes the store out after the start, and says why. */
+  remove(reason: Reason, { by, at }: Signature): StoreRemoved {
+    if (this.status !== 'participates') {
+      throw new DomainError(
+        'store-not-participating',
+        `Store "${this.storeId}" does not participate in this food drive.`,
+      );
+    }
+    this.record({ type: 'removed', reason: reason.value, by, at });
+    return { type: 'store-removed', foodDriveId: this.foodDriveId, storeId: this.storeId, at };
+  }
+
   /**
    * Another center takes care of the store, for this food drive only. The store
    * keeps its answer: a new center does not change its decision.
@@ -108,7 +122,10 @@ export class StoreParticipation {
     if (!last) {
       return 'unanswered';
     }
-    return last.type === 'added' || last.participates ? 'participates' : 'declines';
+    if (last.type === 'added') {
+      return 'participates';
+    }
+    return last.type !== 'removed' && last.participates ? 'participates' : 'declines';
   }
 
   toSnapshot(): StoreParticipationSnapshot {

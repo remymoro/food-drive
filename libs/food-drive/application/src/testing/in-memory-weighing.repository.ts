@@ -20,6 +20,12 @@ export class InMemoryWeighingRepository implements WeighingRepository {
       .length;
   }
 
+  async countActiveForStore(foodDriveId: string, storeId: string): Promise<number> {
+    return this.#rows.filter(
+      (row) => row.foodDriveId === foodDriveId && row.storeId === storeId && !row.cancellation,
+    ).length;
+  }
+
   async countActiveForCenter(foodDriveId: string, centerId: string): Promise<number> {
     return this.#rows.filter(
       (row) =>
