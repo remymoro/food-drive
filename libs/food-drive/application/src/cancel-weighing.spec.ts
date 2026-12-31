@@ -14,7 +14,15 @@ const ADMINISTRATOR = { role: 'administrator' } as const;
 
 /** weighing-1 was recorded by center-1 for store-1. */
 async function setup() {
-  const { foodDrives, participations, weighings, progresses, directory, clock } = await surveySetup(
+  const {
+    transaction,
+    foodDrives,
+    participations,
+    weighings,
+    progresses,
+    directory,
+    clock,
+  } = await surveySetup(
     { status: 'running', now: '2027-02-20T10:00:00Z' },
   );
   const store = StoreParticipation.open({
@@ -25,6 +33,7 @@ async function setup() {
   store.answer(true, Signature.create('manager-1', new Date('2027-01-12T10:00:00Z')));
   await participations.save(store);
   const record = new RecordWeighing(
+    transaction,
     foodDrives,
     participations,
     weighings,

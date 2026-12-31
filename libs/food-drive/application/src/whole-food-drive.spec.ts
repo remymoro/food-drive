@@ -25,6 +25,7 @@ import {
   InMemoryDirectory,
   InMemoryEventBus,
   InMemoryFoodDriveRepository,
+  InMemoryFoodDriveTransaction,
   InMemoryNotificationRepository,
   InMemoryStoreListValidationRepository,
   InMemoryStoreParticipationRepository,
@@ -41,6 +42,7 @@ const ADMIN = 'admin-1';
 function application() {
   let instant = '2027-01-10T09:00:00Z';
   const clock = { now: () => new Date(instant) };
+  const transaction = new InMemoryFoodDriveTransaction();
   const drives = new InMemoryFoodDriveRepository();
   const stores = new InMemoryStoreParticipationRepository();
   const lists = new InMemoryStoreListValidationRepository();
@@ -76,7 +78,15 @@ function application() {
     start: new StartFoodDrive(drives, stores, clock, events),
     add: new AddStoreDuringFoodDrive(drives, stores, progresses, directory, clock, events),
     remove: new RemoveStoreDuringFoodDrive(drives, stores, weighings, clock, events),
-    record: new RecordWeighing(drives, stores, weighings, progresses, directory, clock),
+    record: new RecordWeighing(
+      transaction,
+      drives,
+      stores,
+      weighings,
+      progresses,
+      directory,
+      clock,
+    ),
     cancel: new CancelWeighing(drives, weighings, progresses, clock),
     complete: new CompleteCenter(drives, stores, progresses, weighings, directory, clock, events),
     force: new ForceCenterCompletion(drives, stores, progresses, directory, clock, events),

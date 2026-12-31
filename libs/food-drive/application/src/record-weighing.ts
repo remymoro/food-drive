@@ -9,6 +9,7 @@ import { DomainError } from '@food-drive/shared-domain';
 import type { CenterProgressRepository } from './center-progress.repository.js';
 import type { Directory } from './directory.js';
 import type { FoodDriveRepository } from './food-drive.repository.js';
+import type { FoodDriveTransaction } from './food-drive-transaction.js';
 import { getFoodDrive } from './get-food-drive.js';
 import type { StoreParticipationRepository } from './store-participation.repository.js';
 import type { WeighingRepository } from './weighing.repository.js';
@@ -27,6 +28,7 @@ export interface RecordWeighingCommand {
 
 export class RecordWeighing {
   constructor(
+    private readonly transaction: FoodDriveTransaction,
     private readonly foodDrives: FoodDriveRepository,
     private readonly participations: StoreParticipationRepository,
     private readonly weighings: WeighingRepository,
@@ -43,7 +45,13 @@ export class RecordWeighing {
       known.assertSameAs({ foodDriveId, storeId, centerId, lines });
       return { id: known.id, number: known.number };
     }
+    return this.transaction.run(foodDriveId, () => this.record(command, lines));
+  }
 
+  private async record(
+    { weighingId, foodDriveId, storeId, centerId, recordedBy }: RecordWeighingCommand,
+    lines: WeighingLines,
+  ): Promise<{ id: string; number: number }> {
     const foodDrive = await getFoodDrive(this.foodDrives, foodDriveId);
     const progress = await this.progresses.find(foodDriveId, centerId);
     foodDrive.assertAcceptsWeighing(
@@ -61,7 +69,7 @@ export class RecordWeighing {
       centerId,
       number: (await this.weighings.countFor(foodDriveId, storeId)) + 1,
       lines,
-      signature: Signature.create(command.recordedBy, this.clock.now()),
+      signature: Signature.create(recordedBy, this.clock.now()),
     });
     await this.weighings.save(weighing);
     return { id: weighing.id, number: weighing.number };

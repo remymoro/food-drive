@@ -13,7 +13,6 @@ between.
 | Approval and reopening of a center | A finished food drive with a reopened center, or a center recorded as reopened while the caller gets an error |
 | Approval and a store added | A finished food drive with a store that was never weighed |
 | The same weighing sent twice at the very same time | One is recorded; the other is refused instead of getting the same answer |
-| Two weighings of one store | One is recorded; the other is refused instead of getting the next number |
 | Removal of a store and a weighing | A weighing for a store that left |
 | Two changes of the same food drive | The second one replaces the first; an event of the closure history can be lost |
 | Two changes of the participation of a store, or of the progress of a center | Both events take the same place in the history: the second one is lost without an error |
