@@ -1,5 +1,5 @@
 import { CenterProgress, FoodDrive, Signature } from '@food-drive/food-drive-domain';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { AddStoreDuringFoodDrive, DeclareStoreParticipation } from './index.js';
 import { surveySetup } from './testing/index.js';
 
@@ -107,6 +107,15 @@ describe('AddStoreDuringFoodDrive', () => {
 
     await expect(add.execute(command)).rejects.toMatchObject({ code: 'center-entry-completed' });
     expect(participations.all()).toEqual([]);
+  });
+
+  it('does not save the food drive when no closure was requested', async () => {
+    const { foodDrives, add, command } = await setup();
+    const save = vi.spyOn(foodDrives, 'save');
+
+    await add.execute(command);
+
+    expect(save).not.toHaveBeenCalled();
   });
 
   it('cancels a closure request: the new store has to be weighed', async () => {

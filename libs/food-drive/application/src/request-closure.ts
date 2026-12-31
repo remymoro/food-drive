@@ -18,7 +18,7 @@ export class RequestClosure {
       return;
     }
     const foodDrive = await getFoodDrive(this.foodDrives, foodDriveId);
-    if (foodDrive.awaitsApproval) {
+    if (foodDrive.closureRequested) {
       return;
     }
     foodDrive.requestClosure();
