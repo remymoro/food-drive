@@ -8,6 +8,10 @@ export class InMemoryFoodDriveRepository implements FoodDriveRepository {
     this.#drives.set(foodDrive.id, foodDrive);
   }
 
+  async findByYear(year: number): Promise<FoodDrive | undefined> {
+    return this.all().find((foodDrive) => foodDrive.year === year);
+  }
+
   /** For assertions only: what was saved. */
   all(): FoodDrive[] {
     return [...this.#drives.values()];

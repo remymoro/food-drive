@@ -32,4 +32,9 @@ export class FoodDrive {
     }
     return new FoodDrive(params.id, name, period, 'preparation');
   }
+
+  /** The year of the campaign: the one of its first day. */
+  get year(): number {
+    return this.period.start.year;
+  }
 }

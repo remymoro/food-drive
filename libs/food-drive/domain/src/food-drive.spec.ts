@@ -19,6 +19,12 @@ describe('creating a food drive', () => {
     expect(FoodDrive.create(valid, now).name.value).toBe('Collecte 2027');
   });
 
+  it('belongs to the year of its first day', () => {
+    const overNewYear = { ...valid, startDay: '2027-12-20', endDay: '2028-01-10' };
+
+    expect(FoodDrive.create(overNewYear, now).year).toBe(2027);
+  });
+
   it('is refused without a name', () => {
     expect(() => FoodDrive.create({ ...valid, name: '' }, now)).toThrow(
       expect.objectContaining({ code: 'food-drive-name-required' }),
