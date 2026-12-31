@@ -109,6 +109,15 @@ describe('dependencies between projects go one way', () => {
     ).toEqual(['@nx/enforce-module-boundaries']);
   });
 
+  it.each(['domain', 'application'])('forbids the %s to use the infrastructure', async (zone) => {
+    expect(
+      await brokenRules(
+        `libs/shared/${zone}/src/x.ts`,
+        `export * from '@food-drive/shared-infrastructure';`,
+      ),
+    ).toEqual(['@nx/enforce-module-boundaries']);
+  });
+
   it('forbids the shared code to know the food drive', async () => {
     expect(
       await brokenRules(

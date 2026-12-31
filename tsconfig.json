@@ -7,5 +7,5 @@
     "skipLibCheck": true,
     "types": ["node"]
   },
-  "include": ["libs", "tools", "vitest.config.mts"]
+  "include": ["libs", "tools", "*.config.ts", "*.config.mts"]
 }
