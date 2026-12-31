@@ -58,4 +58,37 @@ describe('DeclareStoreParticipation', () => {
       code: 'food-drive-not-found',
     });
   });
+
+  describe('when a store moves to another center after its answer', () => {
+    async function moved() {
+      const context = await setup();
+      await context.declare.execute(command);
+      context.directory.attach('store-1', 'center-2');
+      return context;
+    }
+
+    it('keeps its managing center for this food drive', async () => {
+      const { storeLists } = await moved();
+
+      expect((await storeLists.findByStore('drive-2027', 'store-1'))?.centerId).toBe('center-1');
+    });
+
+    it('refuses an answer from the new center', async () => {
+      const { storeLists, declare } = await moved();
+
+      await expect(
+        declare.execute({ ...command, centerId: 'center-2', declaredBy: 'manager-2' }),
+      ).rejects.toMatchObject({ code: 'store-managed-by-another-center' });
+      expect(await storeLists.find('drive-2027', 'center-2')).toBeUndefined();
+    });
+  });
+
+  it('lets a store that moved before answering be declared by its new center', async () => {
+    const { storeLists, directory, declare } = await setup();
+    directory.attach('store-1', 'center-2');
+
+    await declare.execute({ ...command, centerId: 'center-2' });
+
+    expect((await storeLists.findByStore('drive-2027', 'store-1'))?.centerId).toBe('center-2');
+  });
 });

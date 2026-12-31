@@ -29,7 +29,16 @@ export class DeclareStoreParticipation {
     const foodDrive = await getFoodDrive(this.foodDrives, foodDriveId);
     foodDrive.assertInPreparation();
 
-    if ((await this.directory.centerOfStore(storeId)) !== centerId) {
+    // The first answer freezes the managing center of the store for this food
+    // drive, even if the store moves to another center later.
+    const managingCenter = (await this.storeLists.findByStore(foodDriveId, storeId))?.centerId;
+    if (managingCenter && managingCenter !== centerId) {
+      throw new DomainError(
+        'store-managed-by-another-center',
+        `Store "${storeId}" is managed by center "${managingCenter}" for this food drive.`,
+      );
+    }
+    if (!managingCenter && (await this.directory.centerOfStore(storeId)) !== centerId) {
       throw new DomainError(
         'store-not-in-center',
         `Store "${storeId}" is not attached to center "${centerId}".`,
