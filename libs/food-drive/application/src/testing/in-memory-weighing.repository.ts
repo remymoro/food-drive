@@ -1,4 +1,5 @@
 import { Weighing, type WeighingSnapshot } from '@food-drive/food-drive-domain';
+import { DomainError } from '@food-drive/shared-domain';
 import type { WeighingRepository } from '../weighing.repository.js';
 
 export class InMemoryWeighingRepository implements WeighingRepository {
@@ -6,8 +7,24 @@ export class InMemoryWeighingRepository implements WeighingRepository {
 
   async save(weighing: Weighing): Promise<void> {
     const row = weighing.toSnapshot();
-    const index = this.#rows.findIndex((other) => other.id === row.id);
-    this.#rows.splice(index === -1 ? this.#rows.length : index, 1, row);
+    const known = this.#rows.findIndex((other) => other.id === row.id);
+    if (known !== -1 && row.cancellation && !this.#rows[known]?.cancellation) {
+      this.#rows[known] = row;
+      return;
+    }
+    const hasSameNumber = this.#rows.some(
+      (other) =>
+        other.foodDriveId === row.foodDriveId &&
+        other.storeId === row.storeId &&
+        other.number === row.number,
+    );
+    if (known !== -1 || hasSameNumber) {
+      throw new DomainError(
+        'weighing-conflict',
+        'Another weighing was recorded at the same time. Send this one again.',
+      );
+    }
+    this.#rows.push(row);
   }
 
   async findById(id: string): Promise<Weighing | undefined> {

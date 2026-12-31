@@ -39,6 +39,7 @@ model FoodDrive {
   status           FoodDriveStatus
   closureRequested Boolean         @map("closure_requested")
   closureHistory   ClosureEvent[]
+  weighings        Weighing[]
   progresses       CenterProgress[]
   notifications    Notification[]
   participations   StoreParticipation[]
@@ -201,4 +202,39 @@ model ProductFamily {
 
   @@map("product_family")
   @@schema("directory")
+}
+
+model Weighing {
+  /// Given by the screen, so that a weighing sent twice is recognised.
+  id           String         @id
+  foodDriveId  String         @map("food_drive_id")
+  storeId      String         @map("store_id")
+  centerId     String         @map("center_id")
+  number       Int
+  recordedBy   String         @map("recorded_by")
+  recordedAt   DateTime       @map("recorded_at") @db.Timestamptz(3)
+  cancelReason String?        @map("cancel_reason")
+  cancelledBy  String?        @map("cancelled_by")
+  cancelledAt  DateTime?      @map("cancelled_at") @db.Timestamptz(3)
+  foodDrive    FoodDrive      @relation(fields: [foodDriveId], references: [id], onDelete: Restrict)
+  lines        WeighingLine[]
+
+  /// A number is never given twice, even after a cancellation.
+  @@unique([foodDriveId, storeId, number])
+  @@index([foodDriveId, centerId])
+  @@map("weighing")
+  @@schema("food_drive")
+}
+
+model WeighingLine {
+  weighingId      String   @map("weighing_id")
+  position        Int
+  productFamilyId String   @map("product_family_id")
+  /// Whole kilograms: the domain has already rounded up.
+  kilograms       Int
+  weighing        Weighing @relation(fields: [weighingId], references: [id], onDelete: Restrict)
+
+  @@id([weighingId, position])
+  @@map("weighing_line")
+  @@schema("food_drive")
 }
