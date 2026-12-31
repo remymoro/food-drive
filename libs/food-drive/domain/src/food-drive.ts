@@ -20,7 +20,7 @@ export class FoodDrive {
     readonly id: string,
     private currentName: FoodDriveName,
     private currentPeriod: Period,
-    readonly status: FoodDriveStatus,
+    private currentStatus: FoodDriveStatus,
   ) {}
 
   /**
@@ -72,6 +72,27 @@ export class FoodDrive {
     this.currentPeriod = period;
   }
 
+  /**
+   * Opens the weighings. Stores that have not answered do not prevent it.
+   * @param now the current instant, given by the clock of the use case
+   */
+  start({ hasParticipatingStore }: { hasParticipatingStore: boolean }, now: Date): void {
+    this.assertInPreparation();
+    if (this.period.start.isAfter(CalendarDay.inParis(now))) {
+      throw new DomainError(
+        'food-drive-start-too-early',
+        `This food drive starts on ${this.period.start.value}.`,
+      );
+    }
+    if (!hasParticipatingStore) {
+      throw new DomainError(
+        'food-drive-without-store',
+        'A food drive needs at least one participating store to start.',
+      );
+    }
+    this.currentStatus = 'running';
+  }
+
   assertInPreparation(): void {
     if (this.status !== 'preparation') {
       throw new DomainError(
@@ -79,6 +100,10 @@ export class FoodDrive {
         'This is only possible while the food drive is in preparation.',
       );
     }
+  }
+
+  get status(): FoodDriveStatus {
+    return this.currentStatus;
   }
 
   get name(): FoodDriveName {

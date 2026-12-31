@@ -120,3 +120,37 @@ describe('editing a food drive', () => {
     expect(foodDrive.name.value).toBe('Collecte 47');
   });
 });
+
+describe('starting a food drive', () => {
+  const firstMinute = new Date('2027-02-04T23:00:00Z'); // midnight in Paris, 5 February
+  const lastMinuteBefore = new Date('2027-02-04T22:59:59Z');
+
+  it('is possible from the first minute of its first day in Paris', () => {
+    const foodDrive = FoodDrive.create(valid, now);
+
+    foodDrive.start({ hasParticipatingStore: true }, firstMinute);
+
+    expect(foodDrive.status).toBe('running');
+  });
+
+  it.each([
+    ['before its first day', true, lastMinuteBefore, 'food-drive-start-too-early'],
+    ['without a participating store', false, firstMinute, 'food-drive-without-store'],
+  ])('is refused %s', (_, hasParticipatingStore, instant, code) => {
+    const foodDrive = FoodDrive.create(valid, now);
+
+    expect(() => foodDrive.start({ hasParticipatingStore }, instant)).toThrow(
+      expect.objectContaining({ code }),
+    );
+    expect(foodDrive.status).toBe('preparation');
+  });
+
+  it('happens once', () => {
+    const foodDrive = FoodDrive.create(valid, now);
+    foodDrive.start({ hasParticipatingStore: true }, firstMinute);
+
+    expect(() => foodDrive.start({ hasParticipatingStore: true }, firstMinute)).toThrow(
+      expect.objectContaining({ code: 'food-drive-not-in-preparation' }),
+    );
+  });
+});
