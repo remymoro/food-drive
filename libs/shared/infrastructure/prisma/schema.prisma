@@ -10,3 +10,52 @@ datasource db {
   provider = "postgresql"
   schemas  = ["food_drive"]
 }
+
+enum FoodDriveStatus {
+  preparation
+  running
+  finished
+  correcting
+
+  @@map("food_drive_status")
+  @@schema("food_drive")
+}
+
+enum ClosureEventType {
+  closed
+  reopened
+
+  @@map("closure_event_type")
+  @@schema("food_drive")
+}
+
+model FoodDrive {
+  id               String          @id
+  name             String
+  /// The year of the first day: there is one food drive a year.
+  year             Int             @unique
+  startDay         DateTime        @map("start_day") @db.Date
+  endDay           DateTime        @map("end_day") @db.Date
+  status           FoodDriveStatus
+  closureRequested Boolean         @map("closure_requested")
+  closureHistory   ClosureEvent[]
+
+  @@map("food_drive")
+  @@schema("food_drive")
+}
+
+/// Rows are only ever added.
+model ClosureEvent {
+  foodDriveId String           @map("food_drive_id")
+  /// 0 for the first event of the food drive.
+  position    Int
+  type        ClosureEventType
+  reason      String?
+  by          String
+  at          DateTime         @db.Timestamptz(3)
+  foodDrive   FoodDrive        @relation(fields: [foodDriveId], references: [id], onDelete: Restrict)
+
+  @@id([foodDriveId, position])
+  @@map("closure_event")
+  @@schema("food_drive")
+}
