@@ -1,3 +1,7 @@
+export {
+  AddStoreDuringFoodDrive,
+  type AddStoreDuringFoodDriveCommand,
+} from './add-store-during-food-drive.js';
 export { CorrectStoreAnswer, type CorrectStoreAnswerCommand } from './correct-store-answer.js';
 export { CreateFoodDrive, type CreateFoodDriveCommand } from './create-food-drive.js';
 export {
