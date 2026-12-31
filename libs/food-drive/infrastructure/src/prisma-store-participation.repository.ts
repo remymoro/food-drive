@@ -1,6 +1,11 @@
 import type { StoreParticipationRepository } from '@food-drive/food-drive-application';
 import { StoreParticipation, type ParticipationEvent } from '@food-drive/food-drive-domain';
-import type { Database, Prisma } from '@food-drive/shared-infrastructure';
+import {
+  connectionOf,
+  type Database,
+  inTransaction,
+  type Prisma,
+} from '@food-drive/shared-infrastructure';
 
 const WITH_HISTORY = {
   history: { orderBy: { position: 'asc' } },
@@ -13,22 +18,23 @@ export class PrismaStoreParticipationRepository implements StoreParticipationRep
 
   async save(participation: StoreParticipation): Promise<void> {
     const { foodDriveId, storeId, managingCenterId, history } = participation.toSnapshot();
-    await this.database.$transaction([
-      this.database.storeParticipation.upsert({
+    await inTransaction(this.database, async () => {
+      const connection = connectionOf(this.database);
+      await connection.storeParticipation.upsert({
         where: { foodDriveId_storeId: { foodDriveId, storeId } },
         create: { foodDriveId, storeId, managingCenterId },
         update: { managingCenterId },
-      }),
+      });
       // The past never changes: only the new events are added.
-      this.database.participationEvent.createMany({
+      await connection.participationEvent.createMany({
         data: history.map((event, position) => ({ foodDriveId, storeId, position, ...event })),
         skipDuplicates: true,
-      }),
-    ]);
+      });
+    });
   }
 
   async find(foodDriveId: string, storeId: string): Promise<StoreParticipation | undefined> {
-    const row = await this.database.storeParticipation.findUnique({
+    const row = await connectionOf(this.database).storeParticipation.findUnique({
       where: { foodDriveId_storeId: { foodDriveId, storeId } },
       include: WITH_HISTORY,
     });
@@ -36,7 +42,7 @@ export class PrismaStoreParticipationRepository implements StoreParticipationRep
   }
 
   async findByFoodDrive(foodDriveId: string): Promise<StoreParticipation[]> {
-    const rows = await this.database.storeParticipation.findMany({
+    const rows = await connectionOf(this.database).storeParticipation.findMany({
       where: { foodDriveId },
       include: WITH_HISTORY,
       orderBy: { storeId: 'asc' },

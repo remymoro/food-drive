@@ -5,3 +5,4 @@ export { PrismaCenterProgressRepository } from './prisma-center-progress.reposit
 export { PrismaNotificationRepository } from './prisma-notification.repository.js';
 export { PrismaDirectory } from './prisma-directory.js';
 export { PrismaWeighingRepository } from './prisma-weighing.repository.js';
+export { PrismaFoodDriveTransaction } from './prisma-food-drive-transaction.js';

@@ -5,7 +5,13 @@ import {
   type FoodDriveSnapshot,
 } from '@food-drive/food-drive-domain';
 import { DomainError } from '@food-drive/shared-domain';
-import { type Database, isUniqueViolation, type Prisma } from '@food-drive/shared-infrastructure';
+import {
+  connectionOf,
+  type Database,
+  inTransaction,
+  isUniqueViolation,
+  type Prisma,
+} from '@food-drive/shared-infrastructure';
 
 const WITH_HISTORY = {
   closureHistory: { orderBy: { position: 'asc' } },
@@ -27,14 +33,19 @@ export class PrismaFoodDriveRepository implements FoodDriveRepository {
       closureRequested: snapshot.closureRequested ?? false,
     };
     try {
-      await this.database.$transaction([
-        this.database.foodDrive.upsert({ where: { id }, create: { id, ...row }, update: row }),
+      await inTransaction(this.database, async () => {
+        const connection = connectionOf(this.database);
+        await connection.foodDrive.upsert({
+          where: { id },
+          create: { id, ...row },
+          update: row,
+        });
         // The past never changes: only the new events are added.
-        this.database.closureEvent.createMany({
+        await connection.closureEvent.createMany({
           data: closureHistory.map((event, position) => ({ foodDriveId: id, position, ...event })),
           skipDuplicates: true,
-        }),
-      ]);
+        });
+      });
     } catch (error) {
       if (isUniqueViolation(error)) {
         throw new DomainError(
@@ -48,13 +59,19 @@ export class PrismaFoodDriveRepository implements FoodDriveRepository {
 
   async findById(id: string): Promise<FoodDrive | undefined> {
     return restore(
-      await this.database.foodDrive.findUnique({ where: { id }, include: WITH_HISTORY }),
+      await connectionOf(this.database).foodDrive.findUnique({
+        where: { id },
+        include: WITH_HISTORY,
+      }),
     );
   }
 
   async findByYear(year: number): Promise<FoodDrive | undefined> {
     return restore(
-      await this.database.foodDrive.findUnique({ where: { year }, include: WITH_HISTORY }),
+      await connectionOf(this.database).foodDrive.findUnique({
+        where: { year },
+        include: WITH_HISTORY,
+      }),
     );
   }
 }

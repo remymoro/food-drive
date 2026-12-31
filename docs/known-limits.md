@@ -19,9 +19,9 @@ between.
 | Two changes of the participation of a store, or of the progress of a center | Both events take the same place in the history: the second one is lost without an error |
 | Approval and a weighing | A weighing recorded on a food drive that has just finished |
 
-Planned: one transaction for each action, which first locks the food drive. Two
-actions on the same food drive then run one after the other. Tests must run the
-two actions together against the real database.
+`FoodDriveTransaction` makes the actions on one food drive run one after the other,
+each one entirely or not at all. The use cases move to it one by one, with tests that
+run two actions together against the real database. The table lists what is left.
 
 ## Events are not published atomically
 
