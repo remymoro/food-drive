@@ -13,17 +13,10 @@ drives of the same year.
 The directory is not locked. A center that leaves it while an action runs is seen by
 the next action only.
 
-## Events are not published atomically
+## Listeners only write in the database
 
-The aggregate is saved, then the event is published. A failure in between loses
-the event.
+An event is published inside the transaction of the action that caused it. The action
+and its effects are saved together, or not at all: no event can be lost.
 
-| Lost event | Effect today | Recovery |
-| --- | --- | --- |
-| `center-completed` | The closure is never requested | Reopen the center and declare it done again |
-| `store-removed` | The closure may never be requested | Reopen a center and declare it done again |
-| `center-reopened` | The request stays | The approval checks the centers again and refuses |
-| `food-drive-started` | Some centers are not notified | None |
-
-Planned: save the event in the same transaction as the aggregate, publish it
-afterwards, and keep listeners safe to run twice. No message broker.
+This only holds for what the database can undo. A listener that sends an e-mail or calls
+another service would first need the event to be saved, then sent after the transaction.
