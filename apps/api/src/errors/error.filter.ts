@@ -8,6 +8,7 @@ import {
 } from '@nestjs/common';
 import type { Request, Response } from 'express';
 import { DomainError } from '@food-drive/shared-domain';
+import { describeCrash } from './describe-crash.js';
 import { statusOfRefusal } from './status-of-refusal.js';
 
 /** The only shape of an error. The screens translate the code. */
@@ -55,10 +56,7 @@ export class ErrorFilter implements ExceptionFilter {
     }
     const errorId = randomUUID();
     // The path only: an address may carry personal data after the question mark.
-    this.logger.error(
-      `${errorId} ${request.method} ${request.path}`,
-      error instanceof Error ? error.stack : String(error),
-    );
+    this.logger.error(`${errorId} ${request.method} ${request.path}`, describeCrash(error));
     return { status: 500, body: { code: 'internal-error', errorId } };
   }
 }
