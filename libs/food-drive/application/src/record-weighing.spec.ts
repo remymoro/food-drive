@@ -130,6 +130,22 @@ describe('a weighing sent twice', () => {
     expect(weighings.all()).toHaveLength(1);
   });
 
+  it('is recognised whatever the order of its lines, repeated ones included', async () => {
+    const { weighings, record, command } = await setup();
+    const canned = { productFamilyId: 'canned', kilograms: 10 };
+    const more = { productFamilyId: 'canned', kilograms: 2 };
+    const pasta = { productFamilyId: 'pasta', kilograms: 5 };
+    const first = await record.execute({ ...command, lines: [canned, pasta, more, canned] });
+
+    expect(await record.execute({ ...command, lines: [pasta, canned, canned, more] })).toEqual(
+      first,
+    );
+    await expect(
+      record.execute({ ...command, lines: [pasta, canned, more, more] }),
+    ).rejects.toMatchObject({ code: 'weighing-already-recorded' });
+    expect(weighings.all()).toHaveLength(1);
+  });
+
   it('gets the same answer even if the food drive finished in between', async () => {
     const { foodDrives, weighings, record, command } = await setup();
     const first = await record.execute(command);
