@@ -9,9 +9,9 @@ async function brokenRules(filePath: string, code: string): Promise<string[]> {
   return result.messages.map((message) => message.ruleId ?? message.message);
 }
 
-describe('the domain depends on nothing', () => {
-  const RULE = 'libs/food-drive/domain/src/rule.ts';
-  const SPEC = 'libs/food-drive/domain/src/rule.spec.ts';
+describe.each(['domain', 'application'])('the %s zone uses only our own code', (zone) => {
+  const RULE = `libs/shared/${zone}/src/rule.ts`;
+  const SPEC = `libs/shared/${zone}/src/rule.spec.ts`;
 
   it.each(['@nestjs/common', '@prisma/client', 'node:fs', 'crypto', 'vitest'])(
     'refuses to import %s',
@@ -25,7 +25,7 @@ describe('the domain depends on nothing', () => {
   it.each(['ts', 'tsx', 'mts', 'cts', 'js', 'mjs', 'cjs'])(
     'also refuses a Node module in a .%s file',
     async (extension) => {
-      const file = `libs/food-drive/domain/src/rule.${extension}`;
+      const file = `libs/shared/${zone}/src/rule.${extension}`;
       expect(await brokenRules(file, `import * as x from 'node:fs';`)).toEqual([
         'no-restricted-imports',
       ]);
@@ -38,8 +38,20 @@ describe('the domain depends on nothing', () => {
     ]);
   });
 
+  it('refuses require(), in both its forms', async () => {
+    const commonJs = `libs/shared/${zone}/src/rule.cjs`;
+    const typed = `libs/shared/${zone}/src/rule.cts`;
+
+    expect(await brokenRules(commonJs, `const fs = require('node:fs');`)).toEqual([
+      'no-restricted-syntax',
+    ]);
+    expect(await brokenRules(typed, `import fs = require('node:fs');`)).toEqual([
+      'no-restricted-imports',
+    ]);
+  });
+
   it('accepts a neighbouring file', async () => {
-    expect(await brokenRules(RULE, `export { CONTEXT_NAME } from './index.js';`)).toEqual([]);
+    expect(await brokenRules(RULE, `export * from './index.js';`)).toEqual([]);
   });
 
   it('accepts vitest in a test, but still no framework', async () => {
@@ -47,5 +59,38 @@ describe('the domain depends on nothing', () => {
     expect(await brokenRules(SPEC, `import { Test } from '@nestjs/testing';`)).toEqual([
       'no-restricted-imports',
     ]);
+  });
+
+  it.each(['new Date()', 'Date()', 'Date.now()'])(
+    'refuses to read the computer clock with %s, even in a test',
+    async (reading) => {
+      const code = `export const x = ${reading};`;
+      expect(await brokenRules(RULE, code)).toEqual(['no-restricted-syntax']);
+      expect(await brokenRules(SPEC, code)).toEqual(['no-restricted-syntax']);
+    },
+  );
+
+  it('accepts an instant that is given', async () => {
+    expect(await brokenRules(RULE, `export const copy = (d: Date) => new Date(d);`)).toEqual([]);
+  });
+});
+
+describe('dependencies between projects go one way', () => {
+  it('lets the application use the domain', async () => {
+    expect(
+      await brokenRules(
+        'libs/shared/application/src/x.ts',
+        `export * from '@food-drive/shared-domain';`,
+      ),
+    ).toEqual([]);
+  });
+
+  it('forbids the domain to use the application', async () => {
+    expect(
+      await brokenRules(
+        'libs/shared/domain/src/x.ts',
+        `export * from '@food-drive/shared-application';`,
+      ),
+    ).toEqual(['@nx/enforce-module-boundaries']);
   });
 });
