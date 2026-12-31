@@ -37,7 +37,7 @@ class TrialController {
   }
 }
 
-const { call, logged } = useRunningApi({ controllers: [TrialController] });
+const { call, logged } = useRunningApi(() => ({ controllers: [TrialController] }));
 const read = async (response: Response) => [response.status, await response.json()];
 
 describe('an error of the API', () => {

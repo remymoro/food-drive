@@ -8,6 +8,8 @@ import { DATABASE, DatabaseShutdown } from './database.js';
 import { ErrorFilter } from './errors/error.filter.js';
 import { HealthController } from './health.controller.js';
 import { protect } from './protection.js';
+import { SessionController } from './session/session.controller.js';
+import { sessionProviders } from './session/session.providers.js';
 
 export interface ApiOptions {
   database: Database;
@@ -26,12 +28,13 @@ export async function createApi({
 }: ApiOptions): Promise<NestExpressApplication> {
   const root: DynamicModule = {
     module: ApiModule,
-    controllers: [HealthController, ...controllers],
+    controllers: [HealthController, SessionController, ...controllers],
     providers: [
       { provide: DATABASE, useValue: database },
       { provide: APP_FILTER, useClass: ErrorFilter },
       { provide: APP_GUARD, useClass: ClosedByDefaultGuard },
       DatabaseShutdown,
+      ...sessionProviders,
     ],
   };
   // No global prefix: outside of it, Express would answer with its own error page.

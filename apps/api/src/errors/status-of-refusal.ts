@@ -9,6 +9,9 @@ export function statusOfRefusal(code: string): number {
   if (code === 'food-drive-busy') {
     return 503;
   }
+  if (code === 'sign-in-refused') {
+    return 401;
+  }
   if (NOT_ALLOWED.includes(code)) {
     return 403;
   }

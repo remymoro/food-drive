@@ -24,7 +24,7 @@ class TrialController {
   }
 }
 
-const { call, routes } = useRunningApi({ controllers: [TrialController] });
+const { call, routes } = useRunningApi(() => ({ controllers: [TrialController] }));
 
 describe('a route', () => {
   it.each(['GET', 'POST', 'HEAD'])('is closed when nobody opened it: %s', async (method) => {
@@ -44,7 +44,7 @@ describe('a route', () => {
   });
 });
 
-it('has only one real public route: the one that says whether the API works', async () => {
+it('has two real public routes: the health of the API, and signing in', async () => {
   const real = routes().filter(({ path }) => !path.startsWith('/api/trial/'));
   const open: string[] = [];
   for (const { method, path } of real) {
@@ -55,5 +55,5 @@ it('has only one real public route: the one that says whether the API works', as
   }
 
   expect(routes().length).toBeGreaterThan(real.length);
-  expect(open).toEqual(['GET /api/health']);
+  expect(open).toEqual(['GET /api/health', 'POST /api/session']);
 });
