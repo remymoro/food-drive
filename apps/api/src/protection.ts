@@ -1,8 +1,9 @@
+import { PayloadTooLargeException, UnsupportedMediaTypeException } from '@nestjs/common';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import type { NextFunction, Request, Response } from 'express';
 
 /** Far more than the longest weighing, far less than what could fill the memory. */
-const LARGEST_REQUEST = '50kb';
+const LARGEST_REQUEST = 50 * 1024;
 
 const HEADERS = {
   // The answers hold the data of the association: no browser or proxy keeps them.
@@ -22,5 +23,22 @@ export function protect(api: NestExpressApplication): void {
     response.set(HEADERS);
     next();
   });
+  api.use(refuseUnreadableBody);
   api.useBodyParser('json', { limit: LARGEST_REQUEST });
+}
+
+/**
+ * Nothing is read yet. A body that says it is too large is refused whatever its type, then
+ * one that is not JSON. The JSON parser counts what arrives, in case the size is hidden.
+ */
+function refuseUnreadableBody(request: Request, _response: Response, next: NextFunction): void {
+  const announced = Number(request.get('content-length') ?? 0);
+  if (announced > LARGEST_REQUEST) {
+    throw new PayloadTooLargeException();
+  }
+  const hasBody = announced > 0 || request.get('transfer-encoding') !== undefined;
+  if (hasBody && !request.is('application/json')) {
+    throw new UnsupportedMediaTypeException();
+  }
+  next();
 }

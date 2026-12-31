@@ -20,3 +20,9 @@ and its effects are saved together, or not at all: no event can be lost.
 
 This only holds for what the database can undo. A listener that sends an e-mail or calls
 another service would first need the event to be saved, then sent after the transaction.
+
+## The log of a crash has no message
+
+A message can repeat a password, an e-mail or what somebody typed, so the log keeps only
+the type of the error, its code and the lines of code it went through. Finding the cause
+may then need to play the same action again on invented data.
