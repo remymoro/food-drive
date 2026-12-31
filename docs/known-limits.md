@@ -5,15 +5,14 @@ real use.
 
 ## Two actions at the same time
 
-Recording a weighing is safe, and so is everything that happens before the start. The
-other use cases read, decide, then save, and nothing detects that another action saved
-in between.
+Recording a weighing is safe, and so are the removal of a store and everything that
+happens before the start. The other use cases read, decide, then save, and nothing
+detects that another action saved in between.
 
 | What happens together | Possible result |
 | --- | --- |
 | Approval and reopening of a center | A finished food drive with a reopened center, or a center recorded as reopened while the caller gets an error |
 | Approval and a store added | A finished food drive with a store that was never weighed |
-| Removal of a store and a weighing | A weighing for a store that left |
 | Two changes of the same food drive | The second one replaces the first; an event of the closure history can be lost |
 | Two changes of the participation of a store, or of the progress of a center | Both events take the same place in the history: the second one is lost without an error |
 | Approval and a weighing | A weighing recorded on a food drive that has just finished |

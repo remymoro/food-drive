@@ -76,7 +76,7 @@ export function wireApplication({
     reassign: new ReassignStore(transaction, drives, stores, directory, clock),
     start: new StartFoodDrive(transaction, drives, stores, clock, events),
     add: new AddStoreDuringFoodDrive(drives, stores, progresses, directory, clock, events),
-    remove: new RemoveStoreDuringFoodDrive(drives, stores, weighings, clock, events),
+    remove: new RemoveStoreDuringFoodDrive(transaction, drives, stores, weighings, clock, events),
     record: new RecordWeighing(
       transaction,
       drives,

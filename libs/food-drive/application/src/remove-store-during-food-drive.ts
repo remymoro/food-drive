@@ -3,6 +3,7 @@ import type { Clock } from '@food-drive/shared-application';
 import { DomainError } from '@food-drive/shared-domain';
 import type { EventPublisher } from './event-publisher.js';
 import type { FoodDriveRepository } from './food-drive.repository.js';
+import type { FoodDriveTransaction } from './food-drive-transaction.js';
 import { getFoodDrive } from './get-food-drive.js';
 import type { StoreParticipationRepository } from './store-participation.repository.js';
 import type { WeighingRepository } from './weighing.repository.js';
@@ -17,6 +18,7 @@ export interface RemoveStoreDuringFoodDriveCommand {
 
 export class RemoveStoreDuringFoodDrive {
   constructor(
+    private readonly transaction: FoodDriveTransaction,
     private readonly foodDrives: FoodDriveRepository,
     private readonly participations: StoreParticipationRepository,
     private readonly weighings: WeighingRepository,
@@ -24,7 +26,11 @@ export class RemoveStoreDuringFoodDrive {
     private readonly events: EventPublisher,
   ) {}
 
-  async execute(command: RemoveStoreDuringFoodDriveCommand): Promise<void> {
+  execute(command: RemoveStoreDuringFoodDriveCommand): Promise<void> {
+    return this.transaction.run(command.foodDriveId, () => this.remove(command));
+  }
+
+  private async remove(command: RemoveStoreDuringFoodDriveCommand): Promise<void> {
     const { foodDriveId, storeId } = command;
     const foodDrive = await getFoodDrive(this.foodDrives, foodDriveId);
     foodDrive.assertRunning();
