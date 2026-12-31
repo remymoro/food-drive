@@ -1,0 +1,25 @@
+import { Account, type AccountSnapshot, type Login } from '@food-drive/identity-domain';
+import { DomainError } from '@food-drive/shared-domain';
+import type { AccountRepository } from '../account.repository.js';
+
+export class InMemoryAccountRepository implements AccountRepository {
+  readonly #rows: AccountSnapshot[] = [];
+
+  async add(account: Account): Promise<void> {
+    const row = account.toSnapshot();
+    if (this.#rows.some(({ login }) => login === row.login)) {
+      throw new DomainError('login-taken', 'Another account has this login.');
+    }
+    this.#rows.push(row);
+  }
+
+  async findByLogin(login: Login): Promise<Account | undefined> {
+    const row = this.#rows.find((other) => other.login === login.value);
+    return row && Account.restore(row);
+  }
+
+  /** For assertions only: what was saved. */
+  all(): AccountSnapshot[] {
+    return this.#rows;
+  }
+}

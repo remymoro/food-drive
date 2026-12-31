@@ -20,7 +20,6 @@ export { ReopenFoodDrive, type ReopenFoodDriveCommand } from './reopen-food-driv
 export { RequestClosure } from './request-closure.js';
 export type { FoodDriveRepository } from './food-drive.repository.js';
 export type { FoodDriveTransaction } from './food-drive-transaction.js';
-export type { IdGenerator } from './id-generator.js';
 export { ListPendingCenters } from './list-pending-centers.js';
 export type { Notification, NotificationRepository } from './notification.repository.js';
 export { NotifyCentersOfStart } from './notify-centers-of-start.js';

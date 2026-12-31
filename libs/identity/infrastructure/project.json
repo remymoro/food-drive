@@ -1,0 +1,15 @@
+{
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "name": "identity-infrastructure",
+  "projectType": "library",
+  "sourceRoot": "libs/identity/infrastructure/src",
+  "tags": ["context:identity", "zone:infrastructure"],
+  "targets": {
+    "test": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "vitest run --config vitest.config.mts libs/identity/infrastructure"
+      }
+    }
+  }
+}

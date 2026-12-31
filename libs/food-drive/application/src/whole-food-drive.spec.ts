@@ -1,3 +1,4 @@
+import { SequentialIds } from '@food-drive/shared-application/testing';
 import { expect, it } from 'vitest';
 import {
   InMemoryCenterProgressRepository,
@@ -9,7 +10,6 @@ import {
   InMemoryStoreParticipationRepository,
   InMemoryWeighingRepository,
   playWholeFoodDrive,
-  SequentialIds,
   wireApplication,
 } from './testing/index.js';
 
