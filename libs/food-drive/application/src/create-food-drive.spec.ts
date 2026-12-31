@@ -1,12 +1,18 @@
+import { FixedClock } from '@food-drive/shared-application/testing';
 import { describe, expect, it } from 'vitest';
 import { CreateFoodDrive } from './index.js';
 import { InMemoryFoodDriveRepository, SequentialIds } from './testing/index.js';
 
 const command = { name: 'Collecte 2027', startDay: '2027-02-05', endDay: '2027-03-15' };
 
-function setup() {
+function setup({ now = '2027-01-10T09:00:00Z' } = {}) {
   const foodDrives = new InMemoryFoodDriveRepository();
-  return { foodDrives, createFoodDrive: new CreateFoodDrive(foodDrives, new SequentialIds('drive')) };
+  const createFoodDrive = new CreateFoodDrive(
+    foodDrives,
+    new SequentialIds('drive'),
+    new FixedClock(now),
+  );
+  return { foodDrives, createFoodDrive };
 }
 
 describe('CreateFoodDrive', () => {
@@ -26,5 +32,13 @@ describe('CreateFoodDrive', () => {
       code: 'food-drive-name-required',
     });
     expect(foodDrives.all()).toEqual([]);
+  });
+
+  it('compares the first day with the time of the clock', async () => {
+    const { createFoodDrive } = setup({ now: '2027-02-06T09:00:00Z' });
+
+    await expect(createFoodDrive.execute(command)).rejects.toMatchObject({
+      code: 'food-drive-start-in-past',
+    });
   });
 });

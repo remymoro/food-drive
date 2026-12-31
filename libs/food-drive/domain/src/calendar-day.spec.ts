@@ -23,4 +23,13 @@ describe('a calendar day', () => {
     expect(january.isAfter(february)).toBe(false);
     expect(january.isAfter(january)).toBe(false);
   });
+
+  it.each([
+    ['in winter, one hour ahead of UTC', '2027-02-04T22:59:59Z', '2027-02-04'],
+    ['in winter, one hour ahead of UTC', '2027-02-04T23:00:00Z', '2027-02-05'],
+    ['in summer, two hours ahead of UTC', '2027-07-04T21:59:59Z', '2027-07-04'],
+    ['in summer, two hours ahead of UTC', '2027-07-04T22:00:00Z', '2027-07-05'],
+  ])('changes at midnight in Paris: %s, %s is %s', (_, instant, day) => {
+    expect(CalendarDay.inParis(new Date(instant)).value).toBe(day);
+  });
 });
