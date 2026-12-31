@@ -20,7 +20,7 @@ jobs:
     timeout-minutes: 10
     services:
       database:
-        image: postgres:16.16
+        image: postgres:16.16@sha256:8c56a5f8982cf54400049fdfa1887ac6c3894f9a3c2e1c96646a69a7b9751084
         env:
           POSTGRES_USER: food_drive
           POSTGRES_PASSWORD: food_drive
@@ -45,6 +45,11 @@ jobs:
       # The real tool applies the migrations, then checks that they give the schema.
       - run: npm run db:migrate
       - run: npx prisma migrate diff --from-config-datasource --to-schema libs/shared/infrastructure/prisma/schema.prisma --exit-code
+      # A backup tool newer than the server writes files that the server refuses.
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-client-16
+          echo /usr/lib/postgresql/16/bin >> "$GITHUB_PATH"
       - run: npm run test:database
 
   audit:
