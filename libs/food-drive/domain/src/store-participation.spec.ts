@@ -35,14 +35,29 @@ describe('the participation of a store in a food drive', () => {
     ]);
   });
 
-  it('does not lose a first answer to a second one', () => {
+  it('can be corrected: the last answer counts, the first one stays in the history', () => {
     const participation = open();
     participation.answer(true, signature);
 
-    expect(() => participation.answer(false, signature)).toThrow(
-      expect.objectContaining({ code: 'store-already-answered' }),
+    participation.answer(
+      false,
+      Signature.create('admin-1', new Date('2027-01-20T15:00:00Z')),
     );
-    expect(participation.status).toBe('participates');
+
+    expect(participation.status).toBe('declines');
+    expect(participation.toSnapshot().history).toEqual([
+      { type: 'answered', participates: true, by: 'manager-1', at: '2027-01-12T10:00:00.000Z' },
+      { type: 'answered', participates: false, by: 'admin-1', at: '2027-01-20T15:00:00.000Z' },
+    ]);
+  });
+
+  it('does not repeat the same answer in the history', () => {
+    const participation = open();
+    participation.answer(true, signature);
+
+    participation.answer(true, Signature.create('manager-1', new Date('2027-01-13T10:00:00Z')));
+
+    expect(participation.toSnapshot().history).toHaveLength(1);
   });
 
   it('changes nothing when it is given to the center it already has', () => {

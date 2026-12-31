@@ -30,6 +30,22 @@ describe('DeclareStoreParticipation', () => {
     ]);
   });
 
+  it('corrects an answer, and keeps the previous one', async () => {
+    const { participations, declare } = await setup();
+    await declare.execute(command);
+
+    await declare.execute({ ...command, participates: false, declaredBy: 'admin-1' });
+
+    expect(participations.all()).toMatchObject([
+      {
+        history: [
+          { participates: true, by: 'manager-1' },
+          { participates: false, by: 'admin-1' },
+        ],
+      },
+    ]);
+  });
+
   it.each([
     ['of another center', 'store-3'],
     ['that does not exist', 'unknown'],

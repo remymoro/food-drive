@@ -1,4 +1,3 @@
-import { DomainError } from '@food-drive/shared-domain';
 import type { Signature } from './signature.js';
 
 export type ParticipationStatus = 'participates' | 'declines' | 'unanswered';
@@ -47,12 +46,10 @@ export class StoreParticipation {
     );
   }
 
+  /** A new answer replaces the previous one, which stays in the history. */
   answer(participates: boolean, { by, at }: Signature): void {
-    if (this.status !== 'unanswered') {
-      throw new DomainError(
-        'store-already-answered',
-        `Store "${this.storeId}" has already answered.`,
-      );
+    if (this.status === (participates ? 'participates' : 'declines')) {
+      return;
     }
     this.events = [...this.events, { type: 'answered', participates, by, at }];
   }
