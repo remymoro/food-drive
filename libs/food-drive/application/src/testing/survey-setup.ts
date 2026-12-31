@@ -3,6 +3,7 @@ import { FixedClock } from '@food-drive/shared-application/testing';
 import { InMemoryCenterProgressRepository } from './in-memory-center-progress.repository.js';
 import { InMemoryDirectory } from './in-memory-directory.js';
 import { InMemoryFoodDriveRepository } from './in-memory-food-drive.repository.js';
+import { InMemoryFoodDriveTransaction } from './in-memory-food-drive-transaction.js';
 import { InMemoryStoreListValidationRepository } from './in-memory-store-list-validation.repository.js';
 import { InMemoryStoreParticipationRepository } from './in-memory-store-participation.repository.js';
 import { InMemoryWeighingRepository } from './in-memory-weighing.repository.js';
@@ -30,6 +31,7 @@ export async function surveySetup({
     .attach('store-2', 'center-1')
     .attach('store-3', 'center-2');
   return {
+    transaction: new InMemoryFoodDriveTransaction(),
     foodDrives,
     directory,
     participations: new InMemoryStoreParticipationRepository(),

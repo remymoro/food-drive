@@ -4,7 +4,15 @@ import { RecordWeighing } from './index.js';
 import { surveySetup } from './testing/index.js';
 
 async function setup(status: 'preparation' | 'running' | 'finished' = 'running') {
-  const { foodDrives, participations, directory, weighings, progresses, clock } = await surveySetup({
+  const {
+    transaction,
+    foodDrives,
+    participations,
+    directory,
+    weighings,
+    progresses,
+    clock,
+  } = await surveySetup({
     status,
     now: '2027-02-06T10:00:00Z',
   });
@@ -28,6 +36,7 @@ async function setup(status: 'preparation' | 'running' | 'finished' = 'running')
     await participations.save(store);
   }
   const record = new RecordWeighing(
+    transaction,
     foodDrives,
     participations,
     weighings,

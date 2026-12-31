@@ -11,7 +11,15 @@ import { InMemoryEventBus, SequentialIds, surveySetup } from './testing/index.js
 
 /** A running food drive whose last day is 15 March 2027, with one participating store. */
 async function setup(now: string, status: 'preparation' | 'running' | 'finished' = 'running') {
-  const { foodDrives, participations, directory, weighings, progresses, clock } = await surveySetup(
+  const {
+    transaction,
+    foodDrives,
+    participations,
+    directory,
+    weighings,
+    progresses,
+    clock,
+  } = await surveySetup(
     { status, now },
   );
   // store-1 belongs to center-1, store-3 to center-2.
@@ -28,6 +36,7 @@ async function setup(now: string, status: 'preparation' | 'running' | 'finished'
     await participations.save(store);
   }
   const recorder = new RecordWeighing(
+    transaction,
     foodDrives,
     participations,
     weighings,

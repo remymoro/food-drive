@@ -17,7 +17,15 @@ const REOPEN = { foodDriveId, reason: 'Forgotten parcels', reopenedBy: 'admin-1'
 const AFTER = '2027-03-20T10:00:00Z';
 
 async function setup({ status = 'running' as FoodDriveStatus, now = AFTER } = {}) {
-  const { foodDrives, participations, progresses, weighings, directory, clock } = await surveySetup(
+  const {
+    transaction,
+    foodDrives,
+    participations,
+    progresses,
+    weighings,
+    directory,
+    clock,
+  } = await surveySetup(
     { status, now },
   );
   for (const [storeId, managingCenterId] of [
@@ -52,6 +60,7 @@ async function setup({ status = 'running' as FoodDriveStatus, now = AFTER } = {}
   );
   const ids = new SequentialIds('weighing');
   const weighing = new RecordWeighing(
+    transaction,
     foodDrives,
     participations,
     weighings,
