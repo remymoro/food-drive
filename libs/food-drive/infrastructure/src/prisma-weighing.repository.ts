@@ -1,7 +1,12 @@
 import type { WeighingRepository } from '@food-drive/food-drive-application';
 import { Weighing } from '@food-drive/food-drive-domain';
 import { DomainError } from '@food-drive/shared-domain';
-import { type Database, isUniqueViolation, type Prisma } from '@food-drive/shared-infrastructure';
+import {
+  connectionOf,
+  type Database,
+  isUniqueViolation,
+  type Prisma,
+} from '@food-drive/shared-infrastructure';
 
 const WITH_LINES = {
   lines: { orderBy: { position: 'asc' } },
@@ -22,7 +27,7 @@ export class PrismaWeighingRepository implements WeighingRepository {
     try {
       if (cancelled) {
         // A recorded weighing never changes, except to be cancelled once.
-        const { count } = await this.database.weighing.updateMany({
+        const { count } = await connectionOf(this.database).weighing.updateMany({
           where: { id, cancelledAt: null },
           data: cancelled,
         });
@@ -31,7 +36,7 @@ export class PrismaWeighingRepository implements WeighingRepository {
         }
       }
       // The weighing and its lines are written together. A known id is refused.
-      await this.database.weighing.create({
+      await connectionOf(this.database).weighing.create({
         data: {
           id,
           ...recorded,
@@ -51,20 +56,27 @@ export class PrismaWeighingRepository implements WeighingRepository {
   }
 
   async findById(id: string): Promise<Weighing | undefined> {
-    const row = await this.database.weighing.findUnique({ where: { id }, include: WITH_LINES });
+    const row = await connectionOf(this.database).weighing.findUnique({
+      where: { id },
+      include: WITH_LINES,
+    });
     return row ? restore(row) : undefined;
   }
 
   countFor(foodDriveId: string, storeId: string): Promise<number> {
-    return this.database.weighing.count({ where: { foodDriveId, storeId } });
+    return connectionOf(this.database).weighing.count({ where: { foodDriveId, storeId } });
   }
 
   countActiveForStore(foodDriveId: string, storeId: string): Promise<number> {
-    return this.database.weighing.count({ where: { foodDriveId, storeId, cancelledAt: null } });
+    return connectionOf(this.database).weighing.count({
+      where: { foodDriveId, storeId, cancelledAt: null },
+    });
   }
 
   countActiveForCenter(foodDriveId: string, centerId: string): Promise<number> {
-    return this.database.weighing.count({ where: { foodDriveId, centerId, cancelledAt: null } });
+    return connectionOf(this.database).weighing.count({
+      where: { foodDriveId, centerId, cancelledAt: null },
+    });
   }
 }
 

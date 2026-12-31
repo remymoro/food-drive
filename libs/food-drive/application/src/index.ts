@@ -19,6 +19,7 @@ export { CancelClosureRequest } from './cancel-closure-request.js';
 export { ReopenFoodDrive, type ReopenFoodDriveCommand } from './reopen-food-drive.js';
 export { RequestClosure } from './request-closure.js';
 export type { FoodDriveRepository } from './food-drive.repository.js';
+export type { FoodDriveTransaction } from './food-drive-transaction.js';
 export type { IdGenerator } from './id-generator.js';
 export { ListPendingCenters } from './list-pending-centers.js';
 export type { Notification, NotificationRepository } from './notification.repository.js';
