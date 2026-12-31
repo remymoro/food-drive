@@ -16,7 +16,8 @@
     "test:database": "vitest run --config vitest.database.config.mts",
     "typecheck": "tsc -p tsconfig.json",
     "lint": "nx show projects > /dev/null && eslint .",
-    "db:migrate": "prisma migrate deploy"
+    "db:migrate": "prisma migrate deploy",
+    "db:demo": "node tools/demo-data/load.mjs"
   },
   "devDependencies": {
     "@nx/eslint-plugin": "^24.2.1",

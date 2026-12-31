@@ -46,6 +46,7 @@ jobs:
       # The real tool applies the migrations, then checks that they give the schema.
       - run: npm run db:migrate
       - run: npx prisma migrate diff --from-config-datasource --to-schema libs/shared/infrastructure/prisma/schema.prisma --exit-code
+      - run: npm run db:demo
       - run: npm run test:database
 
   audit:

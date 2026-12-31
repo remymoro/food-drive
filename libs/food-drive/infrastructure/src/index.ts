@@ -3,3 +3,4 @@ export { PrismaStoreListValidationRepository } from './prisma-store-list-validat
 export { PrismaStoreParticipationRepository } from './prisma-store-participation.repository.js';
 export { PrismaCenterProgressRepository } from './prisma-center-progress.repository.js';
 export { PrismaNotificationRepository } from './prisma-notification.repository.js';
+export { PrismaDirectory } from './prisma-directory.js';
