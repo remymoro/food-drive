@@ -41,7 +41,7 @@ export class CompleteCenter {
       CenterProgress.open(foodDriveId, centerId);
     const event = progress.complete(
       {
-        hasWeighed: (await this.weighings.countForCenter(foodDriveId, centerId)) > 0,
+        hasWeighed: (await this.weighings.countActiveForCenter(foodDriveId, centerId)) > 0,
         reason: command.reason === undefined ? undefined : Reason.create(command.reason),
       },
       Signature.create(command.completedBy, this.clock.now()),

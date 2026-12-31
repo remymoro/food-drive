@@ -14,6 +14,7 @@ export type { Directory } from './directory.js';
 export { EditFoodDrive, type EditFoodDriveCommand } from './edit-food-drive.js';
 export type { EventPublisher } from './event-publisher.js';
 export { ApproveClosure, type ApproveClosureCommand } from './approve-closure.js';
+export { CancelWeighing, type CancelWeighingCommand } from './cancel-weighing.js';
 export { CancelClosureRequest } from './cancel-closure-request.js';
 export { ReopenFoodDrive, type ReopenFoodDriveCommand } from './reopen-food-drive.js';
 export { RequestClosure } from './request-closure.js';
