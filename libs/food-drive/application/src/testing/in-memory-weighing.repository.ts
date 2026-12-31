@@ -5,7 +5,9 @@ export class InMemoryWeighingRepository implements WeighingRepository {
   readonly #rows: WeighingSnapshot[] = [];
 
   async save(weighing: Weighing): Promise<void> {
-    this.#rows.push(weighing.toSnapshot());
+    const row = weighing.toSnapshot();
+    const index = this.#rows.findIndex((other) => other.id === row.id);
+    this.#rows.splice(index === -1 ? this.#rows.length : index, 1, row);
   }
 
   async findById(id: string): Promise<Weighing | undefined> {
@@ -18,9 +20,11 @@ export class InMemoryWeighingRepository implements WeighingRepository {
       .length;
   }
 
-  async countForCenter(foodDriveId: string, centerId: string): Promise<number> {
-    return this.#rows.filter((row) => row.foodDriveId === foodDriveId && row.centerId === centerId)
-      .length;
+  async countActiveForCenter(foodDriveId: string, centerId: string): Promise<number> {
+    return this.#rows.filter(
+      (row) =>
+        row.foodDriveId === foodDriveId && row.centerId === centerId && !row.cancellation,
+    ).length;
   }
 
   /** For assertions only: what was saved. */

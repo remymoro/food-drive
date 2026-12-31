@@ -1,4 +1,5 @@
 import { DomainError } from '@food-drive/shared-domain';
+import type { Reason } from './reason.js';
 import type { Signature } from './signature.js';
 import type { WeighingLines, WeighingLineSnapshot } from './weighing-lines.js';
 
@@ -12,14 +13,16 @@ export interface WeighingSnapshot {
   lines: WeighingLineSnapshot[];
   recordedBy: string;
   recordedAt: string;
+  /** Present once cancelled: the weighing stays visible but no longer counts. */
+  cancellation?: { reason: string; by: string; at: string };
 }
 
 /**
  * One delivery weighed for one store. Aggregate root. It is recorded already
- * validated: nothing changes it afterwards.
+ * validated: afterwards it can only be cancelled, never edited.
  */
 export class Weighing {
-  private constructor(private readonly data: WeighingSnapshot) {}
+  private constructor(private data: WeighingSnapshot) {}
 
   static record(params: {
     /** Given by the screen, so that a weighing sent twice is recognised. */
@@ -66,6 +69,21 @@ export class Weighing {
         'Another weighing was already recorded with this id.',
       );
     }
+  }
+
+  cancel(reason: Reason, { by, at }: Signature): void {
+    if (this.data.cancellation) {
+      throw new DomainError('weighing-already-cancelled', 'This weighing is already cancelled.');
+    }
+    this.data = { ...this.data, cancellation: { reason: reason.value, by, at } };
+  }
+
+  get foodDriveId(): string {
+    return this.data.foodDriveId;
+  }
+
+  get centerId(): string {
+    return this.data.centerId;
   }
 
   get id(): string {

@@ -4,7 +4,8 @@ import type { Weighing } from '@food-drive/food-drive-domain';
 export interface WeighingRepository {
   save(weighing: Weighing): Promise<void>;
   findById(id: string): Promise<Weighing | undefined>;
-  /** How many weighings a store already has in a food drive. */
+  /** How many weighings a store already has, cancelled ones included: numbers are not reused. */
   countFor(foodDriveId: string, storeId: string): Promise<number>;
-  countForCenter(foodDriveId: string, centerId: string): Promise<number>;
+  /** How many weighings of a center count: the cancelled ones do not. */
+  countActiveForCenter(foodDriveId: string, centerId: string): Promise<number>;
 }
