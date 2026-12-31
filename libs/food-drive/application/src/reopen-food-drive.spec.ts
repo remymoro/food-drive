@@ -1,4 +1,5 @@
 import { Signature, StoreParticipation, type FoodDriveStatus } from '@food-drive/food-drive-domain';
+import { SequentialIds } from '@food-drive/shared-application/testing';
 import { describe, expect, it, vi } from 'vitest';
 import {
   AddStoreDuringFoodDrive,
@@ -10,7 +11,7 @@ import {
   ReopenFoodDrive,
   RequestClosure,
 } from './index.js';
-import { InMemoryEventBus, SequentialIds, surveySetup } from './testing/index.js';
+import { InMemoryEventBus, surveySetup } from './testing/index.js';
 
 const foodDriveId = 'drive-2027';
 const REOPEN = { foodDriveId, reason: 'Forgotten parcels', reopenedBy: 'admin-1' };

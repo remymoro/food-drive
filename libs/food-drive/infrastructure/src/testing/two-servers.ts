@@ -1,10 +1,9 @@
 import {
   type Adapters,
-  SequentialIds,
   wireApplication,
 } from '@food-drive/food-drive-application/testing';
 import type { Clock } from '@food-drive/shared-application';
-import { FixedClock } from '@food-drive/shared-application/testing';
+import { FixedClock, SequentialIds } from '@food-drive/shared-application/testing';
 import { type Database, openDatabase } from '@food-drive/shared-infrastructure';
 import { afterAll, beforeAll } from 'vitest';
 import {

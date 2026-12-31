@@ -8,7 +8,7 @@ generator client {
 
 datasource db {
   provider = "postgresql"
-  schemas  = ["directory", "food_drive"]
+  schemas  = ["directory", "food_drive", "identity"]
 }
 
 enum FoodDriveStatus {
@@ -240,4 +240,16 @@ model WeighingLine {
   @@id([weighingId, position])
   @@map("weighing_line")
   @@schema("food_drive")
+}
+
+/// The identity context: who may sign in.
+model Account {
+  id           String @id
+  /// In small letters: two accounts never differ by their capitals only.
+  login        String @unique
+  /// Argon2id, with its settings and its salt. The password itself is never kept.
+  passwordHash String @map("password_hash")
+
+  @@map("account")
+  @@schema("identity")
 }

@@ -152,4 +152,16 @@ describe('dependencies between projects go one way', () => {
       ),
     ).toEqual(['@nx/enforce-module-boundaries']);
   });
+
+  it.each([
+    ['food-drive', 'identity'],
+    ['identity', 'food-drive'],
+  ])('keeps %s apart from %s', async (context, other) => {
+    const code = `export * from '@food-drive/${other}-domain';`;
+    for (const zone of ['domain', 'application', 'infrastructure']) {
+      expect(await brokenRules(`libs/${context}/${zone}/src/x.ts`, code)).toEqual([
+        '@nx/enforce-module-boundaries',
+      ]);
+    }
+  });
 });

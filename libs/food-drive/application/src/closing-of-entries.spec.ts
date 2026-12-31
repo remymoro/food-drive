@@ -1,4 +1,5 @@
 import { CenterProgress, Reason, Signature, StoreParticipation } from '@food-drive/food-drive-domain';
+import { SequentialIds } from '@food-drive/shared-application/testing';
 import { describe, expect, it } from 'vitest';
 import {
   CompleteCenter,
@@ -7,7 +8,7 @@ import {
   ReopenCenter,
   type RecordWeighingCommand,
 } from './index.js';
-import { InMemoryEventBus, SequentialIds, surveySetup } from './testing/index.js';
+import { InMemoryEventBus, surveySetup } from './testing/index.js';
 
 /** A running food drive whose last day is 15 March 2027, with one participating store. */
 async function setup(now: string, status: 'preparation' | 'running' | 'finished' = 'running') {

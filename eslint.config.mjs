@@ -53,6 +53,10 @@ export default [
               sourceTag: 'context:food-drive',
               onlyDependOnLibsWithTags: ['context:food-drive', 'context:shared'],
             },
+            {
+              sourceTag: 'context:identity',
+              onlyDependOnLibsWithTags: ['context:identity', 'context:shared'],
+            },
           ],
         },
       ],

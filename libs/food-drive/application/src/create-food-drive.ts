@@ -1,8 +1,7 @@
 import { FoodDrive } from '@food-drive/food-drive-domain';
 import { DomainError } from '@food-drive/shared-domain';
-import type { Clock } from '@food-drive/shared-application';
+import type { Clock, IdGenerator } from '@food-drive/shared-application';
 import type { FoodDriveRepository } from './food-drive.repository.js';
-import type { IdGenerator } from './id-generator.js';
 
 export interface CreateFoodDriveCommand {
   name: string;

@@ -1,4 +1,4 @@
-import type { Clock } from '@food-drive/shared-application';
+import type { Clock, IdGenerator } from '@food-drive/shared-application';
 import {
   AddStoreDuringFoodDrive,
   ApproveClosure,
@@ -14,7 +14,6 @@ import {
   ForceCenterCompletion,
   type FoodDriveRepository,
   type FoodDriveTransaction,
-  type IdGenerator,
   ListPendingCenters,
   type NotificationRepository,
   NotifyCentersOfStart,

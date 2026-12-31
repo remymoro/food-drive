@@ -1,7 +1,7 @@
-import { FixedClock } from '@food-drive/shared-application/testing';
+import { FixedClock, SequentialIds } from '@food-drive/shared-application/testing';
 import { describe, expect, it } from 'vitest';
 import { CreateFoodDrive } from './index.js';
-import { InMemoryFoodDriveRepository, SequentialIds } from './testing/index.js';
+import { InMemoryFoodDriveRepository } from './testing/index.js';
 
 const command = { name: 'Collecte 2027', startDay: '2027-02-05', endDay: '2027-03-15' };
 

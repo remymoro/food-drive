@@ -45,6 +45,12 @@ export const GLOSSARY: readonly Term[] = [
   { french: 'collecte en correction', code: 'correcting', definition: 'A food drive reopened after its closure: its results are provisional until the next one.' },
   { french: 'réouverture', code: 'reopening', definition: 'An administrator lets a center weigh again once its entries are closed, with a reason.' },
 
+  // Accounts
+  { french: 'compte', code: 'Account', definition: 'Who may sign in: an administrator in person, or one shared account for each center.' },
+  { french: 'identifiant', code: 'Login', definition: 'The name typed to sign in.' },
+  { french: 'mot de passe', code: 'Password', definition: 'At least 12 characters. It is never kept, not even in a log.' },
+  { french: 'empreinte', code: 'passwordHash', definition: 'What is kept of a password: enough to check it, not to find it again.' },
+
   // Products
   { french: 'famille', code: 'ProductFamily', definition: 'The main group of a product, refined by a subfamily.' },
   { french: 'sous-famille', code: 'ProductSubfamily', definition: 'The detailed group of a product inside its family.' },
