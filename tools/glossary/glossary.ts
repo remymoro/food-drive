@@ -39,6 +39,8 @@ export const GLOSSARY: readonly Term[] = [
   { french: 'centre rouvert', code: 'CenterReopened', definition: 'The domain event that says a center may weigh again.' },
   { french: 'approbation de la clôture', code: 'ApproveClosure', definition: 'The administrator closes the food drive.' },
   { french: 'demande de clôture', code: 'closureRequested', definition: 'Every center is done; the administrator has to approve the closure.' },
+  { french: 'réouverture de la collecte', code: 'ReopenFoodDrive', definition: 'The administrator puts a finished food drive in correction, with a reason.' },
+  { french: 'collecte en correction', code: 'correcting', definition: 'A food drive reopened after its closure: its results are provisional until the next one.' },
   { french: 'réouverture', code: 'reopening', definition: 'An administrator lets a finished center weigh again, with a reason.' },
 
   // Products

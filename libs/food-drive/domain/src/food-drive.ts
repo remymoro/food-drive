@@ -3,12 +3,16 @@ import { CalendarDay } from './calendar-day.js';
 import { FoodDriveName } from './food-drive-name.js';
 import type { FoodDriveStarted } from './food-drive-started.js';
 import { Period } from './period.js';
+import type { Reason } from './reason.js';
 import type { Signature } from './signature.js';
 
-export type FoodDriveStatus = 'preparation' | 'running' | 'finished';
+/** In correction, a finished food drive was reopened: its results are provisional again. */
+export type FoodDriveStatus = 'preparation' | 'running' | 'finished' | 'correcting';
 
-/** An approved closure. Never erased. */
-export type ClosureEvent = Readonly<{ type: 'closed'; by: string; at: string }>;
+/** A closure or a reopening of the food drive. Never erased. */
+export type ClosureEvent = Readonly<
+  { by: string; at: string } & ({ type: 'closed' } | { type: 'reopened'; reason: string })
+>;
 
 /** Plain data, the only shape that leaves the domain to be stored. */
 export interface FoodDriveSnapshot {
@@ -139,6 +143,23 @@ export class FoodDrive {
     this.recordClosure({ type: 'closed', by, at });
   }
 
+  /**
+   * The administrator corrects a finished food drive, and says why. The centers
+   * stay done until they are reopened one by one, so the closure can be approved
+   * again at once.
+   */
+  reopen(reason: Reason, { by, at }: Signature): void {
+    if (this.status !== 'finished') {
+      throw new DomainError(
+        'food-drive-not-finished',
+        'Only a finished food drive can be reopened.',
+      );
+    }
+    this.currentStatus = 'correcting';
+    this.isClosureRequested = true;
+    this.recordClosure({ type: 'reopened', reason: reason.value, by, at });
+  }
+
   assertInPreparation(): void {
     if (this.status !== 'preparation') {
       throw new DomainError(
@@ -150,12 +171,19 @@ export class FoodDrive {
 
   /**
    * The entries stay open until the end of the last day, Paris time. A reopened
-   * center may still enter a late weighing, as long as the food drive runs.
+   * center may still enter a late weighing, as long as the food drive runs. In
+   * correction, only reopened centers weigh, whatever the day.
    * @param now the current instant, given by the clock of the use case
    */
   assertAcceptsWeighing({ centerReopened }: { centerReopened: boolean }, now: Date): void {
     this.assertRunning();
-    if (!centerReopened && CalendarDay.inParis(now).isAfter(this.period.end)) {
+    if (centerReopened) {
+      return;
+    }
+    if (this.status === 'correcting') {
+      throw new DomainError('food-drive-entry-closed', 'Only a reopened center can weigh now.');
+    }
+    if (CalendarDay.inParis(now).isAfter(this.period.end)) {
       throw new DomainError(
         'food-drive-entry-closed',
         `The entries closed at the end of ${this.period.end.value}.`,
@@ -163,8 +191,9 @@ export class FoodDrive {
     }
   }
 
+  /** A correction is a food drive that runs again. */
   assertRunning(): void {
-    if (this.status !== 'running') {
+    if (this.status !== 'running' && this.status !== 'correcting') {
       throw new DomainError(
         'food-drive-not-running',
         'This is only possible while the food drive is running.',
