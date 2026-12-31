@@ -1,7 +1,7 @@
 # Known limits
 
-What the in-memory version does not guarantee. Each one must be settled when the
-database arrives, before any real use.
+What the application does not guarantee yet. Each one must be settled before any
+real use.
 
 ## Two actions at the same time
 
@@ -12,18 +12,15 @@ between.
 | --- | --- |
 | Approval and reopening of a center | A finished food drive with a reopened center, or a center recorded as reopened while the caller gets an error |
 | Approval and a store added | A finished food drive with a store that was never weighed |
-| The same weighing sent twice at the very same time | Two weighings recorded |
-| Two weighings of one store | Two weighings with the same number |
+| The same weighing sent twice at the very same time | One is recorded; the other is refused instead of getting the same answer |
+| Two weighings of one store | One is recorded; the other is refused instead of getting the next number |
 | Removal of a store and a weighing | A weighing for a store that left |
 | Two changes of the same food drive | The second one replaces the first; an event of the closure history can be lost |
 | Approval and a weighing | A weighing recorded on a food drive that has just finished |
 
-Planned: a version number on the food drive, checked when saving, and one
-transaction for the reopening and the cancellation of the request. A save based
-on an old version is refused and the action is tried again. Recording a weighing
-must check that version too. The database also refuses two weighings with the
-same id, or the same number for one store. Tests must run the two actions together against the
-real database.
+Planned: one transaction for each action, which first locks the food drive. Two
+actions on the same food drive then run one after the other. Tests must run the
+two actions together against the real database.
 
 ## Events are not published atomically
 

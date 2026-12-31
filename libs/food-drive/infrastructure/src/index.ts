@@ -4,3 +4,4 @@ export { PrismaStoreParticipationRepository } from './prisma-store-participation
 export { PrismaCenterProgressRepository } from './prisma-center-progress.repository.js';
 export { PrismaNotificationRepository } from './prisma-notification.repository.js';
 export { PrismaDirectory } from './prisma-directory.js';
+export { PrismaWeighingRepository } from './prisma-weighing.repository.js';
