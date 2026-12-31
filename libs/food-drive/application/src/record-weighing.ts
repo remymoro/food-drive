@@ -10,6 +10,7 @@ import type { Directory } from './directory.js';
 import type { FoodDriveRepository } from './food-drive.repository.js';
 import { getFoodDrive } from './get-food-drive.js';
 import type { IdGenerator } from './id-generator.js';
+import type { StoreParticipationRepository } from './store-participation.repository.js';
 import type { WeighingRepository } from './weighing.repository.js';
 
 export interface RecordWeighingCommand {
@@ -25,6 +26,7 @@ export interface RecordWeighingCommand {
 export class RecordWeighing {
   constructor(
     private readonly foodDrives: FoodDriveRepository,
+    private readonly participations: StoreParticipationRepository,
     private readonly weighings: WeighingRepository,
     private readonly directory: Directory,
     private readonly ids: IdGenerator,
@@ -35,6 +37,7 @@ export class RecordWeighing {
     const { foodDriveId, storeId, centerId } = command;
     const foodDrive = await getFoodDrive(this.foodDrives, foodDriveId);
     foodDrive.assertRunning();
+    await this.assertCanWeigh(foodDriveId, storeId, centerId);
 
     const lines = WeighingLines.create(command.lines);
     await this.assertKnownFamilies(lines);
@@ -50,6 +53,27 @@ export class RecordWeighing {
     });
     await this.weighings.save(weighing);
     return { id: weighing.id, number: weighing.number };
+  }
+
+  /** The center comes from the session: it only weighs its own participating stores. */
+  private async assertCanWeigh(
+    foodDriveId: string,
+    storeId: string,
+    centerId: string,
+  ): Promise<void> {
+    const participation = await this.participations.find(foodDriveId, storeId);
+    if (participation?.status !== 'participates') {
+      throw new DomainError(
+        'store-not-participating',
+        `Store "${storeId}" does not participate in this food drive.`,
+      );
+    }
+    if (participation.managingCenterId !== centerId) {
+      throw new DomainError(
+        'store-managed-by-another-center',
+        `Store "${storeId}" is managed by another center for this food drive.`,
+      );
+    }
   }
 
   private async assertKnownFamilies(lines: WeighingLines): Promise<void> {
