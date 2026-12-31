@@ -8,7 +8,7 @@ const signature = Signature.create('manager-1', new Date('2027-01-12T10:00:00Z')
 
 /** Saves the answer of a store: true, false, or null when it stays silent. */
 async function setup(answers: Record<string, boolean | null>, now = FIRST_DAY) {
-  const { foodDrives, participations, clock } = await surveySetup({ now });
+  const { transaction, foodDrives, participations, clock } = await surveySetup({ now });
   for (const [storeId, answer] of Object.entries(answers)) {
     const store = StoreParticipation.open({
       foodDriveId: 'drive-2027',
@@ -20,7 +20,7 @@ async function setup(answers: Record<string, boolean | null>, now = FIRST_DAY) {
     }
     await participations.save(store);
   }
-  const start = new StartFoodDrive(foodDrives, participations, clock, new InMemoryEventBus());
+  const start = new StartFoodDrive(transaction, foodDrives, participations, clock, new InMemoryEventBus());
   const status = async () => (await foodDrives.findById('drive-2027'))?.status;
   return { participations, start, status };
 }

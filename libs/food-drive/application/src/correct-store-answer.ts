@@ -2,6 +2,7 @@ import { Reason, Signature } from '@food-drive/food-drive-domain';
 import type { Clock } from '@food-drive/shared-application';
 import type { Directory } from './directory.js';
 import type { FoodDriveRepository } from './food-drive.repository.js';
+import type { FoodDriveTransaction } from './food-drive-transaction.js';
 import { getFoodDrive } from './get-food-drive.js';
 import { participationOf } from './participation-of.js';
 import type { StoreParticipationRepository } from './store-participation.repository.js';
@@ -17,13 +18,18 @@ export interface CorrectStoreAnswerCommand {
 
 export class CorrectStoreAnswer {
   constructor(
+    private readonly transaction: FoodDriveTransaction,
     private readonly foodDrives: FoodDriveRepository,
     private readonly participations: StoreParticipationRepository,
     private readonly directory: Directory,
     private readonly clock: Clock,
   ) {}
 
-  async execute(command: CorrectStoreAnswerCommand): Promise<void> {
+  execute(command: CorrectStoreAnswerCommand): Promise<void> {
+    return this.transaction.run(command.foodDriveId, () => this.correct(command));
+  }
+
+  private async correct(command: CorrectStoreAnswerCommand): Promise<void> {
     const foodDrive = await getFoodDrive(this.foodDrives, command.foodDriveId);
     foodDrive.assertInPreparation();
     const reason = Reason.create(command.reason);

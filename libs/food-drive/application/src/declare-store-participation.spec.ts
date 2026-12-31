@@ -11,8 +11,8 @@ const command = {
 };
 
 async function setup(options?: Parameters<typeof surveySetup>[0]) {
-  const { foodDrives, participations, directory, clock } = await surveySetup(options);
-  const declare = new DeclareStoreParticipation(foodDrives, participations, directory, clock);
+  const { transaction, foodDrives, participations, directory, clock } = await surveySetup(options);
+  const declare = new DeclareStoreParticipation(transaction, foodDrives, participations, directory, clock);
   return { participations, directory, declare };
 }
 

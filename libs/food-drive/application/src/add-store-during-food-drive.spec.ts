@@ -4,7 +4,14 @@ import { AddStoreDuringFoodDrive, DeclareStoreParticipation } from './index.js';
 import { InMemoryEventBus, surveySetup } from './testing/index.js';
 
 async function setup(status: 'preparation' | 'running' = 'running') {
-  const { foodDrives, participations, progresses, directory, clock } = await surveySetup({
+  const {
+    transaction,
+    foodDrives,
+    participations,
+    progresses,
+    directory,
+    clock,
+  } = await surveySetup({
     status,
     now: '2027-02-08T09:30:00Z',
   });
@@ -13,7 +20,9 @@ async function setup(status: 'preparation' | 'running' = 'running') {
     participations,
     progresses,
     directory,
-    clock, new InMemoryEventBus());
+    clock,
+    new InMemoryEventBus(),
+  );
   const command = {
     foodDriveId: 'drive-2027',
     storeId: 'store-1',
@@ -26,7 +35,17 @@ async function setup(status: 'preparation' | 'running' = 'running') {
     by: 'admin-1',
     at: '2027-02-08T09:30:00.000Z',
   };
-  return { foodDrives, participations, progresses, directory, clock, add, command, added };
+  return {
+    transaction,
+    foodDrives,
+    participations,
+    progresses,
+    directory,
+    clock,
+    add,
+    command,
+    added,
+  };
 }
 
 describe('AddStoreDuringFoodDrive', () => {
@@ -43,8 +62,16 @@ describe('AddStoreDuringFoodDrive', () => {
 
   it('keeps the earlier refusal and the center of a store known to the food drive', async () => {
     const context = await setup('preparation');
-    const { foodDrives, participations, progresses, directory, clock, command, added } = context;
-    await new DeclareStoreParticipation(foodDrives, participations, directory, clock).execute({
+    const { transaction, foodDrives, participations, progresses, directory, clock } = context;
+    const { command, added } = context;
+    const declare = new DeclareStoreParticipation(
+      transaction,
+      foodDrives,
+      participations,
+      directory,
+      clock,
+    );
+    await declare.execute({
       foodDriveId: 'drive-2027',
       centerId: 'center-1',
       storeId: 'store-1',
@@ -54,9 +81,15 @@ describe('AddStoreDuringFoodDrive', () => {
     const running = (await surveySetup({ status: 'running' })).foodDrives;
     directory.attach('store-1', 'center-2');
 
-    await new AddStoreDuringFoodDrive(running, participations, progresses, directory, clock, new InMemoryEventBus()).execute(
-      command,
+    const add = new AddStoreDuringFoodDrive(
+      running,
+      participations,
+      progresses,
+      directory,
+      clock,
+      new InMemoryEventBus(),
     );
+    await add.execute(command);
 
     const store = await participations.find('drive-2027', 'store-1');
     expect(store?.status).toBe('participates');

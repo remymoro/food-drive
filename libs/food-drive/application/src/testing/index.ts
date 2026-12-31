@@ -9,3 +9,4 @@ export { InMemoryStoreParticipationRepository } from './in-memory-store-particip
 export { InMemoryWeighingRepository } from './in-memory-weighing.repository.js';
 export { SequentialIds } from './sequential-ids.js';
 export { surveySetup } from './survey-setup.js';
+export { type Adapters, wireApplication } from './wire-application.js';

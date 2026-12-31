@@ -2,7 +2,7 @@ import { FoodDrive } from '@food-drive/food-drive-domain';
 import { FixedClock } from '@food-drive/shared-application/testing';
 import { describe, expect, it } from 'vitest';
 import { EditFoodDrive } from './index.js';
-import { InMemoryFoodDriveRepository } from './testing/index.js';
+import { InMemoryFoodDriveRepository, InMemoryFoodDriveTransaction } from './testing/index.js';
 
 const drive2027 = {
   id: 'drive-2027',
@@ -23,7 +23,8 @@ async function setup() {
   await foodDrives.save(FoodDrive.restore(drive2027));
   await foodDrives.save(FoodDrive.restore(drive2028));
   const clock = new FixedClock('2027-01-10T09:00:00Z');
-  return { foodDrives, editFoodDrive: new EditFoodDrive(foodDrives, clock) };
+  const transaction = new InMemoryFoodDriveTransaction();
+  return { foodDrives, editFoodDrive: new EditFoodDrive(transaction, foodDrives, clock) };
 }
 
 const stored = async (foodDrives: InMemoryFoodDriveRepository, id: string) =>

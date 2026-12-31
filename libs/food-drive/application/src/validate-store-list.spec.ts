@@ -12,12 +12,19 @@ const answer = {
 };
 
 async function setup(options?: Parameters<typeof surveySetup>[0]) {
-  const { foodDrives, participations, validations, directory, clock } = await surveySetup(options);
+  const {
+    transaction,
+    foodDrives,
+    participations,
+    validations,
+    directory,
+    clock,
+  } = await surveySetup(options);
   return {
     participations,
     validations,
-    validate: new ValidateStoreList(foodDrives, validations, directory, clock),
-    declare: new DeclareStoreParticipation(foodDrives, participations, directory, clock),
+    validate: new ValidateStoreList(transaction, foodDrives, validations, directory, clock),
+    declare: new DeclareStoreParticipation(transaction, foodDrives, participations, directory, clock),
     pendingCenters: new ListPendingCenters(foodDrives, validations, directory),
   };
 }
