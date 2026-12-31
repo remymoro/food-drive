@@ -29,6 +29,7 @@ export const GLOSSARY: readonly Term[] = [
   { french: 'notification', code: 'Notification', definition: 'A message shown inside the application. Never an e-mail in version 1.' },
 
   // Weighing and closing
+  { french: 'poids', code: 'Weight', definition: 'What one line weighs, to the gram.' },
   { french: 'passage', code: 'Weighing', definition: 'One delivery weighed for one store, with its lines. Also called "pesée".' },
   { french: 'passage annulé', code: 'CancelledWeighing', definition: 'A weighing entered by mistake: still visible, no longer counted.' },
   { french: 'saisie tardive', code: 'LateEntry', definition: 'A weighing that arrives after the end. The center must be reopened first.' },
