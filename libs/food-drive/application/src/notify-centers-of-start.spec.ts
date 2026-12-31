@@ -18,7 +18,7 @@ async function setup({ participating }: { participating: boolean }) {
   }
   const notifications = new InMemoryNotificationRepository();
   const events = new InMemoryEventBus();
-  events.subscribe(new NotifyCentersOfStart(directory, notifications));
+  events.subscribe('food-drive-started', new NotifyCentersOfStart(directory, notifications));
   const start = new StartFoodDrive(foodDrives, participations, clock, events);
   return { start, events, notifications };
 }

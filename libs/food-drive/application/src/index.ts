@@ -13,7 +13,9 @@ export {
 export type { Directory } from './directory.js';
 export { EditFoodDrive, type EditFoodDriveCommand } from './edit-food-drive.js';
 export type { EventPublisher } from './event-publisher.js';
-export { FinishFoodDrive } from './finish-food-drive.js';
+export { ApproveClosure } from './approve-closure.js';
+export { CancelClosureRequest } from './cancel-closure-request.js';
+export { RequestClosure } from './request-closure.js';
 export type { FoodDriveRepository } from './food-drive.repository.js';
 export type { IdGenerator } from './id-generator.js';
 export { ListPendingCenters } from './list-pending-centers.js';

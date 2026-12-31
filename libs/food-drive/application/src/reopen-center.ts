@@ -1,6 +1,7 @@
 import { CenterProgress, Reason, Signature } from '@food-drive/food-drive-domain';
 import type { Clock } from '@food-drive/shared-application';
 import type { CenterProgressRepository } from './center-progress.repository.js';
+import type { EventPublisher } from './event-publisher.js';
 import type { FoodDriveRepository } from './food-drive.repository.js';
 import { getFoodDrive } from './get-food-drive.js';
 
@@ -17,6 +18,7 @@ export class ReopenCenter {
     private readonly foodDrives: FoodDriveRepository,
     private readonly progresses: CenterProgressRepository,
     private readonly clock: Clock,
+    private readonly events: EventPublisher,
   ) {}
 
   async execute(command: ReopenCenterCommand): Promise<void> {
@@ -27,10 +29,11 @@ export class ReopenCenter {
     const progress =
       (await this.progresses.find(foodDriveId, centerId)) ??
       CenterProgress.open(foodDriveId, centerId);
-    progress.reopen(
+    const event = progress.reopen(
       Reason.create(command.reason),
       Signature.create(command.reopenedBy, this.clock.now()),
     );
     await this.progresses.save(progress);
+    await this.events.publish(event);
   }
 }
