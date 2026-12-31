@@ -4,4 +4,6 @@ export interface Directory {
   centerIds(): Promise<string[]>;
   /** The center a store is attached to today. */
   centerOfStore(storeId: string): Promise<string | undefined>;
+  /** The families a weighed product can belong to. */
+  productFamilyIds(): Promise<string[]>;
 }

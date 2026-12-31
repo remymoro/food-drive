@@ -4,6 +4,7 @@ import { InMemoryDirectory } from './in-memory-directory.js';
 import { InMemoryFoodDriveRepository } from './in-memory-food-drive.repository.js';
 import { InMemoryStoreListValidationRepository } from './in-memory-store-list-validation.repository.js';
 import { InMemoryStoreParticipationRepository } from './in-memory-store-participation.repository.js';
+import { InMemoryWeighingRepository } from './in-memory-weighing.repository.js';
 
 /**
  * One food drive and three centers: center-1 has store-1 and store-2, center-2
@@ -32,6 +33,7 @@ export async function surveySetup({
     directory,
     participations: new InMemoryStoreParticipationRepository(),
     validations: new InMemoryStoreListValidationRepository(),
+    weighings: new InMemoryWeighingRepository(),
     clock: new FixedClock(now),
   };
 }
