@@ -34,6 +34,14 @@ docker compose up -d
 npm run test:database
 ```
 
+To fill your own database with invented centers, stores and product families:
+
+```sh
+export DATABASE_URL=postgresql://food_drive:food_drive@localhost:5432/food_drive
+npm run db:migrate
+npm run db:demo
+```
+
 The backup test needs `pg_dump` and `pg_restore` in version 16, like the server.
 
 ## Continuous integration
@@ -52,6 +60,7 @@ libs/food-drive/infrastructure  adapters that keep the food drive in PostgreSQL
 libs/shared/infrastructure   the database: Prisma schema, migrations, test databases
 libs/shared/domain           the error raised when a business rule says no
 libs/shared/application      the clock port, and the fixed clock used by tests
+tools/demo-data               invented centers, stores and product families
 tools/architecture           tests that the import rules really refuse
 tools/glossary               business words, French to code
 ```

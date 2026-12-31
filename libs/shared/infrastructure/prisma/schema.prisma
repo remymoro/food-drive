@@ -1,4 +1,4 @@
-// One PostgreSQL schema per bounded context: food_drive is the first one.
+// One PostgreSQL schema per bounded context.
 generator client {
   provider            = "prisma-client"
   output              = "../src/generated"
@@ -8,7 +8,7 @@ generator client {
 
 datasource db {
   provider = "postgresql"
-  schemas  = ["food_drive"]
+  schemas  = ["directory", "food_drive"]
 }
 
 enum FoodDriveStatus {
@@ -173,4 +173,32 @@ model Notification {
   @@index([centerId])
   @@map("notification")
   @@schema("food_drive")
+}
+
+/// The directory context: only what the food drive needs for now.
+model Center {
+  id     String  @id
+  name   String
+  stores Store[]
+
+  @@map("center")
+  @@schema("directory")
+}
+
+model Store {
+  id       String @id
+  name     String
+  centerId String @map("center_id")
+  center   Center @relation(fields: [centerId], references: [id], onDelete: Restrict)
+
+  @@map("store")
+  @@schema("directory")
+}
+
+model ProductFamily {
+  id   String @id
+  name String
+
+  @@map("product_family")
+  @@schema("directory")
 }
