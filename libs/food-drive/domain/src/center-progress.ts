@@ -3,10 +3,12 @@ import type { Reason } from './reason.js';
 import type { Signature } from './signature.js';
 
 /** Something that happened to the entries of a center. Never erased. */
-export type CenterProgressEvent = Readonly<{ by: string; at: string } & {
-  type: 'completed';
-  reason?: string;
-}>;
+export type CenterProgressEvent = Readonly<
+  { by: string; at: string } & (
+    | { type: 'completed'; reason?: string }
+    | { type: 'reopened'; reason: string }
+  )
+>;
 
 /** Plain data, the only shape that leaves the domain to be stored. */
 export interface CenterProgressSnapshot {
@@ -47,6 +49,17 @@ export class CenterProgress {
     this.record({ type: 'completed', ...(reason && { reason: reason.value }), by, at });
   }
 
+  /** The administrator lets a done center weigh again, and says why. */
+  reopen(reason: Reason, { by, at }: Signature): void {
+    if (!this.isCompleted) {
+      throw new DomainError(
+        'center-not-completed',
+        `The entries of center "${this.centerId}" are not done.`,
+      );
+    }
+    this.record({ type: 'reopened', reason: reason.value, by, at });
+  }
+
   assertCanWeigh(): void {
     if (this.isCompleted) {
       throw new DomainError(
@@ -58,6 +71,10 @@ export class CenterProgress {
 
   get isCompleted(): boolean {
     return this.events.at(-1)?.type === 'completed';
+  }
+
+  get isReopened(): boolean {
+    return this.events.at(-1)?.type === 'reopened';
   }
 
   toSnapshot(): CenterProgressSnapshot {

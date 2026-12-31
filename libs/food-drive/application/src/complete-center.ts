@@ -29,7 +29,8 @@ export class CompleteCenter {
   async execute(command: CompleteCenterCommand): Promise<void> {
     const { foodDriveId, centerId } = command;
     const foodDrive = await getFoodDrive(this.foodDrives, foodDriveId);
-    foodDrive.assertRunning();
+    // A reopened center closes its entries again, even once the food drive is finished.
+    foodDrive.assertStarted();
     if (!(await this.directory.centerIds()).includes(centerId)) {
       throw new DomainError('center-not-found', `There is no active center "${centerId}".`);
     }

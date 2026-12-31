@@ -1,10 +1,10 @@
-import { Signature, StoreParticipation } from '@food-drive/food-drive-domain';
+import { CenterProgress, Signature, StoreParticipation } from '@food-drive/food-drive-domain';
 import { describe, expect, it } from 'vitest';
-import { CompleteCenter, RecordWeighing } from './index.js';
+import { CompleteCenter, RecordWeighing, ReopenCenter } from './index.js';
 import { SequentialIds, surveySetup } from './testing/index.js';
 
 /** A running food drive whose last day is 15 March 2027, with one participating store. */
-async function setup(now: string, status: 'preparation' | 'running' = 'running') {
+async function setup(now: string, status: 'preparation' | 'running' | 'finished' = 'running') {
   const { foodDrives, participations, directory, weighings, progresses, clock } = await surveySetup(
     { status, now },
   );
@@ -43,7 +43,26 @@ async function setup(now: string, status: 'preparation' | 'running' = 'running')
     centerId: 'center-1',
     completedBy: 'center-1-account',
   };
-  return { weighings, progresses, record, command, complete, completion };
+  const reopen = new ReopenCenter(foodDrives, progresses, clock);
+  const reopening = {
+    foodDriveId: 'drive-2027',
+    centerId: 'center-1',
+    reason: 'A forgotten pallet',
+    reopenedBy: 'admin-1',
+  };
+  /** center-1 declared its entries done. */
+  const completed = () => complete.execute({ ...completion, reason: 'Nothing left' });
+  return {
+    weighings,
+    progresses,
+    record,
+    command,
+    complete,
+    completion,
+    completed,
+    reopen,
+    reopening,
+  };
 }
 
 describe('the entries on the last evening', () => {
@@ -118,7 +137,7 @@ describe('a center that declares its entries done', () => {
 
     await expect(
       complete.execute({ ...completion, reason: 'Too early' }),
-    ).rejects.toMatchObject({ code: 'food-drive-not-running' });
+    ).rejects.toMatchObject({ code: 'food-drive-not-started' });
   });
 
   it('must exist', async () => {
@@ -127,5 +146,81 @@ describe('a center that declares its entries done', () => {
     await expect(
       complete.execute({ ...completion, centerId: 'center-9', reason: 'Unknown' }),
     ).rejects.toMatchObject({ code: 'center-not-found' });
+  });
+});
+
+describe('a reopened center', () => {
+  it('can weigh again, and the reason is kept', async () => {
+    const { weighings, progresses, record, command, completed, reopen, reopening } =
+      await setup(DURING);
+    await completed();
+
+    await reopen.execute(reopening);
+    await record.execute(command);
+
+    expect(weighings.all()).toHaveLength(1);
+    expect((await progresses.find('drive-2027', 'center-1'))?.toSnapshot().history.at(-1)).toEqual({
+      type: 'reopened',
+      reason: 'A forgotten pallet',
+      by: 'admin-1',
+      at: '2027-02-20T10:00:00.000Z',
+    });
+  });
+
+  it.each(['running', 'finished'] as const)(
+    'can enter a late weighing after the last day, food drive %s',
+    async (status) => {
+      const context = await setup('2027-03-17T10:00:00Z', status);
+      const { weighings, progresses, record, command, reopen, reopening } = context;
+      const progress = CenterProgress.open('drive-2027', 'center-1');
+      progress.complete(
+        { hasWeighed: true, reason: undefined },
+        Signature.create('center-1-account', new Date('2027-03-15T18:00:00Z')),
+      );
+      await progresses.save(progress);
+
+      await reopen.execute(reopening);
+      await record.execute(command);
+
+      expect(weighings.all()).toHaveLength(1);
+    },
+  );
+
+  it('can declare its entries done again', async () => {
+    const { record, command, complete, completion, completed, reopen, reopening } =
+      await setup(DURING);
+    await completed();
+    await reopen.execute(reopening);
+    await record.execute(command);
+
+    await complete.execute(completion);
+
+    await expect(record.execute(command)).rejects.toMatchObject({
+      code: 'center-entry-completed',
+    });
+  });
+
+  it('must have been done first', async () => {
+    const { progresses, reopen, reopening } = await setup(DURING);
+
+    await expect(reopen.execute(reopening)).rejects.toMatchObject({ code: 'center-not-completed' });
+    expect(await progresses.find('drive-2027', 'center-1')).toBeUndefined();
+  });
+
+  it('needs a reason', async () => {
+    const { completed, reopen, reopening } = await setup(DURING);
+    await completed();
+
+    await expect(reopen.execute({ ...reopening, reason: ' ' })).rejects.toMatchObject({
+      code: 'reason-required',
+    });
+  });
+
+  it('cannot exist before the start', async () => {
+    const { reopen, reopening } = await setup(DURING, 'preparation');
+
+    await expect(reopen.execute(reopening)).rejects.toMatchObject({
+      code: 'food-drive-not-started',
+    });
   });
 });
