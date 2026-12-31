@@ -230,7 +230,8 @@ model WeighingLine {
   weighingId      String   @map("weighing_id")
   position        Int
   productFamilyId String   @map("product_family_id")
-  /// Whole kilograms: the domain has already rounded up.
+  /// Whole kilograms: the domain has already rounded up. A check of the database
+  /// keeps them between 1 and 2000.
   kilograms       Int
   weighing        Weighing @relation(fields: [weighingId], references: [id], onDelete: Restrict)
 

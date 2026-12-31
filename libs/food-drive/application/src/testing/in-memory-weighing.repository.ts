@@ -7,9 +7,10 @@ export class InMemoryWeighingRepository implements WeighingRepository {
 
   async save(weighing: Weighing): Promise<void> {
     const row = weighing.toSnapshot();
-    const known = this.#rows.findIndex((other) => other.id === row.id);
-    if (known !== -1 && row.cancellation && !this.#rows[known]?.cancellation) {
-      this.#rows[known] = row;
+    const known = this.#rows.find((other) => other.id === row.id);
+    if (known && row.cancellation && !known.cancellation) {
+      // Only the cancellation is added: what was weighed never changes.
+      known.cancellation = row.cancellation;
       return;
     }
     const hasSameNumber = this.#rows.some(
@@ -18,7 +19,7 @@ export class InMemoryWeighingRepository implements WeighingRepository {
         other.storeId === row.storeId &&
         other.number === row.number,
     );
-    if (known !== -1 || hasSameNumber) {
+    if (known || hasSameNumber) {
       throw new DomainError(
         'weighing-conflict',
         'Another weighing was recorded at the same time. Send this one again.',

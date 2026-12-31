@@ -68,6 +68,22 @@ describe.each([
     expect(await reload()).toEqual({ ...weighing, cancellation });
   });
 
+  it('only adds the cancellation: what was weighed never changes', async () => {
+    await save();
+
+    await save({
+      storeId: 'store-2',
+      centerId: 'center-2',
+      number: 9,
+      lines: [{ productFamilyId: 'rice', kilograms: 99 }],
+      recordedBy: 'someone-else',
+      recordedAt: '2027-02-28T10:00:00.000Z',
+      cancellation,
+    });
+
+    expect(await reload()).toEqual({ ...weighing, cancellation });
+  });
+
   it('keeps the first of two cancellations', async () => {
     await save({ cancellation });
 
@@ -97,6 +113,25 @@ describe.each([
     expect(await weighings.countActiveForCenter('drive-2027', 'center-1')).toBe(2);
     expect(await weighings.countActiveForCenter('drive-2027', 'center-9')).toBe(0);
   });
+});
+
+it.each([0, -1, 2001])('the database refuses a line of %i kg', async (kilograms) => {
+  await new PrismaWeighingRepository(test.current.database).save(Weighing.restore(weighing));
+
+  await expect(
+    test.current.query(`INSERT INTO food_drive.weighing_line
+      (weighing_id, position, product_family_id, kilograms)
+      VALUES ('weighing-1', 9, 'pasta', ${kilograms})`),
+  ).rejects.toThrow('weighing_line_kilograms_check');
+});
+
+it.each([1, 2000])('the database accepts a line of %i kg', async (kilograms) => {
+  const weighings = new PrismaWeighingRepository(test.current.database);
+  const lines = [{ productFamilyId: 'pasta', kilograms }];
+
+  await weighings.save(Weighing.restore({ ...weighing, lines }));
+
+  expect((await weighings.findById('weighing-1'))?.toSnapshot().lines).toEqual(lines);
 });
 
 it('keeps one weighing when two arrive together with the same id or the same number', async () => {
