@@ -1,7 +1,7 @@
 import { Signature, StoreParticipation } from '@food-drive/food-drive-domain';
 import { describe, expect, it } from 'vitest';
 import { StartFoodDrive } from './index.js';
-import { surveySetup } from './testing/index.js';
+import { InMemoryEventBus, surveySetup } from './testing/index.js';
 
 const FIRST_DAY = '2027-02-05T08:00:00Z';
 const signature = Signature.create('manager-1', new Date('2027-01-12T10:00:00Z'));
@@ -20,7 +20,7 @@ async function setup(answers: Record<string, boolean | null>, now = FIRST_DAY) {
     }
     await participations.save(store);
   }
-  const start = new StartFoodDrive(foodDrives, participations, clock);
+  const start = new StartFoodDrive(foodDrives, participations, clock, new InMemoryEventBus());
   const status = async () => (await foodDrives.findById('drive-2027'))?.status;
   return { participations, start, status };
 }
