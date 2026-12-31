@@ -1,6 +1,6 @@
 import { CenterProgress, Reason, Signature, StoreParticipation } from '@food-drive/food-drive-domain';
 import { describe, expect, it } from 'vitest';
-import { CompleteCenter, RecordWeighing, ReopenCenter } from './index.js';
+import { CompleteCenter, ForceCenterCompletion, RecordWeighing, ReopenCenter } from './index.js';
 import { SequentialIds, surveySetup } from './testing/index.js';
 
 /** A running food drive whose last day is 15 March 2027, with one participating store. */
@@ -59,8 +59,18 @@ async function setup(now: string, status: 'preparation' | 'running' | 'finished'
   };
   /** center-1 declared its entries done. */
   const completed = () => complete.execute({ ...completion, reason: 'Nothing left' });
+  const force = new ForceCenterCompletion(
+    foodDrives,
+    participations,
+    progresses,
+    directory,
+    clock,
+  );
+  const forcing = { foodDriveId: 'drive-2027', centerId: 'center-1', forcedBy: 'admin-1' };
   return {
     participations,
+    force,
+    forcing,
     weighings,
     progresses,
     record,
@@ -279,6 +289,71 @@ describe('a reopened center', () => {
 
     await expect(reopen.execute(reopening)).rejects.toMatchObject({
       code: 'food-drive-not-running',
+    });
+  });
+});
+
+describe('a center whose end the administrator forces', () => {
+  it('cannot weigh any more, and the administrator is recorded', async () => {
+    const { progresses, record, command, force, forcing } = await setup(DURING);
+
+    await force.execute(forcing);
+
+    await expect(record.execute(command)).rejects.toMatchObject({
+      code: 'center-entry-completed',
+    });
+    expect((await progresses.find('drive-2027', 'center-1'))?.toSnapshot().history).toEqual([
+      { type: 'completion-forced', by: 'admin-1', at: '2027-02-20T10:00:00.000Z' },
+    ]);
+  });
+
+  it('can be reopened, even if it never declared anything before the last day', async () => {
+    const { weighings, record, command, force, forcing, reopen, reopening } =
+      await setup('2027-03-17T10:00:00Z');
+
+    await force.execute(forcing);
+    await reopen.execute(reopening);
+    await record.execute(command);
+
+    expect(weighings.all()).toHaveLength(1);
+  });
+
+  it('must not be done already', async () => {
+    const { completed, force, forcing } = await setup(DURING);
+    await completed();
+
+    await expect(force.execute(forcing)).rejects.toMatchObject({
+      code: 'center-already-completed',
+    });
+  });
+
+  it('cannot be forced before the start', async () => {
+    const { force, forcing } = await setup(DURING, 'preparation');
+
+    await expect(force.execute(forcing)).rejects.toMatchObject({ code: 'food-drive-not-running' });
+  });
+
+  it('must take part in the food drive', async () => {
+    const { progresses, force, forcing } = await setup(DURING);
+
+    await expect(force.execute({ ...forcing, centerId: 'center-3' })).rejects.toMatchObject({
+      code: 'center-not-participating',
+    });
+    expect(await progresses.find('drive-2027', 'center-3')).toBeUndefined();
+  });
+
+  it('cannot be forced once the food drive is finished', async () => {
+    const { progresses, force, forcing } = await setup(DURING, 'finished');
+
+    await expect(force.execute(forcing)).rejects.toMatchObject({ code: 'food-drive-not-running' });
+    expect(await progresses.find('drive-2027', 'center-1')).toBeUndefined();
+  });
+
+  it('must exist', async () => {
+    const { force, forcing } = await setup(DURING);
+
+    await expect(force.execute({ ...forcing, centerId: 'center-9' })).rejects.toMatchObject({
+      code: 'center-not-found',
     });
   });
 });
