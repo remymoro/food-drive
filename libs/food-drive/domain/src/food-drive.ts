@@ -95,9 +95,15 @@ export class FoodDrive {
     return { type: 'food-drive-started', foodDriveId: this.id, at: now.toISOString() };
   }
 
-  /** The weighings stop. */
-  finish(): void {
+  /** The weighings stop. One late center is enough to block. */
+  finish({ allCentersCompleted }: { allCentersCompleted: boolean }): void {
     this.assertRunning();
+    if (!allCentersCompleted) {
+      throw new DomainError(
+        'centers-not-completed',
+        'Every participating center must be done before the food drive finishes.',
+      );
+    }
     this.currentStatus = 'finished';
   }
 

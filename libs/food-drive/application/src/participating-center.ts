@@ -12,14 +12,20 @@ export async function assertParticipatingCenter(
   if (!(await directory.centerIds()).includes(centerId)) {
     throw new DomainError('center-not-found', `There is no active center "${centerId}".`);
   }
-  const stores = await participations.findByFoodDrive(foodDriveId);
-  const takesPart = stores.some(
-    (store) => store.managingCenterId === centerId && store.status === 'participates',
-  );
-  if (!takesPart) {
+  if (!(await participatingCenterIds(participations, foodDriveId)).includes(centerId)) {
     throw new DomainError(
       'center-not-participating',
       `Center "${centerId}" has no participating store in this food drive.`,
     );
   }
+}
+
+/** The centers that take care of at least one participating store. */
+export async function participatingCenterIds(
+  participations: StoreParticipationRepository,
+  foodDriveId: string,
+): Promise<string[]> {
+  const stores = await participations.findByFoodDrive(foodDriveId);
+  const participating = stores.filter((store) => store.status === 'participates');
+  return [...new Set(participating.map((store) => store.managingCenterId))];
 }
