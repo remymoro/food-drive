@@ -2,6 +2,7 @@ export {
   connectionOf,
   type Database,
   inTransaction,
+  isReachable,
   isUniqueViolation,
   isWaitTimeout,
   openDatabase,

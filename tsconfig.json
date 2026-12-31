@@ -3,6 +3,7 @@
     "target": "es2023",
     "module": "nodenext",
     "strict": true,
+    "experimentalDecorators": true,
     "noEmit": true,
     "skipLibCheck": true,
     "types": ["node"]

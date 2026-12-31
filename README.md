@@ -7,7 +7,7 @@ It is built from scratch to practise Domain-Driven Design and hexagonal
 architecture, one business rule per commit.
 
 **Status:** the rules of the food drive are written and tested, and everything is
-kept in PostgreSQL. There is no application to run yet.
+kept in PostgreSQL. The API starts, but it only answers whether it works.
 
 To see how a food drive goes, from its creation to a corrected closure, read
 [`whole-food-drive.ts`](libs/food-drive/application/src/testing/whole-food-drive.ts). The
@@ -41,6 +41,14 @@ To fill your own database with invented centers, stores and product families:
 export DATABASE_URL=postgresql://food_drive:food_drive@localhost:5432/food_drive
 npm run db:migrate
 npm run db:demo
+```
+
+To start the API on your machine, at <http://127.0.0.1:3000/api/health>:
+
+```sh
+cp .env.example .env
+npm run build
+npm start
 ```
 
 The backup test needs `pg_dump` and `pg_restore` in version 16, like the server.

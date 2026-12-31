@@ -1,0 +1,59 @@
+import { type ChildProcess, execFileSync, spawn } from 'node:child_process';
+import { once } from 'node:events';
+import { createServer, type AddressInfo } from 'node:net';
+import { createTestDatabase, type TestDatabase } from '@food-drive/shared-infrastructure/testing';
+import { afterAll, afterEach, beforeAll, expect, it } from 'vitest';
+
+let test: TestDatabase;
+let running: ChildProcess | undefined;
+
+/** The built program, as it will run on a server. */
+beforeAll(async () => {
+  execFileSync('npm', ['run', 'build'], { stdio: 'pipe' });
+  test = await createTestDatabase();
+});
+// Even when a test fails, no program stays behind.
+afterEach(() => running?.kill('SIGKILL'));
+afterAll(() => test.drop());
+
+async function freePort(): Promise<string> {
+  const server = createServer().listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  const { port } = server.address() as AddressInfo;
+  server.close();
+  await once(server, 'close');
+  return String(port);
+}
+
+function start(environment: Record<string, string>): { program: ChildProcess; said: () => string } {
+  const program = spawn(process.execPath, ['dist/api/main.js'], { env: environment });
+  running = program;
+  let output = '';
+  for (const stream of [program.stdout, program.stderr]) {
+    stream?.on('data', (data) => (output += data));
+  }
+  return { program, said: () => output };
+}
+
+it('refuses to start without its settings', async () => {
+  const { program, said } = start({});
+
+  const [exitCode] = await once(program, 'exit');
+
+  expect(exitCode).toBe(1);
+  expect(said()).toBe('DATABASE_URL must be the address of a PostgreSQL database.\n');
+});
+
+it('answers on this machine, then stops when asked', async () => {
+  const PORT = await freePort();
+  const { program, said } = start({ DATABASE_URL: test.url, PORT });
+
+  await expect.poll(said, { timeout: 10_000 }).toContain(`Listening on 127.0.0.1, port ${PORT}\n`);
+  const response = await fetch(`http://127.0.0.1:${PORT}/api/health`);
+  expect([response.status, await response.json()]).toEqual([200, { status: 'ok' }]);
+
+  program.kill('SIGTERM');
+  // At once: an open connection would keep the program alive for some more time.
+  await expect.poll(() => program.exitCode, { timeout: 3_000 }).toBe(0);
+  expect(said()).not.toMatch(/error/i);
+}, 20_000);

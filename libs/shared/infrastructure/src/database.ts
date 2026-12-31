@@ -52,6 +52,18 @@ export function isWaitTimeout(error: unknown): boolean {
   return error.code === 'P2028' || cause?.originalCode === '55P03';
 }
 
+/** Whether the database answers, soon enough. */
+export async function isReachable(database: Database, withinMs = 2_000): Promise<boolean> {
+  const answer = database.$queryRaw`SELECT 1`.then(
+    () => true,
+    () => false,
+  );
+  const tooLate = new Promise<boolean>((resolve) => {
+    setTimeout(() => resolve(false), withinMs).unref();
+  });
+  return Promise.race([answer, tooLate]);
+}
+
 /** PostgreSQL refused a row because a unique value is already used. */
 export function isUniqueViolation(error: unknown): boolean {
   return error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002';

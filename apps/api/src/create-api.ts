@@ -1,0 +1,36 @@
+import 'reflect-metadata';
+import type { DynamicModule, LoggerService, LogLevel, Type } from '@nestjs/common';
+import { APP_FILTER, NestFactory } from '@nestjs/core';
+import type { NestExpressApplication } from '@nestjs/platform-express';
+import type { Database } from '@food-drive/shared-infrastructure';
+import { DATABASE, DatabaseShutdown } from './database.js';
+import { ErrorFilter } from './errors/error.filter.js';
+import { HealthController } from './health.controller.js';
+
+export interface ApiOptions {
+  database: Database;
+  /** Controllers added to those of the API. */
+  controllers?: Type[];
+  logger?: LoggerService | LogLevel[];
+}
+
+class ApiModule {}
+
+/** The whole API, ready to listen. The tests and the program start the same one. */
+export async function createApi({
+  database,
+  controllers = [],
+  logger = ['error', 'warn', 'log'],
+}: ApiOptions): Promise<NestExpressApplication> {
+  const root: DynamicModule = {
+    module: ApiModule,
+    controllers: [HealthController, ...controllers],
+    providers: [
+      { provide: DATABASE, useValue: database },
+      { provide: APP_FILTER, useClass: ErrorFilter },
+      DatabaseShutdown,
+    ],
+  };
+  // No global prefix: outside of it, Express would answer with its own error page.
+  return NestFactory.create<NestExpressApplication>(root, { logger });
+}
