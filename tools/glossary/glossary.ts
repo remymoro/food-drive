@@ -9,6 +9,8 @@ export interface Term {
 export const GLOSSARY: readonly Term[] = [
   // The food drive
   { french: 'collecte', code: 'FoodDrive', definition: 'The yearly campaign, from preparation to closing.' },
+  { french: 'période', code: 'Period', definition: 'The first and last days of a food drive, both included.' },
+  { french: 'jour', code: 'CalendarDay', definition: 'A day on the calendar, without a time.' },
   { french: 'centre', code: 'Center', definition: 'A local branch that runs its stores and its volunteers.' },
   { french: 'magasin', code: 'Store', definition: 'A shop that belongs to one center all year long.' },
   { french: 'centre gestionnaire', code: 'managingCenter', definition: 'The center in charge of a store for one given food drive.' },

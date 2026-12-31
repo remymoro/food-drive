@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { CreateFoodDrive } from './index.js';
 import { InMemoryFoodDriveRepository, SequentialIds } from './testing/index.js';
 
-const command = { name: 'Collecte 2027' };
+const command = { name: 'Collecte 2027', startDay: '2027-02-05', endDay: '2027-03-15' };
 
 function setup() {
   const foodDrives = new InMemoryFoodDriveRepository();
