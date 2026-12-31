@@ -13,11 +13,15 @@ describe('what the log says about a crash', () => {
     expect(text).not.toContain('someone');
   });
 
-  it('keeps the message of a mistake in the code: it only names variables', () => {
-    const text = describeCrash(new TypeError("Cannot read properties of undefined (reading 'x')"));
+  it.each([TypeError, ReferenceError, RangeError, SyntaxError])(
+    'never repeats the message, even of a %o',
+    (Mistake) => {
+      const text = describeCrash(new Mistake('"someone@example.org" is not a valid phone number'));
 
-    expect(text).toMatch(/^TypeError: Cannot read properties of undefined \(reading 'x'\)\n {4}at /);
-  });
+      expect(text).toMatch(new RegExp(`^${Mistake.name}\\n {4}at .*describe-crash\\.spec\\.ts`));
+      expect(text).not.toMatch(/someone|phone/);
+    },
+  );
 
   it('follows the causes, up to three', () => {
     const wrap = (cause: unknown, code: string) =>
