@@ -9,6 +9,10 @@ export class InMemoryDirectory implements Directory {
     return this;
   }
 
+  async centerIds(): Promise<string[]> {
+    return [...new Set(this.#centerByStore.values())];
+  }
+
   async centerOfStore(storeId: string): Promise<string | undefined> {
     return this.#centerByStore.get(storeId);
   }

@@ -1,12 +1,6 @@
-import { FoodDrive, type FoodDriveStatus } from '@food-drive/food-drive-domain';
-import { FixedClock } from '@food-drive/shared-application/testing';
 import { describe, expect, it } from 'vitest';
 import { DeclareStoreParticipation } from './index.js';
-import {
-  InMemoryCenterStoreListRepository,
-  InMemoryDirectory,
-  InMemoryFoodDriveRepository,
-} from './testing/index.js';
+import { surveySetup } from './testing/index.js';
 
 const command = {
   foodDriveId: 'drive-2027',
@@ -16,25 +10,10 @@ const command = {
   declaredBy: 'manager-1',
 };
 
-async function setup({ status = 'preparation' as FoodDriveStatus } = {}) {
-  const foodDrives = new InMemoryFoodDriveRepository();
-  await foodDrives.save(
-    FoodDrive.restore({
-      id: 'drive-2027',
-      name: 'Collecte 2027',
-      startDay: '2027-02-05',
-      endDay: '2027-03-15',
-      status,
-    }),
-  );
-  const storeLists = new InMemoryCenterStoreListRepository();
-  const directory = new InMemoryDirectory()
-    .attach('store-1', 'center-1')
-    .attach('store-2', 'center-1')
-    .attach('store-3', 'center-2');
-  const clock = new FixedClock('2027-01-12T10:00:00Z');
+async function setup(options?: Parameters<typeof surveySetup>[0]) {
+  const { foodDrives, storeLists, directory, clock } = await surveySetup(options);
   const declare = new DeclareStoreParticipation(foodDrives, storeLists, directory, clock);
-  return { storeLists, declare };
+  return { storeLists, directory, declare };
 }
 
 describe('DeclareStoreParticipation', () => {

@@ -8,3 +8,5 @@ export type { Directory } from './directory.js';
 export { EditFoodDrive, type EditFoodDriveCommand } from './edit-food-drive.js';
 export type { FoodDriveRepository } from './food-drive.repository.js';
 export type { IdGenerator } from './id-generator.js';
+export { ListPendingCenters } from './list-pending-centers.js';
+export { ValidateStoreList, type ValidateStoreListCommand } from './validate-store-list.js';
