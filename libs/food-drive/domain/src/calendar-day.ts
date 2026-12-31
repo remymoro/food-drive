@@ -28,6 +28,10 @@ export class CalendarDay {
     return CalendarDay.parse(PARIS_DAY.format(instant));
   }
 
+  get year(): number {
+    return Number(this.value.slice(0, 4));
+  }
+
   isAfter(other: CalendarDay): boolean {
     return this.value > other.value;
   }
