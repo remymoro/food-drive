@@ -1,5 +1,6 @@
 import { Reason, Signature } from '@food-drive/food-drive-domain';
 import type { Clock } from '@food-drive/shared-application';
+import type { CenterProgressRepository } from './center-progress.repository.js';
 import type { Directory } from './directory.js';
 import type { FoodDriveRepository } from './food-drive.repository.js';
 import { getFoodDrive } from './get-food-drive.js';
@@ -18,6 +19,7 @@ export class AddStoreDuringFoodDrive {
   constructor(
     private readonly foodDrives: FoodDriveRepository,
     private readonly participations: StoreParticipationRepository,
+    private readonly progresses: CenterProgressRepository,
     private readonly directory: Directory,
     private readonly clock: Clock,
   ) {}
@@ -34,6 +36,14 @@ export class AddStoreDuringFoodDrive {
       command.storeId,
     );
     participation.add(reason, Signature.create(command.addedBy, this.clock.now()));
+    // A center that is done could not weigh the new store: it is reopened first.
+    const progress = await this.progresses.find(
+      command.foodDriveId,
+      participation.managingCenterId,
+    );
+    progress?.assertCanWeigh();
     await this.participations.save(participation);
+    foodDrive.cancelClosureRequest();
+    await this.foodDrives.save(foodDrive);
   }
 }
