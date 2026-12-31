@@ -32,11 +32,12 @@ advisories in production dependencies, and scans the Git history for secrets.
 Code is organised by bounded context first, then by zone:
 
 ```
-libs/food-drive/domain   business rules, no framework and no database
-libs/shared/domain       the error raised when a business rule says no
-libs/shared/application  the clock port, and the fixed clock used by tests
-tools/architecture       tests that the import rules really refuse
-tools/glossary           business words, French to code
+libs/food-drive/domain       business rules, no framework and no database
+libs/food-drive/application  use cases and ports, tested with in-memory adapters
+libs/shared/domain           the error raised when a business rule says no
+libs/shared/application      the clock port, and the fixed clock used by tests
+tools/architecture           tests that the import rules really refuse
+tools/glossary               business words, French to code
 ```
 
 `npm run lint` refuses an import that breaks these zones.
