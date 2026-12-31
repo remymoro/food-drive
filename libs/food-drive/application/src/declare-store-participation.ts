@@ -1,9 +1,10 @@
-import { CenterStoreList, Signature } from '@food-drive/food-drive-domain';
+import { Signature } from '@food-drive/food-drive-domain';
 import type { Clock } from '@food-drive/shared-application';
 import { DomainError } from '@food-drive/shared-domain';
 import type { CenterStoreListRepository } from './center-store-list.repository.js';
 import type { Directory } from './directory.js';
 import type { FoodDriveRepository } from './food-drive.repository.js';
+import { getCenterStoreList } from './get-center-store-list.js';
 import { getFoodDrive } from './get-food-drive.js';
 
 export interface DeclareStoreParticipationCommand {
@@ -34,9 +35,7 @@ export class DeclareStoreParticipation {
         `Store "${storeId}" is not attached to center "${centerId}".`,
       );
     }
-    const list =
-      (await this.storeLists.find(foodDriveId, centerId)) ??
-      CenterStoreList.empty(foodDriveId, centerId);
+    const list = await getCenterStoreList(this.storeLists, foodDriveId, centerId);
     list.declare(
       storeId,
       command.participates,

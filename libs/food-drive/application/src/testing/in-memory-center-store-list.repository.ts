@@ -13,6 +13,12 @@ export class InMemoryCenterStoreListRepository implements CenterStoreListReposit
     const row = this.#rows.find((other) => sameList(other, { foodDriveId, centerId }));
     return row && CenterStoreList.restore(row);
   }
+
+  async findByFoodDrive(foodDriveId: string): Promise<CenterStoreList[]> {
+    return this.#rows
+      .filter((row) => row.foodDriveId === foodDriveId)
+      .map((row) => CenterStoreList.restore(row));
+  }
 }
 
 type Key = Pick<CenterStoreListSnapshot, 'foodDriveId' | 'centerId'>;
