@@ -261,6 +261,8 @@ model SignInAttempt {
   loginHash String   @map("login_hash")
   address   String
   at        DateTime @db.Timestamptz(3)
+  /// False while the password is being checked; true once the attempt has failed.
+  failed    Boolean  @default(false)
 
   @@index([loginHash, at])
   @@index([address, at])

@@ -1,5 +1,3 @@
-import type { RecentAttempts } from '@food-drive/identity-domain';
-
 export interface SignInAttempt {
   id: string;
   /** What was typed: there may be no such account. */
@@ -11,10 +9,14 @@ export interface SignInAttempt {
 
 /** Port: where the recent attempts to sign in are kept. */
 export interface SignInAttemptRepository {
-  add(attempt: SignInAttempt): Promise<void>;
-  countLike(attempt: SignInAttempt, since: Date): Promise<RecentAttempts>;
-  remove(id: string): Promise<void>;
-  /** Forgets the attempts of this login from this address. */
-  removeLike(attempt: SignInAttempt): Promise<void>;
-  removeBefore(instant: Date): Promise<void>;
+  /**
+   * Removes expired attempts and atomically counts and reserves this one.
+   * Refuses with too-many-attempts without saving it if any limit would be exceeded.
+   * Both attempts in progress and failed attempts count towards the limits.
+   */
+  reserve(attempt: SignInAttempt, since: Date): Promise<void>;
+  /** Keeps a failed attempt counted until it expires. */
+  markFailed(id: string): Promise<void>;
+  /** Forgets this attempt and the completed failures of the same login and address. */
+  clearAfterSuccess(attempt: SignInAttempt): Promise<void>;
 }

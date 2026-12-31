@@ -66,8 +66,8 @@ describe('too many attempts', () => {
 
     const refusals = await statuses(together);
 
-    expect(refusals.filter((status) => status === 401).length).toBeLessThanOrEqual(5);
-    expect(refusals.filter((status) => status === 429).length).toBeGreaterThanOrEqual(25);
+    expect(refusals.filter((status) => status === 401).length).toBe(5);
+    expect(refusals.filter((status) => status === 429).length).toBe(25);
   });
 
   it('cannot be hidden by pretending to come from elsewhere', async () => {
