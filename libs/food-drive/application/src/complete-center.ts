@@ -1,6 +1,6 @@
 import { CenterProgress, Reason, Signature } from '@food-drive/food-drive-domain';
 import type { Clock } from '@food-drive/shared-application';
-import { DomainError } from '@food-drive/shared-domain';
+import { assertActiveCenter } from './active-center.js';
 import type { CenterProgressRepository } from './center-progress.repository.js';
 import type { Directory } from './directory.js';
 import type { FoodDriveRepository } from './food-drive.repository.js';
@@ -31,9 +31,7 @@ export class CompleteCenter {
     const foodDrive = await getFoodDrive(this.foodDrives, foodDriveId);
     // A reopened center closes its entries again, even once the food drive is finished.
     foodDrive.assertStarted();
-    if (!(await this.directory.centerIds()).includes(centerId)) {
-      throw new DomainError('center-not-found', `There is no active center "${centerId}".`);
-    }
+    await assertActiveCenter(this.directory, centerId);
 
     const progress =
       (await this.progresses.find(foodDriveId, centerId)) ??
