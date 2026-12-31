@@ -4,7 +4,8 @@
 
 A food drive application built to practise DDD and hexagonal architecture.
 TypeScript, Nx, Vitest; NestJS and Angular come later.
-One commit = one rule = one pull request. The repository owner merges.
+One commit = one rule. A pull request holds up to four rules, one commit each,
+and is merged with a rebase, never a squash. The repository owner merges.
 Code and repository documentation are written in English.
 
 ## Rules
@@ -29,7 +30,7 @@ Check that:
    without the code.
 2. The domain depends on nothing: no framework, no database, no system clock.
 3. The application zone depends neither on infrastructure nor on the API.
-4. The pull request does one thing, with no code added "for later".
+4. Each commit does one thing, with no code added "for later".
 5. Access rights and incoming identifiers are checked; new dependencies are
    justified.
 6. There is no real data, secret or internal document.
