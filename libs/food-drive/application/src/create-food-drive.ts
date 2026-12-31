@@ -4,6 +4,10 @@ import type { IdGenerator } from './id-generator.js';
 
 export interface CreateFoodDriveCommand {
   name: string;
+  /** YYYY-MM-DD */
+  startDay: string;
+  /** YYYY-MM-DD, included */
+  endDay: string;
 }
 
 export class CreateFoodDrive {
@@ -14,7 +18,7 @@ export class CreateFoodDrive {
 
   /** @returns the id of the new food drive */
   async execute(command: CreateFoodDriveCommand): Promise<string> {
-    const foodDrive = FoodDrive.create({ id: this.ids.next(), name: command.name });
+    const foodDrive = FoodDrive.create({ ...command, id: this.ids.next() });
     await this.foodDrives.save(foodDrive);
     return foodDrive.id;
   }
