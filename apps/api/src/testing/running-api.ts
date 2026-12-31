@@ -1,5 +1,6 @@
 import type { AddressInfo } from 'node:net';
 import type { LoggerService } from '@nestjs/common';
+import type { Express } from 'express';
 import { openDatabase } from '@food-drive/shared-infrastructure';
 import { afterAll, beforeAll, beforeEach } from 'vitest';
 import { type ApiOptions, createApi } from '../create-api.js';
@@ -25,6 +26,15 @@ export function useRunningApi(options: Partial<ApiOptions> = {}) {
   afterAll(() => api.close());
   return {
     logged,
+    /** Every route that Express knows, whoever declared it. */
+    routes: () => {
+      const { router } = api.getHttpAdapter().getInstance() as Express;
+      return router.stack.flatMap(({ route }) =>
+        route
+          ? route.stack.map(({ method }) => ({ method: method.toUpperCase(), path: route.path }))
+          : [],
+      );
+    },
     call: (path: string, init?: RequestInit) => fetch(`${address}${path}`, init),
   };
 }

@@ -1,30 +1,36 @@
 import { Body, Controller, ForbiddenException, Get, Param, Post } from '@nestjs/common';
 import { DomainError } from '@food-drive/shared-domain';
 import { describe, expect, it } from 'vitest';
+import { Public } from '../access/public.js';
 import { useRunningApi } from '../testing/running-api.js';
 
 @Controller('api/trial')
 class TrialController {
+  @Public()
   @Get('refusal/:code')
   refuse(@Param('code') code: string): never {
     throw new DomainError(code, 'Store "store-1" is managed by center "center-2".');
   }
 
+  @Public()
   @Get('crash')
   crash(): never {
     throw new Error('connection to postgresql://someone:s3cret@database refused');
   }
 
+  @Public()
   @Get('strange-crash')
   crashStrangely(): never {
     throw Object.assign(new Error('Inner'), { status: 404, expose: false });
   }
 
+  @Public()
   @Get('forbidden')
   forbid(): never {
     throw new ForbiddenException('Only for the administrator admin-1');
   }
 
+  @Public()
   @Post('echo')
   echo(@Body() body: unknown): unknown {
     return body;

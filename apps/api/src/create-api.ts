@@ -1,8 +1,9 @@
 import 'reflect-metadata';
 import type { DynamicModule, LoggerService, LogLevel, Type } from '@nestjs/common';
-import { APP_FILTER, NestFactory } from '@nestjs/core';
+import { APP_FILTER, APP_GUARD, NestFactory } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import type { Database } from '@food-drive/shared-infrastructure';
+import { ClosedByDefaultGuard } from './access/closed-by-default.guard.js';
 import { DATABASE, DatabaseShutdown } from './database.js';
 import { ErrorFilter } from './errors/error.filter.js';
 import { HealthController } from './health.controller.js';
@@ -29,6 +30,7 @@ export async function createApi({
     providers: [
       { provide: DATABASE, useValue: database },
       { provide: APP_FILTER, useClass: ErrorFilter },
+      { provide: APP_GUARD, useClass: ClosedByDefaultGuard },
       DatabaseShutdown,
     ],
   };
