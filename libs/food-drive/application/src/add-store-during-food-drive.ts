@@ -43,7 +43,9 @@ export class AddStoreDuringFoodDrive {
     );
     progress?.assertCanWeigh();
     await this.participations.save(participation);
-    foodDrive.cancelClosureRequest();
-    await this.foodDrives.save(foodDrive);
+    if (foodDrive.closureRequested) {
+      foodDrive.cancelClosureRequest();
+      await this.foodDrives.save(foodDrive);
+    }
   }
 }

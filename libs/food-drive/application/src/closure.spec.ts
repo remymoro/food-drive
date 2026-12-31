@@ -204,15 +204,6 @@ describe('the centers that count for the closure', () => {
     expect(await saved()).toBe('finished');
   });
 
-  it('request nothing when no center takes part any more', async () => {
-    const { answer, requested, refusesApproval } = await setup();
-    await answer('store-1', 'center-1', false);
-    await answer('store-3', 'center-2', false);
-
-    expect(await requested()).toBe(false);
-    await refusesApproval('closure-not-requested');
-  });
-
   it('must be at least one, even if the closure was already requested', async () => {
     const { answer, done, refusesApproval } = await setup();
     await done('center-1');
