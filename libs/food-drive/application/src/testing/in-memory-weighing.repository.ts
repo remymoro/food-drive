@@ -1,0 +1,20 @@
+import type { Weighing, WeighingSnapshot } from '@food-drive/food-drive-domain';
+import type { WeighingRepository } from '../weighing.repository.js';
+
+export class InMemoryWeighingRepository implements WeighingRepository {
+  readonly #rows: WeighingSnapshot[] = [];
+
+  async save(weighing: Weighing): Promise<void> {
+    this.#rows.push(weighing.toSnapshot());
+  }
+
+  async countFor(foodDriveId: string, storeId: string): Promise<number> {
+    return this.#rows.filter((row) => row.foodDriveId === foodDriveId && row.storeId === storeId)
+      .length;
+  }
+
+  /** For assertions only: what was saved. */
+  all(): WeighingSnapshot[] {
+    return this.#rows;
+  }
+}
