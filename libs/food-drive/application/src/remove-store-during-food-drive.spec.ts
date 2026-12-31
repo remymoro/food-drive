@@ -52,8 +52,17 @@ async function setup(status: FoodDriveStatus = 'running') {
     clock,
     events,
   );
-  const add = new AddStoreDuringFoodDrive(foodDrives, participations, progresses, directory, clock, events);
+  const add = new AddStoreDuringFoodDrive(
+    transaction,
+    foodDrives,
+    participations,
+    progresses,
+    directory,
+    clock,
+    events,
+  );
   const complete = new CompleteCenter(
+    transaction,
     foodDrives,
     participations,
     progresses,

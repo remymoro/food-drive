@@ -16,6 +16,7 @@ async function setup(status: 'preparation' | 'running' = 'running') {
     now: '2027-02-08T09:30:00Z',
   });
   const add = new AddStoreDuringFoodDrive(
+    transaction,
     foodDrives,
     participations,
     progresses,
@@ -82,6 +83,7 @@ describe('AddStoreDuringFoodDrive', () => {
     directory.attach('store-1', 'center-2');
 
     const add = new AddStoreDuringFoodDrive(
+      transaction,
       running,
       participations,
       progresses,

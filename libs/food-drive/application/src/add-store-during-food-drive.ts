@@ -4,6 +4,7 @@ import type { CenterProgressRepository } from './center-progress.repository.js';
 import type { Directory } from './directory.js';
 import type { EventPublisher } from './event-publisher.js';
 import type { FoodDriveRepository } from './food-drive.repository.js';
+import type { FoodDriveTransaction } from './food-drive-transaction.js';
 import { getFoodDrive } from './get-food-drive.js';
 import { participatingCenterIds } from './participating-center.js';
 import { participationOf } from './participation-of.js';
@@ -19,6 +20,7 @@ export interface AddStoreDuringFoodDriveCommand {
 
 export class AddStoreDuringFoodDrive {
   constructor(
+    private readonly transaction: FoodDriveTransaction,
     private readonly foodDrives: FoodDriveRepository,
     private readonly participations: StoreParticipationRepository,
     private readonly progresses: CenterProgressRepository,
@@ -27,7 +29,11 @@ export class AddStoreDuringFoodDrive {
     private readonly events: EventPublisher,
   ) {}
 
-  async execute(command: AddStoreDuringFoodDriveCommand): Promise<void> {
+  execute(command: AddStoreDuringFoodDriveCommand): Promise<void> {
+    return this.transaction.run(command.foodDriveId, () => this.add(command));
+  }
+
+  private async add(command: AddStoreDuringFoodDriveCommand): Promise<void> {
     const foodDrive = await getFoodDrive(this.foodDrives, command.foodDriveId);
     foodDrive.assertRunning();
     const reason = Reason.create(command.reason);

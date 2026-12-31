@@ -36,7 +36,8 @@ export function serverOn(database: Database, now: string) {
 }
 
 /**
- * Two servers on one database. north has market and corner, south has plaza.
+ * Two servers on one database. north has market and corner, south has plaza, east
+ * has shop.
  */
 export function useTwoServers(now: string) {
   const test = useFoodDriveDatabase();
@@ -50,9 +51,11 @@ export function useTwoServers(now: string) {
     servers.here = serverOn(test.current.database, now);
     servers.there = serverOn(otherDatabase, now);
     await test.current.query(`
-      INSERT INTO directory.center (id, name) VALUES ('north', 'North'), ('south', 'South');
+      INSERT INTO directory.center (id, name) VALUES 
+        ('north', 'North'), ('south', 'South'), ('east', 'East');
       INSERT INTO directory.store (id, name, center_id) VALUES
-        ('market', 'Market', 'north'), ('corner', 'Corner', 'north'), ('plaza', 'Plaza', 'south');
+        ('market', 'Market', 'north'), ('corner', 'Corner', 'north'),
+        ('plaza', 'Plaza', 'south'), ('shop', 'Shop', 'east');
       INSERT INTO directory.product_family (id, name) VALUES ('rice', 'Rice');`);
   });
   afterAll(() => otherDatabase.$disconnect());

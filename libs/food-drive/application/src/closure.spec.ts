@@ -14,7 +14,15 @@ const APPROVE = { foodDriveId: 'drive-2027', approvedBy: 'admin-1' };
 
 /** store-1 belongs to center-1 and store-3 to center-2; both participate. */
 async function setup(status: 'preparation' | 'running' | 'finished' = 'running') {
-  const { foodDrives, participations, progresses, weighings, directory, clock } = await surveySetup(
+  const {
+    transaction,
+    foodDrives,
+    participations,
+    progresses,
+    weighings,
+    directory,
+    clock,
+  } = await surveySetup(
     { status, now: '2027-03-16T10:00:00Z' },
   );
   for (const [storeId, managingCenterId] of [
@@ -29,6 +37,7 @@ async function setup(status: 'preparation' | 'running' | 'finished' = 'running')
   events.subscribe('center-completed', new RequestClosure(foodDrives, participations, progresses));
   events.subscribe('center-reopened', new CancelClosureRequest(foodDrives));
   const complete = new CompleteCenter(
+    transaction,
     foodDrives,
     participations,
     progresses,
@@ -38,6 +47,7 @@ async function setup(status: 'preparation' | 'running' | 'finished' = 'running')
     events,
   );
   const force = new ForceCenterCompletion(
+    transaction,
     foodDrives,
     participations,
     progresses,
@@ -46,6 +56,7 @@ async function setup(status: 'preparation' | 'running' | 'finished' = 'running')
     events,
   );
   const reopen = new ReopenCenter(
+    transaction,
     foodDrives,
     participations,
     progresses,
@@ -60,7 +71,7 @@ async function setup(status: 'preparation' | 'running' | 'finished' = 'running')
       reason: 'Nothing left',
       completedBy: 'account',
     });
-  const approve = new ApproveClosure(foodDrives, participations, progresses, clock);
+  const approve = new ApproveClosure(transaction, foodDrives, participations, progresses, clock);
   const drive = async () => (await foodDrives.findById('drive-2027'))?.toSnapshot();
   const saved = async () => (await drive())?.status;
   const requested = async () => (await drive())?.closureRequested ?? false;

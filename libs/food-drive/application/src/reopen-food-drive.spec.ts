@@ -41,6 +41,7 @@ async function setup({ status = 'running' as FoodDriveStatus, now = AFTER } = {}
   events.subscribe('center-completed', new RequestClosure(foodDrives, participations, progresses));
   events.subscribe('center-reopened', new CancelClosureRequest(foodDrives));
   const complete = new CompleteCenter(
+    transaction,
     foodDrives,
     participations,
     progresses,
@@ -49,8 +50,9 @@ async function setup({ status = 'running' as FoodDriveStatus, now = AFTER } = {}
     clock,
     events,
   );
-  const approval = new ApproveClosure(foodDrives, participations, progresses, clock);
+  const approval = new ApproveClosure(transaction, foodDrives, participations, progresses, clock);
   const centers = new ReopenCenter(
+    transaction,
     foodDrives,
     participations,
     progresses,
@@ -69,6 +71,7 @@ async function setup({ status = 'running' as FoodDriveStatus, now = AFTER } = {}
     clock,
   );
   const stores = new AddStoreDuringFoodDrive(
+    transaction,
     foodDrives,
     participations,
     progresses,
@@ -80,7 +83,7 @@ async function setup({ status = 'running' as FoodDriveStatus, now = AFTER } = {}
   return {
     foodDrives,
     weighings,
-    reopen: new ReopenFoodDrive(foodDrives, clock),
+    reopen: new ReopenFoodDrive(transaction, foodDrives, clock),
     done,
     approve,
     /** Both centers are done and the closure is approved. */

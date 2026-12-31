@@ -53,6 +53,7 @@ async function setup() {
   await weigh('weighing-1');
   const events = new InMemoryEventBus();
   const complete = new CompleteCenter(
+    transaction,
     foodDrives,
     participations,
     progresses,
@@ -62,6 +63,7 @@ async function setup() {
     events,
   );
   const reopen = new ReopenCenter(
+    transaction,
     foodDrives,
     participations,
     progresses,
@@ -72,7 +74,7 @@ async function setup() {
   return {
     weighings,
     weigh,
-    cancel: new CancelWeighing(foodDrives, weighings, progresses, clock),
+    cancel: new CancelWeighing(transaction, foodDrives, weighings, progresses, clock),
     command: {
       weighingId: 'weighing-1',
       reason: 'Entered for the wrong store',
