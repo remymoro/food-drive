@@ -71,4 +71,13 @@ describe('dependencies between projects go one way', () => {
       ),
     ).toEqual(['@nx/enforce-module-boundaries']);
   });
+
+  it('forbids the shared code to know the food drive', async () => {
+    expect(
+      await brokenRules(
+        'libs/shared/application/src/x.ts',
+        `export * from '@food-drive/food-drive-domain';`,
+      ),
+    ).toEqual(['@nx/enforce-module-boundaries']);
+  });
 });
