@@ -30,11 +30,9 @@ describe('the participation of a store in a food drive', () => {
 
     participation.answer(true, signature);
 
-    expect(participation.toSnapshot().answer).toEqual({
-      participates: true,
-      by: 'manager-1',
-      at: '2027-01-12T10:00:00.000Z',
-    });
+    expect(participation.toSnapshot().history).toEqual([
+      { type: 'answered', participates: true, by: 'manager-1', at: '2027-01-12T10:00:00.000Z' },
+    ]);
   });
 
   it('does not lose a first answer to a second one', () => {
@@ -47,10 +45,19 @@ describe('the participation of a store in a food drive', () => {
     expect(participation.status).toBe('participates');
   });
 
+  it('changes nothing when it is given to the center it already has', () => {
+    const participation = open();
+
+    participation.reassignTo('center-1', signature);
+
+    expect(participation.toSnapshot().history).toEqual([]);
+  });
+
   it('is reloaded exactly as it was stored, answered or not', () => {
     const silent = open().toSnapshot();
     const answered = open();
     answered.answer(false, signature);
+    answered.reassignTo('center-2', signature);
 
     expect(StoreParticipation.restore(silent).toSnapshot()).toEqual(silent);
     expect(StoreParticipation.restore(answered.toSnapshot()).toSnapshot()).toEqual(

@@ -25,8 +25,8 @@ describe('DeclareStoreParticipation', () => {
 
     const signature = { by: 'manager-1', at: '2027-01-12T10:00:00.000Z' };
     expect(participations.all()).toMatchObject([
-      { storeId: 'store-1', managingCenterId: 'center-1', answer: { participates: true, ...signature } },
-      { storeId: 'store-2', managingCenterId: 'center-1', answer: { participates: false, ...signature } },
+      { storeId: 'store-1', managingCenterId: 'center-1', history: [{ participates: true, ...signature }] },
+      { storeId: 'store-2', managingCenterId: 'center-1', history: [{ participates: false, ...signature }] },
     ]);
   });
 

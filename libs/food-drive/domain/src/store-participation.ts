@@ -1,19 +1,20 @@
 import { DomainError } from '@food-drive/shared-domain';
-import { Signature } from './signature.js';
+import type { Signature } from './signature.js';
 
 export type ParticipationStatus = 'participates' | 'declines' | 'unanswered';
+
+/** Something that happened to the store in this food drive. Never erased. */
+export type ParticipationEvent = { by: string; at: string } & (
+  | { type: 'answered'; participates: boolean }
+  | { type: 'reassigned'; fromCenterId: string; toCenterId: string }
+);
 
 /** Plain data, the only shape that leaves the domain to be stored. */
 export interface StoreParticipationSnapshot {
   foodDriveId: string;
   storeId: string;
   managingCenterId: string;
-  answer: { participates: boolean; by: string; at: string } | null;
-}
-
-interface Answer {
-  participates: boolean;
-  signature: Signature;
+  history: readonly ParticipationEvent[];
 }
 
 /**
@@ -24,9 +25,8 @@ export class StoreParticipation {
   private constructor(
     readonly foodDriveId: string,
     readonly storeId: string,
-    /** Frozen for this food drive, even if the store moves later. */
-    readonly managingCenterId: string,
-    private currentAnswer: Answer | null,
+    private currentCenterId: string,
+    private events: readonly ParticipationEvent[],
   ) {}
 
   /** The store enters the food drive with its center. It has not answered yet. */
@@ -35,48 +35,63 @@ export class StoreParticipation {
     storeId: string;
     managingCenterId: string;
   }): StoreParticipation {
-    return new StoreParticipation(params.foodDriveId, params.storeId, params.managingCenterId, null);
+    return new StoreParticipation(params.foodDriveId, params.storeId, params.managingCenterId, []);
   }
 
   static restore(snapshot: StoreParticipationSnapshot): StoreParticipation {
-    const { answer } = snapshot;
     return new StoreParticipation(
       snapshot.foodDriveId,
       snapshot.storeId,
       snapshot.managingCenterId,
-      answer && { participates: answer.participates, signature: Signature.restore(answer) },
+      snapshot.history,
     );
   }
 
-  answer(participates: boolean, signature: Signature): void {
-    if (this.currentAnswer) {
+  answer(participates: boolean, { by, at }: Signature): void {
+    if (this.status !== 'unanswered') {
       throw new DomainError(
         'store-already-answered',
         `Store "${this.storeId}" has already answered.`,
       );
     }
-    this.currentAnswer = { participates, signature };
+    this.events = [...this.events, { type: 'answered', participates, by, at }];
+  }
+
+  /**
+   * Another center takes care of the store, for this food drive only. The store
+   * keeps its answer: a new center does not change its decision.
+   */
+  reassignTo(centerId: string, { by, at }: Signature): void {
+    if (centerId === this.currentCenterId) {
+      return;
+    }
+    this.events = [
+      ...this.events,
+      { type: 'reassigned', fromCenterId: this.currentCenterId, toCenterId: centerId, by, at },
+    ];
+    this.currentCenterId = centerId;
+  }
+
+  /** Frozen for this food drive, even if the store moves later. */
+  get managingCenterId(): string {
+    return this.currentCenterId;
   }
 
   /** Silence is not a refusal. */
   get status(): ParticipationStatus {
-    if (!this.currentAnswer) {
+    const answer = this.events.findLast((event) => event.type === 'answered');
+    if (!answer) {
       return 'unanswered';
     }
-    return this.currentAnswer.participates ? 'participates' : 'declines';
+    return answer.participates ? 'participates' : 'declines';
   }
 
   toSnapshot(): StoreParticipationSnapshot {
-    const answer = this.currentAnswer;
     return {
       foodDriveId: this.foodDriveId,
       storeId: this.storeId,
-      managingCenterId: this.managingCenterId,
-      answer: answer && {
-        participates: answer.participates,
-        by: answer.signature.by,
-        at: answer.signature.at,
-      },
+      managingCenterId: this.currentCenterId,
+      history: this.events,
     };
   }
 }

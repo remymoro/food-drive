@@ -6,6 +6,7 @@ export { Signature } from './signature.js';
 export type { StoreListValidation } from './store-list-validation.js';
 export {
   StoreParticipation,
+  type ParticipationEvent,
   type ParticipationStatus,
   type StoreParticipationSnapshot,
 } from './store-participation.js';
