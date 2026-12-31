@@ -160,6 +160,10 @@ export class FoodDrive {
     }
   }
 
+  get awaitsApproval(): boolean {
+    return this.isClosureRequested;
+  }
+
   get status(): FoodDriveStatus {
     return this.currentStatus;
   }

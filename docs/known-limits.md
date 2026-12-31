@@ -11,6 +11,7 @@ between.
 | What happens together | Possible result |
 | --- | --- |
 | Approval and reopening of a center | A finished food drive with a reopened center, or a center recorded as reopened while the caller gets an error |
+| Approval and a store added | A finished food drive with a store that was never weighed |
 | Approval and a weighing | A weighing recorded on a food drive that has just finished |
 
 Planned: a version number on the food drive, checked when saving, and one
