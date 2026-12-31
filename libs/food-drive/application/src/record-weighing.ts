@@ -6,6 +6,7 @@ import {
 } from '@food-drive/food-drive-domain';
 import type { Clock } from '@food-drive/shared-application';
 import { DomainError } from '@food-drive/shared-domain';
+import type { CenterProgressRepository } from './center-progress.repository.js';
 import type { Directory } from './directory.js';
 import type { FoodDriveRepository } from './food-drive.repository.js';
 import { getFoodDrive } from './get-food-drive.js';
@@ -28,6 +29,7 @@ export class RecordWeighing {
     private readonly foodDrives: FoodDriveRepository,
     private readonly participations: StoreParticipationRepository,
     private readonly weighings: WeighingRepository,
+    private readonly progresses: CenterProgressRepository,
     private readonly directory: Directory,
     private readonly ids: IdGenerator,
     private readonly clock: Clock,
@@ -38,6 +40,7 @@ export class RecordWeighing {
     const foodDrive = await getFoodDrive(this.foodDrives, foodDriveId);
     foodDrive.assertAcceptsWeighing(this.clock.now());
     await this.assertCanWeigh(foodDriveId, storeId, centerId);
+    (await this.progresses.find(foodDriveId, centerId))?.assertCanWeigh();
 
     const lines = WeighingLines.create(command.lines);
     await this.assertKnownFamilies(lines);

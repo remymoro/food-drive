@@ -13,6 +13,11 @@ export class InMemoryWeighingRepository implements WeighingRepository {
       .length;
   }
 
+  async countForCenter(foodDriveId: string, centerId: string): Promise<number> {
+    return this.#rows.filter((row) => row.foodDriveId === foodDriveId && row.centerId === centerId)
+      .length;
+  }
+
   /** For assertions only: what was saved. */
   all(): WeighingSnapshot[] {
     return this.#rows;
