@@ -15,6 +15,7 @@ export { EditFoodDrive, type EditFoodDriveCommand } from './edit-food-drive.js';
 export type { EventPublisher } from './event-publisher.js';
 export { ApproveClosure, type ApproveClosureCommand } from './approve-closure.js';
 export { CancelClosureRequest } from './cancel-closure-request.js';
+export { ReopenFoodDrive, type ReopenFoodDriveCommand } from './reopen-food-drive.js';
 export { RequestClosure } from './request-closure.js';
 export type { FoodDriveRepository } from './food-drive.repository.js';
 export type { IdGenerator } from './id-generator.js';
