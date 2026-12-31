@@ -1,3 +1,4 @@
+import { DomainError } from '@food-drive/shared-domain';
 import { CalendarDay } from './calendar-day.js';
 import { FoodDriveName } from './food-drive-name.js';
 import { Period } from './period.js';
@@ -13,18 +14,22 @@ export class FoodDrive {
     readonly status: FoodDriveStatus,
   ) {}
 
-  /** Days are written YYYY-MM-DD. */
-  static create(params: {
-    id: string;
-    name: string;
-    startDay: string;
-    endDay: string;
-  }): FoodDrive {
-    return new FoodDrive(
-      params.id,
-      FoodDriveName.create(params.name),
-      Period.create(CalendarDay.parse(params.startDay), CalendarDay.parse(params.endDay)),
-      'preparation',
+  /**
+   * Days are written YYYY-MM-DD.
+   * @param now the current instant, given by the clock of the use case
+   */
+  static create(
+    params: { id: string; name: string; startDay: string; endDay: string },
+    now: Date,
+  ): FoodDrive {
+    const name = FoodDriveName.create(params.name);
+    const period = Period.create(
+      CalendarDay.parse(params.startDay),
+      CalendarDay.parse(params.endDay),
     );
+    if (CalendarDay.inParis(now).isAfter(period.start)) {
+      throw new DomainError('food-drive-start-in-past', 'A food drive cannot start in the past.');
+    }
+    return new FoodDrive(params.id, name, period, 'preparation');
   }
 }

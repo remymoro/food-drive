@@ -61,6 +61,11 @@ export default [
         { selector: "NewExpression[callee.name='Date'][arguments.length=0]", message: readsTheClock },
         { selector: "CallExpression[callee.name='Date']", message: readsTheClock },
         { selector: "MemberExpression[object.name='Date'][property.name='now']", message: readsTheClock },
+        // Other ways to reach the same clock.
+        { selector: "MemberExpression[object.name='Date'][property.value='now']", message: readsTheClock },
+        { selector: "VariableDeclarator[init.name='Date']", message: readsTheClock },
+        { selector: "Identifier[name='globalThis']", message: 'The core uses no global object.' },
+        { selector: "Identifier[name='performance']", message: readsTheClock },
       ],
     },
   },

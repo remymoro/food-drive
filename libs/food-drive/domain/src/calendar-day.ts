@@ -1,5 +1,8 @@
 import { DomainError } from '@food-drive/shared-domain';
 
+// The Swedish format is exactly YYYY-MM-DD.
+const PARIS_DAY = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Paris' });
+
 /** Value object: a day on the calendar, without a time or a time zone. */
 export class CalendarDay {
   private constructor(
@@ -18,6 +21,11 @@ export class CalendarDay {
       throw new DomainError('calendar-day-invalid', `"${input}" is not a day written YYYY-MM-DD.`);
     }
     return new CalendarDay(input);
+  }
+
+  /** The day it is in Paris at this instant. The time comes from the caller. */
+  static inParis(instant: Date): CalendarDay {
+    return CalendarDay.parse(PARIS_DAY.format(instant));
   }
 
   isAfter(other: CalendarDay): boolean {
