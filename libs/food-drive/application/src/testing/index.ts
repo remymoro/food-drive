@@ -4,5 +4,6 @@ export { InMemoryNotificationRepository } from './in-memory-notification.reposit
 export { InMemoryFoodDriveRepository } from './in-memory-food-drive.repository.js';
 export { InMemoryStoreListValidationRepository } from './in-memory-store-list-validation.repository.js';
 export { InMemoryStoreParticipationRepository } from './in-memory-store-participation.repository.js';
+export { InMemoryWeighingRepository } from './in-memory-weighing.repository.js';
 export { SequentialIds } from './sequential-ids.js';
 export { surveySetup } from './survey-setup.js';

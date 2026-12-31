@@ -14,6 +14,10 @@ export class InMemoryDirectory implements Directory {
     return this;
   }
 
+  async productFamilyIds(): Promise<string[]> {
+    return ['canned', 'pasta'];
+  }
+
   async centerIds(): Promise<string[]> {
     return this.#centers;
   }
