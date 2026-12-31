@@ -9,6 +9,7 @@ export type { FoodDriveRepository } from './food-drive.repository.js';
 export type { IdGenerator } from './id-generator.js';
 export { ListPendingCenters } from './list-pending-centers.js';
 export { ReassignStore, type ReassignStoreCommand } from './reassign-store.js';
+export { StartFoodDrive } from './start-food-drive.js';
 export type { StoreListValidationRepository } from './store-list-validation.repository.js';
 export type { StoreParticipationRepository } from './store-participation.repository.js';
 export { ValidateStoreList, type ValidateStoreListCommand } from './validate-store-list.js';
