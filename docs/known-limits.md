@@ -12,12 +12,16 @@ between.
 | --- | --- |
 | Approval and reopening of a center | A finished food drive with a reopened center, or a center recorded as reopened while the caller gets an error |
 | Approval and a store added | A finished food drive with a store that was never weighed |
+| The same weighing sent twice at the very same time | Two weighings recorded |
+| Two weighings of one store | Two weighings with the same number |
+| Removal of a store and a weighing | A weighing for a store that left |
 | Approval and a weighing | A weighing recorded on a food drive that has just finished |
 
 Planned: a version number on the food drive, checked when saving, and one
 transaction for the reopening and the cancellation of the request. A save based
 on an old version is refused and the action is tried again. Recording a weighing
-must check that version too. Tests must run the two actions together against the
+must check that version too. The database also refuses two weighings with the
+same id, or the same number for one store. Tests must run the two actions together against the
 real database.
 
 ## Events are not published atomically
@@ -28,6 +32,7 @@ the event.
 | Lost event | Effect today | Recovery |
 | --- | --- | --- |
 | `center-completed` | The closure is never requested | Reopen the center and declare it done again |
+| `store-removed` | The closure may never be requested | Reopen a center and declare it done again |
 | `center-reopened` | The request stays | The approval checks the centers again and refuses |
 | `food-drive-started` | Some centers are not notified | None |
 

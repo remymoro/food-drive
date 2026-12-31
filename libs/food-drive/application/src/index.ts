@@ -29,6 +29,10 @@ export {
   ForceCenterCompletion,
   type ForceCenterCompletionCommand,
 } from './force-center-completion.js';
+export {
+  RemoveStoreDuringFoodDrive,
+  type RemoveStoreDuringFoodDriveCommand,
+} from './remove-store-during-food-drive.js';
 export { ReopenCenter, type ReopenCenterCommand } from './reopen-center.js';
 export { StartFoodDrive } from './start-food-drive.js';
 export type { StoreListValidationRepository } from './store-list-validation.repository.js';
