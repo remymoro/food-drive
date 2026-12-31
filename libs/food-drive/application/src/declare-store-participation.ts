@@ -1,11 +1,10 @@
-import { Signature } from '@food-drive/food-drive-domain';
+import { Signature, StoreParticipation } from '@food-drive/food-drive-domain';
 import type { Clock } from '@food-drive/shared-application';
 import { DomainError } from '@food-drive/shared-domain';
-import type { CenterStoreListRepository } from './center-store-list.repository.js';
 import type { Directory } from './directory.js';
 import type { FoodDriveRepository } from './food-drive.repository.js';
-import { getCenterStoreList } from './get-center-store-list.js';
 import { getFoodDrive } from './get-food-drive.js';
+import type { StoreParticipationRepository } from './store-participation.repository.js';
 
 export interface DeclareStoreParticipationCommand {
   foodDriveId: string;
@@ -19,37 +18,43 @@ export interface DeclareStoreParticipationCommand {
 export class DeclareStoreParticipation {
   constructor(
     private readonly foodDrives: FoodDriveRepository,
-    private readonly storeLists: CenterStoreListRepository,
+    private readonly participations: StoreParticipationRepository,
     private readonly directory: Directory,
     private readonly clock: Clock,
   ) {}
 
   async execute(command: DeclareStoreParticipationCommand): Promise<void> {
-    const { foodDriveId, centerId, storeId } = command;
-    const foodDrive = await getFoodDrive(this.foodDrives, foodDriveId);
+    const foodDrive = await getFoodDrive(this.foodDrives, command.foodDriveId);
     foodDrive.assertInPreparation();
 
-    // The first answer freezes the managing center of the store for this food
-    // drive, even if the store moves to another center later.
-    const managingCenter = (await this.storeLists.findByStore(foodDriveId, storeId))?.centerId;
-    if (managingCenter && managingCenter !== centerId) {
-      throw new DomainError(
-        'store-managed-by-another-center',
-        `Store "${storeId}" is managed by center "${managingCenter}" for this food drive.`,
-      );
+    const participation = await this.participationFor(command);
+    participation.answer(
+      command.participates,
+      Signature.create(command.declaredBy, this.clock.now()),
+    );
+    await this.participations.save(participation);
+  }
+
+  private async participationFor(
+    command: DeclareStoreParticipationCommand,
+  ): Promise<StoreParticipation> {
+    const { foodDriveId, storeId, centerId } = command;
+    const known = await this.participations.find(foodDriveId, storeId);
+    if (known) {
+      if (known.managingCenterId !== centerId) {
+        throw new DomainError(
+          'store-managed-by-another-center',
+          `Store "${storeId}" is managed by center "${known.managingCenterId}" for this food drive.`,
+        );
+      }
+      return known;
     }
-    if (!managingCenter && (await this.directory.centerOfStore(storeId)) !== centerId) {
+    if ((await this.directory.centerOfStore(storeId)) !== centerId) {
       throw new DomainError(
         'store-not-in-center',
         `Store "${storeId}" is not attached to center "${centerId}".`,
       );
     }
-    const list = await getCenterStoreList(this.storeLists, foodDriveId, centerId);
-    list.declare(
-      storeId,
-      command.participates,
-      Signature.create(command.declaredBy, this.clock.now()),
-    );
-    await this.storeLists.save(list);
+    return StoreParticipation.open({ foodDriveId, storeId, managingCenterId: centerId });
   }
 }
