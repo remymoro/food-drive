@@ -4,7 +4,7 @@ import { FoodDriveName } from './food-drive-name.js';
 import type { FoodDriveStarted } from './food-drive-started.js';
 import { Period } from './period.js';
 
-export type FoodDriveStatus = 'preparation' | 'running';
+export type FoodDriveStatus = 'preparation' | 'running' | 'finished';
 
 /** Plain data, the only shape that leaves the domain to be stored. */
 export interface FoodDriveSnapshot {
@@ -93,6 +93,12 @@ export class FoodDrive {
     }
     this.currentStatus = 'running';
     return { type: 'food-drive-started', foodDriveId: this.id, at: now.toISOString() };
+  }
+
+  /** The weighings stop. */
+  finish(): void {
+    this.assertRunning();
+    this.currentStatus = 'finished';
   }
 
   assertInPreparation(): void {
