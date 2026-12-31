@@ -8,8 +8,9 @@ export class PrismaNotificationRepository implements NotificationRepository {
   constructor(private readonly database: Database) {}
 
   async add({ centerId, foodDriveId, type, at }: Notification): Promise<void> {
-    await connectionOf(this.database).notification.create({
+    await connectionOf(this.database).notification.createMany({
       data: { centerId, foodDriveId, type: COLUMN_TYPE[type], at },
+      skipDuplicates: true,
     });
   }
 }

@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { useTwoServers } from './testing/two-servers.js';
+import { serverOn, useTwoServers } from './testing/two-servers.js';
 
-const { test, servers, together } = useTwoServers('2027-02-05T08:00:00Z');
+const now = '2027-02-05T08:00:00Z';
+const { test, servers, together } = useTwoServers(now);
 const foodDriveId = 'drive-2027';
 
 beforeEach(async () => {
@@ -33,6 +34,12 @@ const reassign = () =>
   });
 const start = () => servers.here.start.execute(foodDriveId);
 const status = async () => (await servers.here.drives.findById(foodDriveId))?.status;
+const toldCenters = async () => {
+  const rows = await test.current.query<{ center_id: string }>(
+    'SELECT center_id FROM food_drive.notification ORDER BY center_id',
+  );
+  return rows.map(({ center_id }) => center_id);
+};
 const market = async () => (await servers.here.stores.find(foodDriveId, 'market'))?.toSnapshot();
 
 describe('two answers for the same store', () => {
@@ -112,7 +119,21 @@ describe('the start', () => {
 
     expect(await together(start, again)).toEqual(['done', 'food-drive-not-in-preparation']);
 
-    const told = await test.current.query('SELECT center_id FROM food_drive.notification');
-    expect(told).toHaveLength(3);
+    expect(await toldCenters()).toEqual(['east', 'north', 'south']);
+  });
+
+  it('is undone when a center cannot be told, then tells every center once', async () => {
+    const broken = serverOn(test.current.database, now);
+    broken.events.subscribe('food-drive-started', {
+      handle: () => Promise.reject(new Error('Power cut')),
+    });
+
+    await expect(broken.start.execute(foodDriveId)).rejects.toThrow('Power cut');
+    expect(await status()).toBe('preparation');
+    expect(await toldCenters()).toEqual([]);
+
+    await start();
+    expect(await status()).toBe('running');
+    expect(await toldCenters()).toEqual(['east', 'north', 'south']);
   });
 });
