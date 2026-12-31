@@ -6,6 +6,7 @@ import type { Signature } from './signature.js';
 export type CenterProgressEvent = Readonly<
   { by: string; at: string } & (
     | { type: 'completed'; reason?: string }
+    | { type: 'completion-forced' }
     | { type: 'reopened'; reason: string }
   )
 >;
@@ -49,6 +50,12 @@ export class CenterProgress {
     this.record({ type: 'completed', ...(reason && { reason: reason.value }), by, at });
   }
 
+  /** The administrator ends the entries of a center that did not do it itself. */
+  forceCompletion({ by, at }: Signature): void {
+    this.assertNotCompleted();
+    this.record({ type: 'completion-forced', by, at });
+  }
+
   /** The administrator lets a done center weigh again, and says why. */
   reopen(reason: Reason, { by, at }: Signature): void {
     if (!this.isCompleted) {
@@ -70,7 +77,8 @@ export class CenterProgress {
   }
 
   get isCompleted(): boolean {
-    return this.events.at(-1)?.type === 'completed';
+    const last = this.events.at(-1)?.type;
+    return last === 'completed' || last === 'completion-forced';
   }
 
   get isReopened(): boolean {

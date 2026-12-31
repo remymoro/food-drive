@@ -21,6 +21,10 @@ export type { Notification, NotificationRepository } from './notification.reposi
 export { NotifyCentersOfStart } from './notify-centers-of-start.js';
 export { ReassignStore, type ReassignStoreCommand } from './reassign-store.js';
 export { RecordWeighing, type RecordWeighingCommand } from './record-weighing.js';
+export {
+  ForceCenterCompletion,
+  type ForceCenterCompletionCommand,
+} from './force-center-completion.js';
 export { ReopenCenter, type ReopenCenterCommand } from './reopen-center.js';
 export { StartFoodDrive } from './start-food-drive.js';
 export type { StoreListValidationRepository } from './store-list-validation.repository.js';
