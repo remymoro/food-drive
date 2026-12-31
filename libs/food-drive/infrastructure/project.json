@@ -1,0 +1,7 @@
+{
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "name": "food-drive-infrastructure",
+  "projectType": "library",
+  "sourceRoot": "libs/food-drive/infrastructure/src",
+  "tags": ["context:food-drive", "zone:infrastructure"]
+}

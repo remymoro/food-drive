@@ -15,6 +15,7 @@ between.
 | The same weighing sent twice at the very same time | Two weighings recorded |
 | Two weighings of one store | Two weighings with the same number |
 | Removal of a store and a weighing | A weighing for a store that left |
+| Two changes of the same food drive | The second one replaces the first; an event of the closure history can be lost |
 | Approval and a weighing | A weighing recorded on a food drive that has just finished |
 
 Planned: a version number on the food drive, checked when saving, and one
