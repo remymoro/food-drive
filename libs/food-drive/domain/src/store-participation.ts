@@ -1,13 +1,14 @@
-import { DomainError } from '@food-drive/shared-domain';
 import type { Signature } from './signature.js';
 
 export type ParticipationStatus = 'participates' | 'declines' | 'unanswered';
 
 /** Something that happened to the store in this food drive. Never erased. */
-export type ParticipationEvent = { by: string; at: string } & (
-  | { type: 'answered'; participates: boolean }
-  | { type: 'reassigned'; fromCenterId: string; toCenterId: string }
-);
+export type ParticipationEvent = Readonly<
+  { by: string; at: string } & (
+    | { type: 'answered'; participates: boolean }
+    | { type: 'reassigned'; fromCenterId: string; toCenterId: string }
+  )
+>;
 
 /** Plain data, the only shape that leaves the domain to be stored. */
 export interface StoreParticipationSnapshot {
@@ -43,18 +44,16 @@ export class StoreParticipation {
       snapshot.foodDriveId,
       snapshot.storeId,
       snapshot.managingCenterId,
-      snapshot.history,
+      snapshot.history.map((event) => Object.freeze({ ...event })),
     );
   }
 
+  /** A new answer replaces the previous one, which stays in the history. */
   answer(participates: boolean, { by, at }: Signature): void {
-    if (this.status !== 'unanswered') {
-      throw new DomainError(
-        'store-already-answered',
-        `Store "${this.storeId}" has already answered.`,
-      );
+    if (this.status === (participates ? 'participates' : 'declines')) {
+      return;
     }
-    this.events = [...this.events, { type: 'answered', participates, by, at }];
+    this.record({ type: 'answered', participates, by, at });
   }
 
   /**
@@ -65,10 +64,13 @@ export class StoreParticipation {
     if (centerId === this.currentCenterId) {
       return;
     }
-    this.events = [
-      ...this.events,
-      { type: 'reassigned', fromCenterId: this.currentCenterId, toCenterId: centerId, by, at },
-    ];
+    this.record({
+      type: 'reassigned',
+      fromCenterId: this.currentCenterId,
+      toCenterId: centerId,
+      by,
+      at,
+    });
     this.currentCenterId = centerId;
   }
 
@@ -91,7 +93,12 @@ export class StoreParticipation {
       foodDriveId: this.foodDriveId,
       storeId: this.storeId,
       managingCenterId: this.currentCenterId,
-      history: this.events,
+      history: [...this.events],
     };
+  }
+
+  /** Events are frozen: nobody can rewrite the past, inside or outside. */
+  private record(event: ParticipationEvent): void {
+    this.events = [...this.events, Object.freeze(event)];
   }
 }
