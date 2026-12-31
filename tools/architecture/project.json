@@ -1,0 +1,15 @@
+{
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "name": "architecture",
+  "projectType": "library",
+  "sourceRoot": "tools/architecture",
+  "tags": ["zone:tool"],
+  "targets": {
+    "test": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "vitest run --config vitest.config.mts tools/architecture"
+      }
+    }
+  }
+}
