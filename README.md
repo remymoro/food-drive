@@ -55,6 +55,7 @@ advisories in production dependencies, and scans the Git history for secrets.
 Code is organised by bounded context first, then by zone:
 
 ```
+apps/api                     the program that answers requests, with NestJS
 libs/food-drive/domain       business rules, no framework and no database
 libs/food-drive/application  use cases and ports, tested with in-memory adapters
 libs/food-drive/infrastructure  adapters that keep the food drive in PostgreSQL

@@ -1,0 +1,12 @@
+{
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "name": "api",
+  "projectType": "application",
+  "sourceRoot": "apps/api/src",
+  "tags": ["zone:api"],
+  "targets": {
+    "test": {
+      "command": "vitest run --config vitest.config.mts apps/api"
+    }
+  }
+}

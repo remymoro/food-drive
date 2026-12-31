@@ -43,6 +43,11 @@ export default [
               sourceTag: 'zone:infrastructure',
               onlyDependOnLibsWithTags: ['zone:domain', 'zone:application', 'zone:infrastructure'],
             },
+            // The API puts everything together. Nothing depends on it.
+            {
+              sourceTag: 'zone:api',
+              onlyDependOnLibsWithTags: ['zone:domain', 'zone:application', 'zone:infrastructure'],
+            },
             { sourceTag: 'context:shared', onlyDependOnLibsWithTags: ['context:shared'] },
             {
               sourceTag: 'context:food-drive',
@@ -70,6 +75,15 @@ export default [
         { selector: "VariableDeclarator[init.name='Date']", message: readsTheClock },
         { selector: "Identifier[name='globalThis']", message: 'The core uses no global object.' },
         { selector: "Identifier[name='performance']", message: readsTheClock },
+      ],
+    },
+  },
+  {
+    files: [`libs/*/infrastructure/**/*.${CODE}`],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        { patterns: [{ group: ['@nestjs/*'], message: 'Only the API knows NestJS.' }] },
       ],
     },
   },

@@ -109,6 +109,32 @@ describe('dependencies between projects go one way', () => {
     ).toEqual(['@nx/enforce-module-boundaries']);
   });
 
+  it.each(['domain', 'application', 'infrastructure'])('lets the API use the %s', async (zone) => {
+    expect(
+      await brokenRules('apps/api/src/x.ts', `export * from '@food-drive/food-drive-${zone}';`),
+    ).toEqual([]);
+  });
+
+  it.each(['domain', 'application', 'infrastructure'])(
+    'forbids the %s to use the API',
+    async (zone) => {
+      expect(
+        await brokenRules(
+          `libs/food-drive/${zone}/src/x.ts`,
+          `export * from '../../../../apps/api/src/settings.js';`,
+        ),
+      ).toEqual(['@nx/enforce-module-boundaries']);
+    },
+  );
+
+  it('keeps NestJS in the API', async () => {
+    const code = `import { Module } from '@nestjs/common';`;
+    expect(await brokenRules('apps/api/src/x.ts', code)).toEqual([]);
+    expect(await brokenRules('libs/food-drive/infrastructure/src/x.ts', code)).toEqual([
+      'no-restricted-imports',
+    ]);
+  });
+
   it.each(['domain', 'application'])('forbids the %s to use the infrastructure', async (zone) => {
     expect(
       await brokenRules(

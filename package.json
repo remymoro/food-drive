@@ -5,7 +5,8 @@
   "license": "MIT",
   "type": "module",
   "workspaces": [
-    "libs/*/*"
+    "libs/*/*",
+    "apps/*"
   ],
   "engines": {
     "node": "^24.15.0"
