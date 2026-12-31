@@ -253,3 +253,18 @@ model Account {
   @@map("account")
   @@schema("identity")
 }
+
+/// Counted for 15 minutes. The next attempt, whoever makes it, removes the older ones.
+model SignInAttempt {
+  id        String   @id
+  /// What was typed may be a password: only its hash is kept.
+  loginHash String   @map("login_hash")
+  address   String
+  at        DateTime @db.Timestamptz(3)
+
+  @@index([loginHash, at])
+  @@index([address, at])
+  @@index([at])
+  @@map("sign_in_attempt")
+  @@schema("identity")
+}

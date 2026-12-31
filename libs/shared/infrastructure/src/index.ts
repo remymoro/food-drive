@@ -8,3 +8,4 @@ export {
   openDatabase,
 } from './database.js';
 export type { Prisma } from './generated/client.js';
+export { RandomIds, SystemClock } from './machine.js';

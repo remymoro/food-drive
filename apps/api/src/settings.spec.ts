@@ -5,10 +5,13 @@ const DATABASE_URL = 'postgresql://someone:s3cret@database:5432/food_drive';
 
 describe('the settings', () => {
   it('come from the environment', () => {
-    expect(readSettings({ DATABASE_URL, HOST: '0.0.0.0', PORT: '8080' })).toEqual({
+    expect(
+      readSettings({ DATABASE_URL, HOST: '0.0.0.0', PORT: '8080', TRUSTED_PROXY_HOPS: '2' }),
+    ).toEqual({
       databaseUrl: DATABASE_URL,
       host: '0.0.0.0',
       port: 8080,
+      trustedProxyHops: 2,
     });
   });
 
@@ -17,6 +20,7 @@ describe('the settings', () => {
       databaseUrl: DATABASE_URL,
       host: '127.0.0.1',
       port: 3000,
+      trustedProxyHops: 0,
     });
   });
 
@@ -43,6 +47,15 @@ describe('the settings', () => {
   it.each(['0', '65536', '80.5', '-1', 'http', ' ', '1e3'])('need a real port, not %j', (PORT) => {
     expect(() => readSettings({ DATABASE_URL, PORT })).toThrow(/PORT/);
   });
+
+  it.each(['-1', '6', 'all', '', '1.5'])(
+    'only trust a known number of proxies, not %j',
+    (TRUSTED_PROXY_HOPS) => {
+      expect(() => readSettings({ DATABASE_URL, TRUSTED_PROXY_HOPS })).toThrow(
+        /TRUSTED_PROXY_HOPS/,
+      );
+    },
+  );
 
   it('say everything that is wrong at once, and never show a value', () => {
     const read = () =>

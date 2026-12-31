@@ -69,3 +69,23 @@ it('answers on this machine, then stops when asked', async () => {
   await expect.poll(() => program.exitCode, { timeout: 3_000 }).toBe(0);
   expect(said()).not.toMatch(/error/i);
 }, 20_000);
+
+it('believes the proxies that the settings announce', async () => {
+  const PORT = await freePort();
+  const { said } = start({ DATABASE_URL: test.url, PORT, TRUSTED_PROXY_HOPS: '1' });
+  await expect.poll(said, { timeout: 10_000 }).toContain('Listening on');
+  const failFrom = async (address: string) => {
+    const { status } = await fetch(`http://127.0.0.1:${PORT}/api/session`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-forwarded-for': address },
+      body: JSON.stringify({ login: 'nobody', password: 'battery staple' }),
+    });
+    return status;
+  };
+  for (let time = 0; time < 5; time += 1) {
+    await failFrom('198.51.100.1');
+  }
+
+  expect(await failFrom('198.51.100.1')).toBe(429);
+  expect(await failFrom('198.51.100.2')).toBe(401);
+}, 20_000);
