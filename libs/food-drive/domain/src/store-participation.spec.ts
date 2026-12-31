@@ -1,0 +1,60 @@
+import { describe, expect, it } from 'vitest';
+import { Signature, StoreParticipation } from './index.js';
+
+const signature = Signature.create('manager-1', new Date('2027-01-12T10:00:00Z'));
+const open = () =>
+  StoreParticipation.open({
+    foodDriveId: 'drive-2027',
+    storeId: 'store-1',
+    managingCenterId: 'center-1',
+  });
+
+describe('the participation of a store in a food drive', () => {
+  it('is unanswered at first: silence is not a refusal', () => {
+    expect(open().status).toBe('unanswered');
+  });
+
+  it.each([
+    [true, 'participates'],
+    [false, 'declines'],
+  ])('answer %s: the store %s', (participates, status) => {
+    const participation = open();
+
+    participation.answer(participates, signature);
+
+    expect(participation.status).toBe(status);
+  });
+
+  it('keeps who gave the answer, and when', () => {
+    const participation = open();
+
+    participation.answer(true, signature);
+
+    expect(participation.toSnapshot().answer).toEqual({
+      participates: true,
+      by: 'manager-1',
+      at: '2027-01-12T10:00:00.000Z',
+    });
+  });
+
+  it('does not lose a first answer to a second one', () => {
+    const participation = open();
+    participation.answer(true, signature);
+
+    expect(() => participation.answer(false, signature)).toThrow(
+      expect.objectContaining({ code: 'store-already-answered' }),
+    );
+    expect(participation.status).toBe('participates');
+  });
+
+  it('is reloaded exactly as it was stored, answered or not', () => {
+    const silent = open().toSnapshot();
+    const answered = open();
+    answered.answer(false, signature);
+
+    expect(StoreParticipation.restore(silent).toSnapshot()).toEqual(silent);
+    expect(StoreParticipation.restore(answered.toSnapshot()).toSnapshot()).toEqual(
+      answered.toSnapshot(),
+    );
+  });
+});

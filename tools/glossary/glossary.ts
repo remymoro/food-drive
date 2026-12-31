@@ -17,8 +17,8 @@ export const GLOSSARY: readonly Term[] = [
 
   // Before the start
   { french: 'recensement', code: 'StoreSurvey', definition: 'The time before the start when each center declares its stores.' },
-  { french: 'participation', code: 'StoreParticipation', definition: 'What a store does for one food drive: participates, declines, or unanswered.' },
-  { french: 'liste des magasins', code: 'CenterStoreList', definition: 'The answers of the stores of one center for one food drive.' },
+  { french: 'participation', code: 'StoreParticipation', definition: 'One store in one food drive: its managing center and its answer, if any.' },
+  { french: 'validation de la liste', code: 'StoreListValidation', definition: 'A center says, once, that its list of stores is ready.' },
   { french: 'signature', code: 'Signature', definition: 'Who did something, and when.' },
   { french: 'notification', code: 'Notification', definition: 'A message shown inside the application. Never an e-mail in version 1.' },
 
