@@ -16,6 +16,7 @@ between.
 | Two weighings of one store | One is recorded; the other is refused instead of getting the next number |
 | Removal of a store and a weighing | A weighing for a store that left |
 | Two changes of the same food drive | The second one replaces the first; an event of the closure history can be lost |
+| Two changes of the participation of a store, or of the progress of a center | Both events take the same place in the history: the second one is lost without an error |
 | Approval and a weighing | A weighing recorded on a food drive that has just finished |
 
 Planned: one transaction for each action, which first locks the food drive. Two
