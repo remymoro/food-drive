@@ -6,6 +6,7 @@ import type { Database } from '@food-drive/shared-infrastructure';
 import { DATABASE, DatabaseShutdown } from './database.js';
 import { ErrorFilter } from './errors/error.filter.js';
 import { HealthController } from './health.controller.js';
+import { protect } from './protection.js';
 
 export interface ApiOptions {
   database: Database;
@@ -32,5 +33,10 @@ export async function createApi({
     ],
   };
   // No global prefix: outside of it, Express would answer with its own error page.
-  return NestFactory.create<NestExpressApplication>(root, { logger });
+  const api = await NestFactory.create<NestExpressApplication>(root, {
+    logger,
+    bodyParser: false,
+  });
+  protect(api);
+  return api;
 }
