@@ -110,6 +110,20 @@ export class FoodDrive {
     }
   }
 
+  /**
+   * The entries stay open until the end of the last day, Paris time.
+   * @param now the current instant, given by the clock of the use case
+   */
+  assertAcceptsWeighing(now: Date): void {
+    this.assertRunning();
+    if (CalendarDay.inParis(now).isAfter(this.period.end)) {
+      throw new DomainError(
+        'food-drive-entry-closed',
+        `The entries closed at the end of ${this.period.end.value}.`,
+      );
+    }
+  }
+
   assertRunning(): void {
     if (this.status !== 'running') {
       throw new DomainError(

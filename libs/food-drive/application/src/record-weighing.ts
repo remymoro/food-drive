@@ -36,7 +36,7 @@ export class RecordWeighing {
   async execute(command: RecordWeighingCommand): Promise<{ id: string; number: number }> {
     const { foodDriveId, storeId, centerId } = command;
     const foodDrive = await getFoodDrive(this.foodDrives, foodDriveId);
-    foodDrive.assertRunning();
+    foodDrive.assertAcceptsWeighing(this.clock.now());
     await this.assertCanWeigh(foodDriveId, storeId, centerId);
 
     const lines = WeighingLines.create(command.lines);
