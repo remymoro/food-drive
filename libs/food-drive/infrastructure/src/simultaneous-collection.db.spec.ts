@@ -1,3 +1,4 @@
+import { FixedClock } from '@food-drive/shared-application/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { atOnce, serverOn, useTwoServers } from './testing/two-servers.js';
 
@@ -194,7 +195,7 @@ describe('the request of the closure', () => {
 
   /** A server that breaks down once every listener of this event has done its work. */
   function breakingOn(type: 'center-completed' | 'center-reopened' | 'store-removed') {
-    const server = serverOn(test.current.database, now);
+    const server = serverOn(test.current.database, new FixedClock(now));
     server.events.subscribe(type, { handle: () => Promise.reject(new Error('Power cut')) });
     return server;
   }

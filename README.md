@@ -10,7 +10,8 @@ architecture, one business rule per commit.
 kept in PostgreSQL. There is no application to run yet.
 
 To see how a food drive goes, from its creation to a corrected closure, read
-[`whole-food-drive.spec.ts`](libs/food-drive/application/src/whole-food-drive.spec.ts).
+[`whole-food-drive.ts`](libs/food-drive/application/src/testing/whole-food-drive.ts). The
+tests play this story in memory, then on PostgreSQL with restarts on the way.
 
 ## Requirements
 

@@ -1,3 +1,4 @@
+import { FixedClock } from '@food-drive/shared-application/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { serverOn, useTwoServers } from './testing/two-servers.js';
 
@@ -123,7 +124,7 @@ describe('the start', () => {
   });
 
   it('is undone when a center cannot be told, then tells every center once', async () => {
-    const broken = serverOn(test.current.database, now);
+    const broken = serverOn(test.current.database, new FixedClock(now));
     broken.events.subscribe('food-drive-started', {
       handle: () => Promise.reject(new Error('Power cut')),
     });

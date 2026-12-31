@@ -3,6 +3,7 @@ import {
   SequentialIds,
   wireApplication,
 } from '@food-drive/food-drive-application/testing';
+import type { Clock } from '@food-drive/shared-application';
 import { FixedClock } from '@food-drive/shared-application/testing';
 import { type Database, openDatabase } from '@food-drive/shared-infrastructure';
 import { afterAll, beforeAll } from 'vitest';
@@ -19,7 +20,7 @@ import {
 import { useFoodDriveDatabase } from './food-drive-database.js';
 
 /** The application on PostgreSQL. */
-export function serverOn(database: Database, now: string) {
+export function serverOn(database: Database, clock: Clock) {
   const adapters: Adapters = {
     transaction: new PrismaFoodDriveTransaction(database),
     drives: new PrismaFoodDriveRepository(database),
@@ -30,7 +31,7 @@ export function serverOn(database: Database, now: string) {
     notifications: new PrismaNotificationRepository(database),
     directory: new PrismaDirectory(database),
     ids: new SequentialIds('drive'),
-    clock: new FixedClock(now),
+    clock,
   };
   return { ...adapters, ...wireApplication(adapters) };
 }
@@ -48,8 +49,8 @@ export function useTwoServers(now: string) {
   let otherDatabase: Database;
   beforeAll(async () => {
     otherDatabase = openDatabase(test.current.url);
-    servers.here = serverOn(test.current.database, now);
-    servers.there = serverOn(otherDatabase, now);
+    servers.here = serverOn(test.current.database, new FixedClock(now));
+    servers.there = serverOn(otherDatabase, new FixedClock(now));
     await test.current.query(`
       INSERT INTO directory.center (id, name) VALUES 
         ('north', 'North'), ('south', 'South'), ('east', 'East');
