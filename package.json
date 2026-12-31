@@ -1,0 +1,20 @@
+{
+  "name": "food-drive",
+  "version": "0.0.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": "^24.15.0"
+  },
+  "scripts": {
+    "test": "nx run-many -t test",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.5",
+    "nx": "^24.2.1",
+    "typescript": "~6.0.3",
+    "vitest": "~5.1.2"
+  }
+}

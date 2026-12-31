@@ -1,1 +1,38 @@
 # food-drive
+
+An application to run a food drive: stores, weighings, volunteer schedules and
+statistics.
+
+It is built from scratch to practise Domain-Driven Design and hexagonal
+architecture, one business rule per commit.
+
+**Status:** early setup. There is no application to run yet.
+
+## Requirements
+
+- Node.js 24
+- npm
+
+## Getting started
+
+```sh
+npm ci
+npm test
+npm run typecheck
+```
+
+## Layout
+
+Code is organised by bounded context first, then by zone:
+
+```
+libs/food-drive/domain   business rules, no framework and no database
+```
+
+## Data
+
+This repository only ever contains fictitious data.
+
+## Licence
+
+[MIT](LICENSE)
