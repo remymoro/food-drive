@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Signature, StoreParticipation } from './index.js';
+import { type ParticipationEvent, Signature, StoreParticipation } from './index.js';
 
 const signature = Signature.create('manager-1', new Date('2027-01-12T10:00:00Z'));
 const open = () =>
@@ -35,14 +35,29 @@ describe('the participation of a store in a food drive', () => {
     ]);
   });
 
-  it('does not lose a first answer to a second one', () => {
+  it('can be corrected: the last answer counts, the first one stays in the history', () => {
     const participation = open();
     participation.answer(true, signature);
 
-    expect(() => participation.answer(false, signature)).toThrow(
-      expect.objectContaining({ code: 'store-already-answered' }),
+    participation.answer(
+      false,
+      Signature.create('admin-1', new Date('2027-01-20T15:00:00Z')),
     );
-    expect(participation.status).toBe('participates');
+
+    expect(participation.status).toBe('declines');
+    expect(participation.toSnapshot().history).toEqual([
+      { type: 'answered', participates: true, by: 'manager-1', at: '2027-01-12T10:00:00.000Z' },
+      { type: 'answered', participates: false, by: 'admin-1', at: '2027-01-20T15:00:00.000Z' },
+    ]);
+  });
+
+  it('does not repeat the same answer in the history', () => {
+    const participation = open();
+    participation.answer(true, signature);
+
+    participation.answer(true, Signature.create('manager-1', new Date('2027-01-13T10:00:00Z')));
+
+    expect(participation.toSnapshot().history).toHaveLength(1);
   });
 
   it('changes nothing when it is given to the center it already has', () => {
@@ -63,5 +78,39 @@ describe('the participation of a store in a food drive', () => {
     expect(StoreParticipation.restore(answered.toSnapshot()).toSnapshot()).toEqual(
       answered.toSnapshot(),
     );
+  });
+});
+
+describe('the history of a store', () => {
+  const answered = () => {
+    const participation = open();
+    participation.answer(true, signature);
+    return participation;
+  };
+  type Editable = { -readonly [Key in keyof ParticipationEvent]: ParticipationEvent[Key] };
+
+  it('cannot be changed through what the domain gives out', () => {
+    const participation = answered();
+    const before = structuredClone(participation.toSnapshot());
+    const history = participation.toSnapshot().history as unknown as Editable[];
+
+    expect(() => {
+      history[0].by = 'someone-else';
+    }).toThrow(TypeError);
+    history.pop();
+
+    expect(participation.toSnapshot()).toEqual(before);
+  });
+
+  it('cannot be changed through the data it was reloaded from', () => {
+    const stored = structuredClone(answered().toSnapshot());
+    const before = structuredClone(stored);
+    const participation = StoreParticipation.restore(stored);
+
+    const history = stored.history as unknown as Editable[];
+    history[0].by = 'someone-else';
+    history.pop();
+
+    expect(participation.toSnapshot()).toEqual(before);
   });
 });
