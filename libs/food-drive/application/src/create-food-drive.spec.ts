@@ -41,4 +41,27 @@ describe('CreateFoodDrive', () => {
       code: 'food-drive-start-in-past',
     });
   });
+
+  it('refuses a second food drive in the same year', async () => {
+    const { foodDrives, createFoodDrive } = setup();
+    await createFoodDrive.execute(command);
+
+    await expect(
+      createFoodDrive.execute({
+        name: 'Another one',
+        startDay: '2027-11-05',
+        endDay: '2027-11-20',
+      }),
+    ).rejects.toMatchObject({ code: 'food-drive-year-taken' });
+    expect(foodDrives.all()).toHaveLength(1);
+  });
+
+  it('accepts one the year after', async () => {
+    const { foodDrives, createFoodDrive } = setup();
+    await createFoodDrive.execute(command);
+
+    await createFoodDrive.execute({ ...command, startDay: '2028-02-04', endDay: '2028-03-15' });
+
+    expect(foodDrives.all().map((foodDrive) => foodDrive.year)).toEqual([2027, 2028]);
+  });
 });
