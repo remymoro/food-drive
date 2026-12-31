@@ -15,7 +15,7 @@ class TrialController {
   }
 }
 
-const { call, logged } = useRunningApi({ controllers: [TrialController] });
+const { call, logged } = useRunningApi(() => ({ controllers: [TrialController] }));
 const send = (body: string, type = 'application/json') =>
   call('/api/trial/echo', { method: 'POST', headers: { 'content-type': type }, body });
 /** A JSON text of exactly this many bytes. */
