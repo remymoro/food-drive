@@ -8,6 +8,9 @@ export class CancelClosureRequest {
 
   async handle({ foodDriveId }: CenterReopened): Promise<void> {
     const foodDrive = await getFoodDrive(this.foodDrives, foodDriveId);
+    if (!foodDrive.awaitsApproval) {
+      return;
+    }
     foodDrive.cancelClosureRequest();
     await this.foodDrives.save(foodDrive);
   }

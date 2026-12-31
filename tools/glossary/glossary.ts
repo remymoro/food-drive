@@ -35,6 +35,9 @@ export const GLOSSARY: readonly Term[] = [
   { french: 'passage annulé', code: 'CancelledWeighing', definition: 'A weighing entered by mistake: still visible, no longer counted.' },
   { french: 'saisie tardive', code: 'LateEntry', definition: 'A weighing that arrives after the end. The center must be reopened first.' },
   { french: 'avancement d’un centre', code: 'CenterProgress', definition: 'Where a center stands in the entries of one food drive.' },
+  { french: 'centre terminé', code: 'CenterCompleted', definition: 'The domain event that says a center is done with its entries.' },
+  { french: 'centre rouvert', code: 'CenterReopened', definition: 'The domain event that says a center may weigh again.' },
+  { french: 'approbation de la clôture', code: 'ApproveClosure', definition: 'The administrator closes the food drive.' },
   { french: 'demande de clôture', code: 'closureRequested', definition: 'Every center is done; the administrator has to approve the closure.' },
   { french: 'réouverture', code: 'reopening', definition: 'An administrator lets a finished center weigh again, with a reason.' },
 

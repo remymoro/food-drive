@@ -266,6 +266,18 @@ describe('an approved closure', () => {
   });
 });
 
+describe('the food drive', () => {
+  it('is not saved when a reopening has no request to cancel', async () => {
+    const { foodDrives, done, reopen } = await setup();
+    await done('center-2');
+    const save = vi.spyOn(foodDrives, 'save');
+
+    await reopen.execute(REOPEN);
+
+    expect(save).not.toHaveBeenCalled();
+  });
+});
+
 describe('a closure request that was lost on the way', () => {
   it('comes back when the center is reopened and done again', async () => {
     const { foodDrives, requested, done, reopen } = await setup();
