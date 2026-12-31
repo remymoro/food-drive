@@ -146,6 +146,20 @@ describe('a weighing sent twice', () => {
     expect(weighings.all()).toHaveLength(1);
   });
 
+  it('is recognised by its rounded weight: 12.3 kg then 12.8 kg are both 13 kg', async () => {
+    const { weighings, record, command } = await setup();
+    const shown = (kilograms: number) => ({
+      ...command,
+      lines: [{ productFamilyId: 'canned', kilograms }],
+    });
+    const first = await record.execute(shown(12.3));
+
+    expect(await record.execute(shown(12.8))).toEqual(first);
+    expect(weighings.all().map(({ lines }) => lines)).toEqual([
+      [{ productFamilyId: 'canned', kilograms: 13 }],
+    ]);
+  });
+
   it('gets the same answer even if the food drive finished in between', async () => {
     const { foodDrives, weighings, record, command } = await setup();
     const first = await record.execute(command);
