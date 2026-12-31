@@ -32,5 +32,10 @@ may then need to play the same action again on invented data.
 The address of an attempt is removed by the next attempt that comes 15 minutes later or
 more. The last ones of a season stay until somebody signs in again.
 
+Reserving an attempt briefly locks only the attempts table, across all API servers.
+The password is checked after that transaction. A successful sign-in forgets its own
+attempt and completed failures from the same login and address, not attempts still
+in progress. If a password check crashes, its reservation counts until it expires.
+
 Somebody who sends 50 wrong passwords from many places still locks one login for 15
 minutes.

@@ -15,12 +15,16 @@ export interface RecentAttempts {
  */
 const MOST: RecentAttempts = { sameLoginAndAddress: 5, sameAddress: 20, sameLogin: 50 };
 
+export function fewEnough(recent: RecentAttempts): boolean {
+  return (
+    recent.sameLoginAndAddress <= MOST.sameLoginAndAddress &&
+    recent.sameAddress <= MOST.sameAddress &&
+    recent.sameLogin <= MOST.sameLogin
+  );
+}
+
 export function assertFewEnough(recent: RecentAttempts): void {
-  if (
-    recent.sameLoginAndAddress > MOST.sameLoginAndAddress ||
-    recent.sameAddress > MOST.sameAddress ||
-    recent.sameLogin > MOST.sameLogin
-  ) {
+  if (!fewEnough(recent)) {
     throw new DomainError('too-many-attempts', 'Too many attempts. Wait a few minutes.');
   }
 }

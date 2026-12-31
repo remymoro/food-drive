@@ -122,6 +122,20 @@ describe('too many attempts', () => {
     expect(context.attempts.all().map(({ login }) => login)).toEqual(['agen']);
   });
 
+  it('limits simultaneous wrong passwords without refusing the whole batch', async () => {
+    const { hasher, signIn, attempts } = await setup();
+    const results = await Promise.allSettled(
+      Array.from({ length: 30 }, () => signIn.execute(WRONG)),
+    );
+    expect(hasher.checks).toBe(5);
+    expect(attempts.all()).toHaveLength(5);
+    const codes = results.map((result) =>
+      result.status === 'rejected' ? (result.reason as { code: string }).code : 'done',
+    );
+    expect(codes.filter((code) => code === 'sign-in-refused')).toHaveLength(5);
+    expect(codes.filter((code) => code === 'too-many-attempts')).toHaveLength(25);
+  });
+
   it('start again from zero after a success', async () => {
     const context = await setup();
     await fail(context, 4);
