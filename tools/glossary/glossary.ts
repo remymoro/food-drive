@@ -31,7 +31,7 @@ export const GLOSSARY: readonly Term[] = [
   { french: 'notification', code: 'Notification', definition: 'A message shown inside the application. Never an e-mail in version 1.' },
 
   // Weighing and closing
-  { french: 'poids', code: 'Weight', definition: 'What one line weighs, to the gram.' },
+  { french: 'poids', code: 'Weight', definition: 'What one line weighs, rounded up to the next kilogram.' },
   { french: 'ligne de pesée', code: 'WeighingLine', definition: 'One product family and its weight, inside a weighing.' },
   { french: 'passage', code: 'Weighing', definition: 'One delivery weighed for one store, with its lines. Also called "pesée".' },
   { french: 'passage annulé', code: 'CancelWeighing', definition: 'A weighing cancelled with a reason: still visible, no longer counted.' },

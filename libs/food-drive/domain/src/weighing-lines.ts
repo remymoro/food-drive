@@ -31,7 +31,7 @@ export class WeighingLines {
   }
 
   get totalKilograms(): number {
-    return this.lines.reduce((grams, line) => grams + line.weight.grams, 0) / 1000;
+    return this.lines.reduce((sum, line) => sum + line.weight.kilograms, 0);
   }
 
   toSnapshot(): WeighingLineSnapshot[] {
