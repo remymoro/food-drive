@@ -20,7 +20,20 @@ describe('the settings', () => {
     });
   });
 
-  it.each([undefined, '', ' ', 'database', 'mysql://database/food_drive', 'postgresql://'])(
+  it.each([
+    undefined,
+    '',
+    ' ',
+    'database',
+    'mysql://someone@database/food_drive',
+    'postgresql://',
+    'postgresql://database/food_drive',
+    'postgresql://someone@database',
+    'postgresql://someone@database/',
+    'postgresql://someone@database/food_drive/other',
+    'postgresql://someone@database:0/food_drive',
+    ` ${DATABASE_URL}`,
+  ])(
     'need the address of a PostgreSQL database, not %j',
     (value) => {
       expect(() => readSettings({ DATABASE_URL: value })).toThrow(/DATABASE_URL/);

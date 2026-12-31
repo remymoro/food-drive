@@ -1,4 +1,5 @@
 import { type ChildProcess, execFileSync, spawn } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
 import { once } from 'node:events';
 import { createServer, type AddressInfo } from 'node:net';
 import { createTestDatabase, type TestDatabase } from '@food-drive/shared-infrastructure/testing';
@@ -41,8 +42,19 @@ it('refuses to start without its settings', async () => {
   const [exitCode] = await once(program, 'exit');
 
   expect(exitCode).toBe(1);
-  expect(said()).toBe('DATABASE_URL must be the address of a PostgreSQL database.\n');
+  expect(said()).toBe('DATABASE_URL must look like postgresql://user:password@host:5432/database.\n');
 });
+
+it('refuses to start when the database does not let it in, without showing the password', async () => {
+  const wrong = new URL(test.url);
+  wrong.password = randomUUID();
+  const { program, said } = start({ DATABASE_URL: wrong.toString(), PORT: await freePort() });
+
+  const [exitCode] = await once(program, 'exit');
+
+  expect(exitCode).toBe(1);
+  expect(said()).toBe('The database of DATABASE_URL does not answer, or does not let the API in.\n');
+}, 20_000);
 
 it('answers on this machine, then stops when asked', async () => {
   const PORT = await freePort();

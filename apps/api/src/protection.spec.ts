@@ -1,13 +1,16 @@
 import { Body, Controller, Post } from '@nestjs/common';
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { Public } from './access/public.js';
 import { useRunningApi } from './testing/running-api.js';
+
+let reached = false;
 
 @Controller('api/trial')
 class TrialController {
   @Public()
   @Post('echo')
   echo(@Body() body: unknown): { received: unknown } {
+    reached = true;
     return { received: body ?? null };
   }
 }
@@ -20,6 +23,10 @@ const jsonOf = (bytes: number) => `"${'x'.repeat(bytes - 2)}"`;
 const wrapped = (bytes: number) => `[${jsonOf(bytes - 2)}]`;
 
 describe('a request', () => {
+  beforeEach(() => {
+    reached = false;
+  });
+
   it('is read up to 50 kB', async () => {
     expect((await send(wrapped(50 * 1024))).status).toBe(201);
   });
@@ -31,12 +38,55 @@ describe('a request', () => {
     expect(logged).toEqual([]);
   });
 
-  it.each(['application/x-www-form-urlencoded', 'text/plain'])(
-    'is only read as JSON, never as %s',
+  it.each(['application/x-www-form-urlencoded', 'text/plain', 'multipart/form-data', ''])(
+    'is refused when its body is not JSON: %j',
     async (type) => {
-      expect(await (await send('a=1', type)).json()).toEqual({ received: null });
+      const response = await send('a=1', type);
+
+      expect([response.status, await response.json()]).toEqual([
+        415,
+        { code: 'content-type-unsupported' },
+      ]);
+      expect(reached).toBe(false);
     },
   );
+
+  it('is JSON whatever its charset, and needs no type without a body', async () => {
+    expect((await send('{}', 'application/json; charset=utf-8')).status).toBe(201);
+    expect((await call('/api/trial/echo', { method: 'POST' })).status).toBe(201);
+  });
+
+  it.each(['application/json', 'text/plain'])(
+    'is refused for its size first, whatever its type: %s',
+    async (type) => {
+      expect((await send(wrapped(50 * 1024 + 1), type)).status).toBe(413);
+      expect(reached).toBe(false);
+    },
+  );
+
+  it.each([
+    ['application/json', 413],
+    ['text/plain', 415],
+  ])('cannot hide its size by sending it in pieces: %s', async (type, status) => {
+    const piece = new TextEncoder().encode(' '.repeat(10 * 1024));
+    let left = 8;
+    const body = new ReadableStream({
+      pull(controller) {
+        left -= 1;
+        return left < 0 ? controller.close() : controller.enqueue(piece);
+      },
+    });
+
+    const response = await call('/api/trial/echo', {
+      method: 'POST',
+      headers: { 'content-type': type },
+      body,
+      duplex: 'half',
+    } as RequestInit);
+
+    expect(response.status).toBe(status);
+    expect(reached).toBe(false);
+  });
 });
 
 describe('every answer', () => {

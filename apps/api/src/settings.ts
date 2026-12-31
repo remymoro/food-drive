@@ -15,7 +15,7 @@ export function readSettings(environment: Record<string, string | undefined>): S
   const { DATABASE_URL = '', HOST = '127.0.0.1', PORT = '3000' } = environment;
   const problems: string[] = [];
   if (!isPostgresAddress(DATABASE_URL)) {
-    problems.push('DATABASE_URL must be the address of a PostgreSQL database.');
+    problems.push('DATABASE_URL must look like postgresql://user:password@host:5432/database.');
   }
   if (HOST.trim() === '') {
     problems.push('HOST must not be empty.');
@@ -30,10 +30,17 @@ export function readSettings(environment: Record<string, string | undefined>): S
   return { databaseUrl: DATABASE_URL, host: HOST, port };
 }
 
+/** Its shape only. The program then checks that the database really lets it in. */
 function isPostgresAddress(value: string): boolean {
-  if (!URL.canParse(value)) {
+  if (value !== value.trim() || !URL.canParse(value)) {
     return false;
   }
-  const { protocol, hostname } = new URL(value);
-  return ['postgresql:', 'postgres:'].includes(protocol) && hostname !== '';
+  const { protocol, username, hostname, port, pathname } = new URL(value);
+  return (
+    ['postgresql:', 'postgres:'].includes(protocol) &&
+    username !== '' &&
+    hostname !== '' &&
+    port !== '0' &&
+    /^\/[^/]+$/.test(pathname)
+  );
 }

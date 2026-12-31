@@ -1,11 +1,18 @@
 import type { AddressInfo } from 'node:net';
-import { openDatabase } from '@food-drive/shared-infrastructure';
+import { isReachable, openDatabase } from '@food-drive/shared-infrastructure';
 import { createApi } from './create-api.js';
+import { describeCrash } from './errors/describe-crash.js';
 import { readSettings, SettingsError } from './settings.js';
 
 try {
   const { databaseUrl, host, port } = readSettings(process.env);
-  const api = await createApi({ database: openDatabase(databaseUrl) });
+  const database = openDatabase(databaseUrl);
+  if (!(await isReachable(database, 10_000))) {
+    throw new SettingsError(
+      'The database of DATABASE_URL does not answer, or does not let the API in.',
+    );
+  }
+  const api = await createApi({ database });
   await api.listen(port, host);
   const { address } = api.getHttpServer().address() as AddressInfo;
   console.log(`Listening on ${address}, port ${port}`);
@@ -14,6 +21,6 @@ try {
     process.once(signal, () => void api.close());
   }
 } catch (error) {
-  console.error(error instanceof SettingsError ? error.message : error);
+  console.error(error instanceof SettingsError ? error.message : describeCrash(error));
   process.exit(1);
 }

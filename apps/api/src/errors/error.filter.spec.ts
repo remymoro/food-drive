@@ -62,8 +62,8 @@ describe('an error of the API', () => {
     ]);
     expect(logged).toHaveLength(1);
     expect(logged[0]).toContain(`${body.errorId} GET /api/trial/crash`);
-    expect(logged[0]).toContain('connection to postgresql');
-    expect(logged[0]).not.toContain('Dupont');
+    expect(logged[0]).toContain('error.filter.spec.ts');
+    expect(logged[0]).not.toMatch(/Dupont|s3cret|connection to/);
   });
 
   it('takes an error that is not meant to be shown for a crash', async () => {
