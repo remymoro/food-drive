@@ -8,6 +8,11 @@ export class Period {
     readonly end: CalendarDay,
   ) {}
 
+  /** For a period that was already accepted: the rules are not replayed. */
+  static restore(start: CalendarDay, end: CalendarDay): Period {
+    return new Period(start, end);
+  }
+
   static create(start: CalendarDay, end: CalendarDay): Period {
     if (!end.isAfter(start)) {
       throw new DomainError('period-end-not-after-start', 'The last day must be after the first day.');

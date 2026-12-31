@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FoodDrive } from './index.js';
+import { FoodDrive, type FoodDriveSnapshot } from './index.js';
 
 const valid = {
   id: 'drive-2027',
@@ -53,5 +53,27 @@ describe('creating a food drive', () => {
         expect.objectContaining({ code: 'food-drive-start-in-past' }),
       );
     });
+  });
+});
+
+describe('reloading a food drive', () => {
+  it('gives back exactly what was stored', () => {
+    const snapshot = FoodDrive.create(valid, now).toSnapshot();
+
+    expect(snapshot).toEqual({ ...valid, status: 'preparation' });
+    expect(FoodDrive.restore(snapshot).toSnapshot()).toEqual(snapshot);
+  });
+
+  it('does not replay the rules of its creation', () => {
+    // Today, creation would refuse this name and this one-day period.
+    const old: FoodDriveSnapshot = {
+      id: 'drive-1998',
+      name: 'a'.repeat(101),
+      startDay: '1998-02-05',
+      endDay: '1998-02-05',
+      status: 'preparation',
+    };
+
+    expect(FoodDrive.restore(old).toSnapshot()).toEqual(old);
   });
 });
