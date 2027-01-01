@@ -62,13 +62,19 @@ export class PrismaFoodDriveReader implements FoodDriveReader {
 
   async unansweredStores(viewer: Viewer, foodDriveId: string): Promise<UnansweredStoreView[]> {
     await this.assertFoodDrive(foodDriveId);
-    const answered = await this.participations.findByFoodDrive(foodDriveId);
-    const rows = await connectionOf(this.database).store.findMany({
-      where: { id: { notIn: answered.map(({ storeId }) => storeId) } },
-    });
+    const participations = new Map(
+      (await this.participations.findByFoodDrive(foodDriveId)).map((one) => [one.storeId, one]),
+    );
+    const rows = await connectionOf(this.database).store.findMany();
+    // A reassigned store has a participation, and may still not have answered.
     return rows
+      .filter(({ id }) => (participations.get(id)?.status ?? 'unanswered') === 'unanswered')
+      .map(({ id, name, centerId }) => ({
+        id,
+        name,
+        centerId: participations.get(id)?.managingCenterId ?? centerId,
+      }))
       .filter(({ centerId }) => sees(viewer, centerId))
-      .map(({ id, name, centerId }) => ({ id, name, centerId }))
       .sort(byName);
   }
 
