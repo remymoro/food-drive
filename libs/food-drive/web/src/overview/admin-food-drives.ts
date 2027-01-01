@@ -290,9 +290,9 @@ import { StartPreparation } from '../preparation/start-preparation.js';
 
           <fd-admin-stores
             [foodDriveId]="drive.id"
-            [canCorrect]="canCorrect() && !starting()"
+            [actions]="storeActions()"
             [lists]="surveyedLists()"
-            (corrected)="refresh()"
+            (changed)="refresh()"
             (refused)="actions.reload()"
             (formActive)="correcting.set($event)"
           />
@@ -331,8 +331,9 @@ export class AdminFoodDrives {
   protected readonly centers = httpResource(() => this.request('centers'), { parse: centersSchema.parse });
   protected readonly canEdit = computed(() => !this.actions.isLoading() && this.actions.hasValue()
     && this.actions.value().foodDrive.includes('edit'));
-  protected readonly canCorrect = computed(() => this.actions.hasValue()
-    && this.actions.value().foodDrive.includes('correct-store-answer'));
+  /** None while the start is being confirmed: the stores must not move meanwhile. */
+  protected readonly storeActions = computed(() =>
+    this.actions.hasValue() && !this.starting() ? this.actions.value().foodDrive : []);
   /** The survey is over at the start: its progress is no longer shown. */
   protected readonly surveyedLists = computed(() =>
     this.selected()?.status === 'preparation' && this.storeLists.hasValue() ? this.storeLists.value() : undefined);

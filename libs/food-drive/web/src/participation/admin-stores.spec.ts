@@ -20,9 +20,9 @@ const answer = async (url: string, body: object | null, status = 200) => {
   await tick();
 };
 
-async function openStores(canCorrect = true) {
+async function openStores(canCorrect = true, actions = canCorrect ? ['correct-store-answer'] : []) {
   fixture.componentRef.setInput('foodDriveId', 'drive');
-  fixture.componentRef.setInput('canCorrect', canCorrect);
+  fixture.componentRef.setInput('actions', actions);
   fixture.detectChanges();
   await tick();
 
@@ -83,10 +83,10 @@ describe('AdminStores', () => {
 
     button('Enregistrer la correction')!.click();
     await tick();
-    expect(document.activeElement?.id).toBe('correction-reason');
+    expect(document.activeElement?.id).toBe('action-reason');
     expect(page.textContent).toContain('Écrivez la raison de la correction.');
 
-    const reasonInput = page.querySelector<HTMLInputElement>('#correction-reason')!;
+    const reasonInput = page.querySelector<HTMLInputElement>('#action-reason')!;
     reasonInput.value = 'Fermé pour travaux';
     reasonInput.dispatchEvent(new Event('input'));
     await tick();
@@ -103,7 +103,7 @@ describe('AdminStores', () => {
     post.flush({ code: 'food-drive-not-in-preparation' }, { status: 422, statusText: 'refused' });
     await tick();
 
-    expect(page.querySelector<HTMLInputElement>('#correction-reason')!.value).toBe(
+    expect(page.querySelector<HTMLInputElement>('#action-reason')!.value).toBe(
       'Fermé pour travaux',
     );
     expect(page.textContent).toContain('collecte n’est plus en préparation');
@@ -115,7 +115,7 @@ describe('AdminStores', () => {
     const market = [...page.querySelectorAll('li')].find((row) => row.textContent?.includes('Marché du Centre'))!;
     [...market.querySelectorAll('button')].find((item) => item.textContent?.trim() === 'Corriger la réponse')!.click();
     await tick();
-    const reasonInput = page.querySelector<HTMLInputElement>('#correction-reason')!;
+    const reasonInput = page.querySelector<HTMLInputElement>('#action-reason')!;
     reasonInput.value = 'Fermé pour travaux';
     reasonInput.dispatchEvent(new Event('input'));
     await tick();
@@ -145,7 +145,7 @@ describe('AdminStores', () => {
       [...card.querySelectorAll('button')].find((item) => item.textContent?.trim() === text);
     inCard('Corriger la réponse')!.click();
     await tick();
-    const reasonInput = card.querySelector<HTMLInputElement>('#correction-reason')!;
+    const reasonInput = card.querySelector<HTMLInputElement>('#action-reason')!;
     reasonInput.value = 'Fermé pour travaux';
     reasonInput.dispatchEvent(new Event('input'));
     await tick();
@@ -175,5 +175,51 @@ describe('AdminStores', () => {
     expect(page.contains(card)).toBe(true);
     expect(card.textContent).toContain('Ne participe pas');
     expect(document.activeElement).toBe(inCard('Corriger la réponse'));
+  });
+
+  it('gives a store to another center, for this food drive, and keeps its answer', async () => {
+    await openStores(true, ['correct-store-answer', 'reassign-store']);
+    const card = [...page.querySelectorAll('li')].find((row) => row.textContent?.includes('Marché du Centre'))!;
+    const inCard = (text: string) =>
+      [...card.querySelectorAll('button')].find((item) => item.textContent?.trim() === text);
+    inCard('Confier à un autre centre')!.click();
+    await tick();
+    expect(card.textContent).toContain('pour cette collecte seulement');
+
+    // Its own center is not a choice, and nothing is sent without one.
+    const select = card.querySelector('select')!;
+    expect(document.activeElement).toBe(select);
+    expect([...select.options].map((option) => option.text)).toEqual(['Choisissez un centre', 'Centre Sud']);
+    inCard('Confier le magasin')!.click();
+    await tick();
+    expect(card.textContent).toContain('Choisissez le centre qui s’en occupe.');
+
+    select.value = 'south';
+    select.dispatchEvent(new Event('change'));
+    select.dispatchEvent(new Event('input'));
+    await tick();
+    inCard('Confier le magasin')!.click();
+    await tick();
+    const post = api.expectOne('/api/food-drives/drive/stores/store-1/reassignment');
+    expect(post.request.method).toBe('POST');
+    expect(post.request.body).toEqual({ toCenterId: 'south' });
+    post.flush(null, { status: 204, statusText: 'ok' });
+    await tick();
+    expect(card.textContent).toContain('Magasin confié à Centre Sud.');
+    expect(document.activeElement).toBe(inCard('Confier à un autre centre'));
+    for (const url of ['/api/food-drives/drive/stores', '/api/food-drives/drive/unanswered-stores', '/api/centers']) {
+      await answer(url, []);
+    }
+  });
+
+  it('opens one form at a time', async () => {
+    await openStores(true, ['correct-store-answer', 'reassign-store']);
+    [...page.querySelectorAll('button')].find((item) => item.textContent?.trim() === 'Confier à un autre centre')!.click();
+    await tick();
+    expect(page.querySelectorAll('form')).toHaveLength(1);
+    const others = [...page.querySelectorAll('button')].filter((item) =>
+      ['Confier à un autre centre', 'Corriger la réponse'].includes(item.textContent!.trim()));
+    expect(others.length).toBeGreaterThan(0);
+    expect(others.every((item) => item.disabled)).toBe(true);
   });
 });
