@@ -39,3 +39,38 @@ export const centersSchema = z.array(z.object({
 }));
 
 export const createdFoodDriveSchema = z.object({ id });
+
+export const addressSchema = z.object({
+  street: z.string(),
+  postalCode: z.string(),
+  city: z.string(),
+});
+
+export const storesSchema = z.array(z.object({
+  id,
+  name: z.string().min(1),
+  address: addressSchema,
+  centerId: id,
+  status: z.enum(['participates', 'declines', 'unanswered']),
+  answeredAt: z.iso.datetime({ offset: true }).optional(),
+  weighings: z.number().int().nonnegative(),
+  kilograms: z.number().nonnegative(),
+}));
+export type StoreView = z.infer<typeof storesSchema>[number];
+
+export const unansweredStoresSchema = z.array(z.object({
+  id,
+  name: z.string().min(1),
+  address: addressSchema,
+  centerId: id,
+}));
+export type UnansweredStoreView = z.infer<typeof unansweredStoresSchema>[number];
+
+export const centerNamesSchema = z.array(z.object({
+  id,
+  name: z.string().min(1),
+}));
+export type CenterNameView = z.infer<typeof centerNamesSchema>[number];
+
+export type StoreListView = z.infer<typeof storeListsSchema>[number];
+export type PossibleActionsView = z.infer<typeof possibleActionsSchema>;
