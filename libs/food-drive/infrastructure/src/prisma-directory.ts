@@ -1,5 +1,5 @@
 import type { Directory } from '@food-drive/food-drive-application';
-import type { WeighedProduct } from '@food-drive/food-drive-domain';
+import type { CatalogProduct } from '@food-drive/food-drive-domain';
 import { connectionOf, type Database } from '@food-drive/shared-infrastructure';
 
 /** The only place where the food drive reads the tables of the directory. */
@@ -20,10 +20,23 @@ export class PrismaDirectory implements Directory {
     return store?.centerId;
   }
 
-  async product(productId: string): Promise<WeighedProduct | undefined> {
-    const row = await connectionOf(this.database).product.findUnique({ where: { id: productId } });
-    return row ? { id: row.id, code: row.code, familyId: row.productFamilyId } : undefined;
+  async products(): Promise<CatalogProduct[]> {
+    const rows = await connectionOf(this.database).product.findMany({ orderBy: { id: 'asc' } });
+    return rows.map(toCatalogProduct);
   }
+
+  async product(productId: string): Promise<CatalogProduct | undefined> {
+    const row = await connectionOf(this.database).product.findUnique({ where: { id: productId } });
+    return row ? toCatalogProduct(row) : undefined;
+  }
+}
+
+function toCatalogProduct(row: {
+  id: string;
+  code: string;
+  productFamilyId: string;
+}): CatalogProduct {
+  return { id: row.id, code: row.code, familyId: row.productFamilyId };
 }
 
 function ids(rows: { id: string }[]): string[] {

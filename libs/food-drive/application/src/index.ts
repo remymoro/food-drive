@@ -19,6 +19,7 @@ export { CancelWeighing, type CancelWeighingCommand } from './weighing/cancel-we
 export { CancelClosureRequest } from './closing/cancel-closure-request.js';
 export { ReopenFoodDrive, type ReopenFoodDriveCommand } from './closing/reopen-food-drive.js';
 export { RequestClosure } from './closing/request-closure.js';
+export type { FoodDriveCatalogRepository } from './ports/food-drive-catalog.repository.js';
 export type { FoodDriveRepository } from './ports/food-drive.repository.js';
 export type { FoodDriveTransaction } from './ports/food-drive-transaction.js';
 export { ListPendingCenters } from './participation/list-pending-centers.js';

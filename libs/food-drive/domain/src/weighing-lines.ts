@@ -1,12 +1,6 @@
 import { DomainError } from '@food-drive/shared-domain';
+import type { CatalogProduct } from './food-drive-catalog.js';
 import { Weight } from './weight.js';
-
-/** A product as it is today, in the directory. */
-export interface WeighedProduct {
-  id: string;
-  code: string;
-  familyId: string;
-}
 
 /**
  * One line, as it is kept. The product is a link: its name may be corrected later, for every
@@ -23,11 +17,11 @@ export interface WeighingLineSnapshot {
 /** Value object: what was weighed, product by product. */
 export class WeighingLines {
   private constructor(
-    private readonly lines: readonly { product: WeighedProduct; weight: Weight }[],
+    private readonly lines: readonly { product: CatalogProduct; weight: Weight }[],
   ) {}
 
   static create(
-    lines: readonly { product: WeighedProduct; kilograms: number }[],
+    lines: readonly { product: CatalogProduct; kilograms: number }[],
   ): WeighingLines {
     if (lines.length === 0) {
       throw new DomainError('weighing-without-line', 'A weighing has at least one line.');

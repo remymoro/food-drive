@@ -12,6 +12,7 @@ import type { Directory } from './ports/directory.js';
 import { EditFoodDrive } from './preparation/edit-food-drive.js';
 import { EventBus } from './event-bus.js';
 import type { FoodDriveTransaction } from './ports/food-drive-transaction.js';
+import type { FoodDriveCatalogRepository } from './ports/food-drive-catalog.repository.js';
 import type { FoodDriveRepository } from './ports/food-drive.repository.js';
 import { ForceCenterCompletion } from './closing/force-center-completion.js';
 import { ListPendingCenters } from './participation/list-pending-centers.js';
@@ -34,6 +35,7 @@ export interface Adapters {
   drives: FoodDriveRepository;
   stores: StoreParticipationRepository;
   lists: StoreListValidationRepository;
+  catalogs: FoodDriveCatalogRepository;
   weighings: WeighingRepository;
   progresses: CenterProgressRepository;
   notifications: NotificationRepository;
@@ -48,6 +50,7 @@ export function wireApplication({
   drives,
   stores,
   lists,
+  catalogs,
   weighings,
   progresses,
   notifications,
@@ -71,7 +74,7 @@ export function wireApplication({
     pending: new ListPendingCenters(drives, lists, directory),
     correct: new CorrectStoreAnswer(transaction, drives, stores, directory, clock),
     reassign: new ReassignStore(transaction, drives, stores, directory, clock),
-    start: new StartFoodDrive(transaction, drives, stores, clock, events),
+    start: new StartFoodDrive(transaction, drives, stores, catalogs, directory, clock, events),
     add: new AddStoreDuringFoodDrive(
       transaction,
       drives,

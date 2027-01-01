@@ -3,6 +3,7 @@ import { expect, it } from 'vitest';
 import {
   InMemoryCenterProgressRepository,
   InMemoryDirectory,
+  InMemoryFoodDriveCatalogRepository,
   InMemoryFoodDriveRepository,
   InMemoryFoodDriveTransaction,
   InMemoryNotificationRepository,
@@ -21,6 +22,7 @@ it('runs a whole food drive in memory', async () => {
     drives: new InMemoryFoodDriveRepository(),
     stores: new InMemoryStoreParticipationRepository(),
     lists: new InMemoryStoreListValidationRepository(),
+    catalogs: new InMemoryFoodDriveCatalogRepository(),
     weighings: new InMemoryWeighingRepository(),
     progresses: new InMemoryCenterProgressRepository(),
     notifications,

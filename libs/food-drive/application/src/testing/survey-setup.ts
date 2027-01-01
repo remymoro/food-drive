@@ -1,7 +1,8 @@
-import { FoodDrive, type FoodDriveStatus } from '@food-drive/food-drive-domain';
+import { FoodDrive, FoodDriveCatalog, type FoodDriveStatus } from '@food-drive/food-drive-domain';
 import { FixedClock } from '@food-drive/shared-application/testing';
 import { InMemoryCenterProgressRepository } from './in-memory-center-progress.repository.js';
 import { InMemoryDirectory } from './in-memory-directory.js';
+import { InMemoryFoodDriveCatalogRepository } from './in-memory-food-drive-catalog.repository.js';
 import { InMemoryFoodDriveRepository } from './in-memory-food-drive.repository.js';
 import { InMemoryFoodDriveTransaction } from './in-memory-food-drive-transaction.js';
 import { InMemoryStoreListValidationRepository } from './in-memory-store-list-validation.repository.js';
@@ -10,7 +11,7 @@ import { InMemoryWeighingRepository } from './in-memory-weighing.repository.js';
 
 /**
  * One food drive and three centers: center-1 has store-1 and store-2, center-2
- * has store-3, center-3 has no store.
+ * has store-3, center-3 has no store. Once started, the food drive has its catalog.
  */
 export async function surveySetup({
   status = 'preparation' as FoodDriveStatus,
@@ -30,10 +31,16 @@ export async function surveySetup({
     .attach('store-1', 'center-1')
     .attach('store-2', 'center-1')
     .attach('store-3', 'center-2');
+  const catalogs = new InMemoryFoodDriveCatalogRepository();
+  if (status !== 'preparation') {
+    const products = await directory.products();
+    await catalogs.add(FoodDriveCatalog.freeze({ foodDriveId: 'drive-2027', products }, new Date(now)));
+  }
   return {
     transaction: new InMemoryFoodDriveTransaction(),
     foodDrives,
     directory,
+    catalogs,
     participations: new InMemoryStoreParticipationRepository(),
     validations: new InMemoryStoreListValidationRepository(),
     weighings: new InMemoryWeighingRepository(),

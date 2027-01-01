@@ -14,6 +14,11 @@ export {
   type FoodDriveSnapshot,
   type FoodDriveStatus,
 } from './food-drive.js';
+export {
+  type CatalogProduct,
+  FoodDriveCatalog,
+  type FoodDriveCatalogSnapshot,
+} from './food-drive-catalog.js';
 export { Period } from './period.js';
 export { ProductCode } from './product-code.js';
 export { Reason } from './reason.js';
@@ -26,6 +31,6 @@ export {
   type StoreParticipationSnapshot,
 } from './store-participation.js';
 export { Weighing, type WeighingSnapshot } from './weighing.js';
-export { type WeighedProduct, WeighingLines, type WeighingLineSnapshot } from './weighing-lines.js';
+export { WeighingLines, type WeighingLineSnapshot } from './weighing-lines.js';
 export { Weight } from './weight.js';
 export type { StoreRemoved } from './store-removed.js';
