@@ -2,10 +2,10 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { CenterStores } from './center-stores.js';
+import { CenterFoodDrives } from './center-food-drives.js';
 
 let api: HttpTestingController;
-let fixture: ComponentFixture<CenterStores>;
+let fixture: ComponentFixture<CenterFoodDrives>;
 let page: HTMLElement;
 
 const drive = {
@@ -57,7 +57,7 @@ async function openDrive(actions: string[] = ['answer-for-store', 'validate-stor
 beforeEach(async () => {
   TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
   api = TestBed.inject(HttpTestingController);
-  fixture = TestBed.createComponent(CenterStores);
+  fixture = TestBed.createComponent(CenterFoodDrives);
   page = fixture.nativeElement;
   document.body.append(page);
   fixture.detectChanges();
@@ -72,7 +72,7 @@ afterEach(() => {
   }
 });
 
-describe('CenterStores', () => {
+describe('CenterFoodDrives', () => {
   it('merges stores and unanswered stores and allows validation even with unanswered stores', async () => {
     await openDrive();
 
