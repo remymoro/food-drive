@@ -7,6 +7,7 @@ import { createTestDatabase, type TestDatabase } from '@food-drive/shared-infras
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { useRunningApi } from '../testing/running-api.js';
 
+const AGEN = { login: 'agen', role: 'center', centerId: 'center-1' };
 const RIGHT = { login: 'agen', password: 'correct horse' };
 let test: TestDatabase;
 
@@ -67,7 +68,7 @@ describe('the session', () => {
   });
 
   it('says who is signed in', async () => {
-    expect(await read(cookieOf(await signIn()))).toEqual([200, { login: 'agen' }]);
+    expect(await read(cookieOf(await signIn()))).toEqual([200, AGEN]);
   });
 
   it('is not opened by a refusal', async () => {
@@ -125,7 +126,7 @@ describe('signing out', () => {
 
     await signOut(here);
 
-    expect(await read(there)).toEqual([200, { login: 'agen' }]);
+    expect(await read(there)).toEqual([200, AGEN]);
   });
 
   it.each(['', '__Host-session=invented'])('is no error with the cookie %j', async (cookie) => {
@@ -137,11 +138,11 @@ it('replaces the session of a browser that signs in again, and only on success',
   const first = cookieOf(await signIn());
 
   await signIn({ ...RIGHT, password: 'battery staple' }, first);
-  expect(await read(first)).toEqual([200, { login: 'agen' }]);
+  expect(await read(first)).toEqual([200, AGEN]);
 
   const second = cookieOf(await signIn(RIGHT, first));
   expect(await read(first)).toEqual(NOT_SIGNED_IN);
-  expect(await read(second)).toEqual([200, { login: 'agen' }]);
+  expect(await read(second)).toEqual([200, AGEN]);
 });
 
 it('stops a deactivated account from the very next request', async () => {
