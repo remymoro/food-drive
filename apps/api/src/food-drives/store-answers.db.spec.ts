@@ -156,6 +156,59 @@ describe('a correction of an answer', () => {
   });
 });
 
+describe('a store that another center takes over', () => {
+  const reassign = (body: unknown, store = 'market') =>
+    send('admin', 'POST', `${DRIVE}/stores/${store}/reassignment`, body);
+
+  it('is answered by its new center, and no longer by the first one', async () => {
+    await answer('north', 'market');
+
+    expect(await reassign({ toCenterId: 'south' })).toEqual(DONE);
+
+    expect((await answer('north', 'market', { participates: false }))[0]).toBe(403);
+    expect(await answer('south', 'market', { participates: false })).toEqual(DONE);
+    expect(await events()).toEqual([
+      { store_id: 'market', type: 'answered', participates: true, by: 'account-2' },
+      { store_id: 'market', type: 'reassigned', participates: null, by: 'account-1' },
+      { store_id: 'market', type: 'answered', participates: false, by: 'account-3' },
+    ]);
+  });
+
+  it('stays attached to its own center in the directory', async () => {
+    await reassign({ toCenterId: 'south' });
+
+    expect(
+      await test.query("SELECT center_id FROM directory.store WHERE id = 'market'"),
+    ).toEqual([{ center_id: 'north' }]);
+  });
+
+  it.each([
+    ['no center', {}, 400, 'request-invalid'],
+    ['one field too many', { toCenterId: 'south', by: 'north' }, 400, 'request-invalid'],
+    ['an unknown center', { toCenterId: 'nowhere' }, 404, 'center-not-found'],
+  ])('is refused with %s', async (_, body, status, code) => {
+    expect(await reassign(body)).toEqual([status, { code }]);
+    expect(await events()).toEqual([]);
+  });
+
+  it('must exist', async () => {
+    expect(await reassign({ toCenterId: 'south' }, 'nowhere')).toEqual([
+      404,
+      { code: 'store-not-found' },
+    ]);
+  });
+
+  it('can no longer move after the start', async () => {
+    await test.query("UPDATE food_drive.food_drive SET status = 'running'");
+
+    expect(await reassign({ toCenterId: 'south' })).toEqual([
+      422,
+      { code: 'food-drive-not-in-preparation' },
+    ]);
+    expect(await events()).toEqual([]);
+  });
+});
+
 describe('the stores that have not answered', () => {
   const silent = (login: Login) => send(login, 'GET', `${DRIVE}/unanswered-stores`);
   const corner = { id: 'corner', name: 'Corner', address: { street: '2 Main Street', postalCode: '00100', city: 'Lowtown' }, centerId: 'north' };
