@@ -114,6 +114,11 @@ apps/web                     the website, with Angular, Tailwind CSS and daisyUI
 apps/web-e2e                 the website in a real browser, with the real API
 libs/food-drive/domain       business rules, no framework and no database
 libs/food-drive/application  use cases and ports, tested with in-memory adapters
+  preparation                create a food drive, change it, start it
+  participation              which stores take part, before the start and during the food drive
+  weighing                   record and cancel a weighing
+  closing                    the end of a center, the closure, and what opens them again
+  ports                      what the use cases ask from the outside
 libs/food-drive/infrastructure  adapters that keep the food drive in PostgreSQL
 libs/identity                accounts and sign-in, with the same three zones
 libs/identity/web            the sign-in page, and who is signed in on this browser

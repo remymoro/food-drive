@@ -1,4 +1,4 @@
-import type { FoodDriveTransaction } from '../food-drive-transaction.js';
+import type { FoodDriveTransaction } from '../ports/food-drive-transaction.js';
 
 /** One action at a time. It undoes nothing: only the real database can. */
 export class InMemoryFoodDriveTransaction implements FoodDriveTransaction {

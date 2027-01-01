@@ -1,5 +1,5 @@
 import type { StoreListValidation } from '@food-drive/food-drive-domain';
-import type { StoreListValidationRepository } from '../store-list-validation.repository.js';
+import type { StoreListValidationRepository } from '../ports/store-list-validation.repository.js';
 
 export class InMemoryStoreListValidationRepository implements StoreListValidationRepository {
   readonly #validations: StoreListValidation[] = [];

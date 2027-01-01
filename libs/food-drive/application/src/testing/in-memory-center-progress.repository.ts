@@ -1,5 +1,5 @@
 import { CenterProgress, type CenterProgressSnapshot } from '@food-drive/food-drive-domain';
-import type { CenterProgressRepository } from '../center-progress.repository.js';
+import type { CenterProgressRepository } from '../ports/center-progress.repository.js';
 
 export class InMemoryCenterProgressRepository implements CenterProgressRepository {
   #rows: CenterProgressSnapshot[] = [];

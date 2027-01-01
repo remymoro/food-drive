@@ -1,0 +1,77 @@
+import type {
+  CenterProgressEvent,
+  FoodDriveStatus,
+  ParticipationStatus,
+} from '@food-drive/food-drive-domain';
+import type { Viewer } from '../viewer.js';
+
+/** What the screens show. Nothing here can be changed: actions go through the use cases. */
+export interface FoodDriveView {
+  id: string;
+  name: string;
+  /** Civil days, in Paris. */
+  startDay: string;
+  endDay: string;
+  status: FoodDriveStatus;
+  closureRequested: boolean;
+}
+
+/** What counts: the cancelled weighings do not. */
+export interface Totals {
+  weighings: number;
+  kilograms: number;
+}
+
+export interface StoreView extends Totals {
+  id: string;
+  name: string;
+  centerId: string;
+  status: ParticipationStatus;
+}
+
+export interface UnansweredStoreView {
+  id: string;
+  name: string;
+  centerId: string;
+}
+
+export interface CenterView extends Totals {
+  id: string;
+  name: string;
+  completed: boolean;
+  /** Who did it stays out: accounts are not for the screens of the others. */
+  history: { type: CenterProgressEvent['type']; at: string; reason?: string }[];
+}
+
+export interface WeighingView {
+  id: string;
+  number: number;
+  recordedAt: string;
+  lines: { productFamilyId: string; kilograms: number }[];
+  /** Present once cancelled: the weighing stays visible but no longer counts. */
+  cancellation?: { reason: string; at: string };
+}
+
+export interface ProductFamilyView {
+  id: string;
+  name: string;
+}
+
+/**
+ * Port: reads what the screens need. A center only sees its own stores and weighings; for
+ * it, those of the others do not exist. Refuses with `food-drive-not-found` or
+ * `store-not-found`, in the same way whether it is hidden or really absent.
+ */
+export interface FoodDriveReader {
+  /** The most recent first. Everybody sees them: they hold nothing of a center. */
+  foodDrives(): Promise<FoodDriveView[]>;
+  /** The stores that answered, or that the administrator added. */
+  stores(viewer: Viewer, foodDriveId: string): Promise<StoreView[]>;
+  /** The stores of the directory that gave no answer for this food drive. */
+  unansweredStores(viewer: Viewer, foodDriveId: string): Promise<UnansweredStoreView[]>;
+  /** The centers with a participating store. */
+  centers(viewer: Viewer, foodDriveId: string): Promise<CenterView[]>;
+  /** In the order of their numbers, cancelled ones included. */
+  weighings(viewer: Viewer, foodDriveId: string, storeId: string): Promise<WeighingView[]>;
+  productFamilies(): Promise<ProductFamilyView[]>;
+}
