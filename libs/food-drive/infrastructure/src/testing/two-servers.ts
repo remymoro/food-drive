@@ -1,37 +1,14 @@
-import {
-  type Adapters,
-  wireApplication,
-} from '@food-drive/food-drive-application/testing';
+import { wireApplication } from '@food-drive/food-drive-application';
 import type { Clock } from '@food-drive/shared-application';
 import { FixedClock, SequentialIds } from '@food-drive/shared-application/testing';
 import { type Database, openDatabase } from '@food-drive/shared-infrastructure';
 import { afterAll, beforeAll } from 'vitest';
-import {
-  PrismaCenterProgressRepository,
-  PrismaDirectory,
-  PrismaFoodDriveRepository,
-  PrismaFoodDriveTransaction,
-  PrismaNotificationRepository,
-  PrismaStoreListValidationRepository,
-  PrismaStoreParticipationRepository,
-  PrismaWeighingRepository,
-} from '../index.js';
+import { prismaAdapters, PrismaFoodDriveTransaction } from '../index.js';
 import { useFoodDriveDatabase } from './food-drive-database.js';
 
 /** The application on PostgreSQL. */
 export function serverOn(database: Database, clock: Clock) {
-  const adapters: Adapters = {
-    transaction: new PrismaFoodDriveTransaction(database),
-    drives: new PrismaFoodDriveRepository(database),
-    stores: new PrismaStoreParticipationRepository(database),
-    lists: new PrismaStoreListValidationRepository(database),
-    weighings: new PrismaWeighingRepository(database),
-    progresses: new PrismaCenterProgressRepository(database),
-    notifications: new PrismaNotificationRepository(database),
-    directory: new PrismaDirectory(database),
-    ids: new SequentialIds('drive'),
-    clock,
-  };
+  const adapters = prismaAdapters(database, new SequentialIds('drive'), clock);
   return { ...adapters, ...wireApplication(adapters) };
 }
 

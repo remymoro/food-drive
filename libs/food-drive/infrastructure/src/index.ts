@@ -7,3 +7,4 @@ export { PrismaDirectory } from './prisma-directory.js';
 export { PrismaWeighingRepository } from './prisma-weighing.repository.js';
 export { PrismaFoodDriveTransaction } from './prisma-food-drive-transaction.js';
 export { PrismaFoodDriveReader } from './prisma-food-drive-reader.js';
+export { prismaAdapters } from './prisma-adapters.js';

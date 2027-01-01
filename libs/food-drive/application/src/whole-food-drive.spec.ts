@@ -10,8 +10,8 @@ import {
   InMemoryStoreParticipationRepository,
   InMemoryWeighingRepository,
   playWholeFoodDrive,
-  wireApplication,
 } from './testing/index.js';
+import { wireApplication } from './wire-application.js';
 
 it('runs a whole food drive in memory', async () => {
   let now = '';
