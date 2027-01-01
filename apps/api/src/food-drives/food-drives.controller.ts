@@ -4,6 +4,7 @@ import type {
   FoodDriveReader,
   FoodDriveView,
   ProductFamilyView,
+  ProductView,
   StoreView,
   UnansweredStoreView,
   Viewer,
@@ -65,5 +66,17 @@ export class FoodDrivesController {
   @Get('product-families')
   productFamilies(): Promise<ProductFamilyView[]> {
     return this.reader.productFamilies();
+  }
+
+  @SignedIn()
+  @Get('products')
+  products(): Promise<ProductView[]> {
+    return this.reader.products();
+  }
+
+  @SignedIn()
+  @Get('products/:code')
+  product(@Param('code') code: string): Promise<ProductView> {
+    return this.reader.product(code);
   }
 }

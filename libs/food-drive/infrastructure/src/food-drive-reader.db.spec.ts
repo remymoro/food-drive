@@ -244,6 +244,30 @@ it("shows the product families in alphabetical order, accents included", async (
   expect(names).toEqual(["eau", "Épices", "Farine", "Rice"]);
 });
 
+describe("the products", () => {
+  const rice = { code: "D000214", subfamily: "Long rice", productFamilyId: "rice" };
+  beforeEach(() =>
+    test.current.query(`INSERT INTO directory.product (id, code, subfamily, product_family_id)
+      VALUES ('p-1', 'D000999', 'Round rice', 'rice'), ('p-2', 'D000214', 'Long rice', 'rice')
+      ON CONFLICT DO NOTHING`),
+  );
+
+  it("can all be read at once, to weigh later without the network", async () => {
+    expect(await read().products()).toEqual([
+      rice,
+      { code: "D000999", subfamily: "Round rice", productFamilyId: "rice" },
+    ]);
+  });
+
+  it.each(["D000214", " d000214 "])("are found by their code: %j", async (code) => {
+    expect(await read().product(code)).toEqual(rice);
+  });
+
+  it.each(["D000215", "D00021", "%"])("are never guessed: %j is unknown", async (code) => {
+    await expect(read().product(code)).rejects.toMatchObject({ code: "product-not-found" });
+  });
+});
+
 describe("the stores that have not answered", () => {
   const next = "drive-2028";
   /** Id and center of each silent store that the viewer sees. */

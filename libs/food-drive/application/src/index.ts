@@ -45,6 +45,7 @@ export type {
   FoodDriveReader,
   FoodDriveView,
   ProductFamilyView,
+  ProductView,
   StoreView,
   UnansweredStoreView,
   Totals,
