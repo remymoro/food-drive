@@ -18,6 +18,7 @@ import { CurrentSession, SpaceHeader } from '@food-drive/identity-web';
       </header>
       <fd-center-food-drives
         [foodDriveId]="selectedId()"
+        [owner]="session.account()?.accountId ?? ''"
         (selectionChanged)="select($event)"
       />
     </main>

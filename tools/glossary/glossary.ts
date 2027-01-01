@@ -35,6 +35,7 @@ export const GLOSSARY: readonly Term[] = [
   { french: 'poids', code: 'Weight', definition: 'What one line weighs, rounded up to the next kilogram.' },
   { french: 'ligne de pesée', code: 'WeighingLine', definition: 'One product and its weight, inside a weighing, with the code and the family of that day.' },
   { french: 'passage', code: 'Weighing', definition: 'One delivery weighed for one store, with its lines. Also called "pesée".' },
+  { french: 'lot en cours', code: 'Basket', definition: 'What a center has weighed for a store and not recorded yet. It stays on that computer.' },
   { french: 'passage annulé', code: 'CancelWeighing', definition: 'A weighing cancelled with a reason: still visible, no longer counted.' },
   { french: 'saisie tardive', code: 'LateEntry', definition: 'A weighing that arrives after the end. The center must be reopened first.' },
   { french: 'avancement d’un centre', code: 'CenterProgress', definition: 'Where a center stands in the entries of one food drive.' },

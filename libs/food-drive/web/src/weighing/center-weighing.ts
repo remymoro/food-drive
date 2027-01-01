@@ -1,7 +1,8 @@
 import { httpResource } from '@angular/common/http';
-import { Component, computed, effect, input, linkedSignal, output, signal, viewChild } from '@angular/core';
-import { possibleActionsSchema, productsSchema, storesSchema, type FoodDriveView, type StoreView } from '@food-drive/food-drive-contract';
+import { Component, computed, effect, inject, input, linkedSignal, output, signal, viewChild } from '@angular/core';
+import { possibleActionsSchema, productsSchema, storesSchema, type FoodDriveView } from '@food-drive/food-drive-contract';
 import { StoreIdentity } from '../participation/store-identity.js';
+import { BASKET_STORE, type Basket, type BasketHandle } from './basket-store.js';
 import { StorePicker } from './store-picker.js';
 import { StoreWeighings } from './store-weighings.js';
 import { WeighingEntry } from './weighing-entry.js';
@@ -33,10 +34,17 @@ import { WeighingEntry } from './weighing-entry.js';
         </p>
       }
 
+      @if (isBusyElsewhere()) {
+        <p class="rounded-lg border border-amber-300 bg-amber-50 p-4 text-base font-semibold text-warning" role="alert">
+          Une pesée est déjà ouverte dans un autre onglet de cet ordinateur. Continuez là-bas, ou
+          fermez-le : la saisie s’ouvrira ici toute seule.
+        </p>
+      }
+
       @if (chosen(); as store) {
         <div class="flex flex-wrap items-center justify-between gap-4 rounded-xl border-2 border-primary bg-[#e8f1fa] p-4">
           <div>
-            <p class="text-base text-slate-700">{{ canWeigh() ? 'Vous pesez pour' : 'Pesées de' }}</p>
+            <p class="text-base text-slate-700">{{ mayWeigh() || isResuming() ? 'Vous pesez pour' : 'Pesées de' }}</p>
             <fd-store-identity [name]="store.name" [address]="store.address" />
           </div>
           <button
@@ -54,9 +62,10 @@ import { WeighingEntry } from './weighing-entry.js';
             }
           </div>
         </div>
-        @if (canWeigh()) {
-          @if (products.hasValue()) {
+        @if (mayWeigh() || isResuming()) {
+          @if (products.hasValue() && handle(); as opened) {
             <fd-weighing-entry
+              [handle]="opened"
               [foodDriveId]="foodDrive().id"
               [store]="store"
               [products]="products.value()"
@@ -96,20 +105,22 @@ import { WeighingEntry } from './weighing-entry.js';
             Réessayer les magasins
           </button>
         </div>
-      } @else if (!stores.hasValue() || (!actions.hasValue() && !actions.error())) {
+      } @else if (!stores.hasValue() || (!actions.hasValue() && !actions.error()) || (!handle() && !isBusyElsewhere())) {
         <p class="text-base text-slate-700" role="status">Chargement de la pesée…</p>
       } @else if (participating().length === 0) {
         <p class="rounded-xl border border-base-300 p-5 text-base text-slate-700">
           Aucun de vos magasins ne participe à cette collecte.
         </p>
       } @else {
-        <fd-store-picker [stores]="participating()" [canWeigh]="canWeigh()" (chosen)="chosen.set($event)" />
+        <fd-store-picker [stores]="participating()" [canWeigh]="mayWeigh()" (chosen)="chosen.set($event)" />
       }
     </section>
   `,
 })
 export class CenterWeighing {
   readonly foodDrive = input.required<FoodDriveView>();
+  /** Whose baskets these are: another account on this computer never sees them. */
+  readonly owner = input.required<string>();
   /** A store is chosen: nothing else should take the eye. */
   readonly focused = output<boolean>();
 
@@ -125,18 +136,45 @@ export class CenterWeighing {
     this.actions.hasValue() ? (this.actions.value().centers[0]?.actions ?? []) : [],
   );
   protected readonly canWeigh = computed(() => this.centerActions().includes('weigh'));
+  /** The other tab has the lot: this one only reads meanwhile. */
+  protected readonly mayWeigh = computed(() => this.canWeigh() && !this.isBusyElsewhere());
   protected readonly canCancel = computed(() => this.centerActions().includes('cancel-weighing'));
   protected readonly weighings = viewChild(StoreWeighings);
   protected readonly participating = computed(() =>
     this.stores.hasValue() ? this.stores.value().filter(({ status }) => status === 'participates') : [],
   );
+  private readonly basketKey = computed(() => `${this.owner()} ${this.foodDriveId()}`);
+  protected readonly handle = signal<BasketHandle | undefined>(undefined);
+  protected readonly isBusyElsewhere = signal(false);
+
   /** Kept as it was chosen: a lot in progress does not depend on another read. */
-  protected readonly chosen = linkedSignal(() => {
-    this.foodDriveId();
-    return undefined as StoreView | undefined;
+  protected readonly chosen = linkedSignal<{ id: string; left?: Basket['store'] }, Basket['store'] | undefined>({
+    source: () => ({ id: this.foodDriveId(), left: this.handle()?.basket?.store }),
+    computation: ({ id, left }, previous) =>
+      left ?? (id === previous?.source.id ? previous?.value : undefined),
   });
+  /** A lot was left here: it is shown to the end, even if the entries were closed meanwhile. */
+  protected readonly isResuming = linkedSignal(() => this.handle()?.basket !== undefined);
   private readonly hasPending = signal(false);
   protected readonly isBlocked = signal(false);
+  private readonly baskets = inject(BASKET_STORE);
+  private readonly holdBasket = effect((onCleanup) => {
+    const key = this.basketKey();
+    const turn = new AbortController();
+    onCleanup(() => turn.abort());
+    this.handle.set(undefined);
+    this.isBusyElsewhere.set(false);
+    void this.baskets
+      .open(key, () => this.isBusyElsewhere.set(true), turn.signal)
+      .then((handle) => {
+        if (!turn.signal.aborted) {
+          this.isBusyElsewhere.set(false);
+          this.handle.set(handle);
+        }
+      })
+      // Only when this page lets its turn go before having had it.
+      .catch(() => undefined);
+  });
   private readonly syncFocused = effect(() => this.focused.emit(this.chosen() !== undefined));
 
   reload(): void {
@@ -149,6 +187,7 @@ export class CenterWeighing {
     this.isBlocked.set(this.hasPending());
     if (!this.hasPending()) {
       this.chosen.set(undefined);
+      this.isResuming.set(false);
       this.reload();
     }
   }

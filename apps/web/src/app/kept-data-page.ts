@@ -40,6 +40,13 @@ const KEPT: readonly KeptData[] = [
       'Six mois. Les lignes plus anciennes sont effacées dès que le journal reçoit une nouvelle ligne.',
   },
   {
+    title: 'Le lot en cours de pesée',
+    what: 'Seulement sur l’ordinateur qui pèse : le magasin, les produits et les poids qui ne sont pas encore enregistrés.',
+    why: 'Ne rien perdre si la page se ferme ou si l’ordinateur s’éteint.',
+    howLong:
+      'Jusqu’à son enregistrement, ou jusqu’à ce que ses produits soient retirés. La déconnexion ne l’efface pas, mais un autre compte ne le voit pas sur le site.',
+  },
+  {
     title: 'La collecte',
     what: 'Les pesées, les réponses des magasins et les clôtures, avec la date et le compte qui les a saisies.',
     why: 'Connaître les résultats de la collecte et corriger une erreur.',
