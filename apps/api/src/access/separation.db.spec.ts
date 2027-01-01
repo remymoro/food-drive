@@ -61,6 +61,14 @@ describe('a center that asks for what belongs to another one', () => {
 
 /** What each route that changes something answers to south, when it aims at north. */
 const CHANGING_ANOTHER_CENTER: Record<string, { body?: unknown; status?: number; answer: string }> = {
+  'POST /api/food-drives': {
+    body: { name: 'Mine', startDay: '2099-02-05', endDay: '2099-03-15' },
+    answer: 'not-allowed',
+  },
+  'PUT /api/food-drives/:foodDriveId': {
+    body: { name: 'Mine', startDay: '2099-02-05', endDay: '2099-03-15' },
+    answer: 'not-allowed',
+  },
   'POST /api/food-drives/:foodDriveId/start': { answer: 'not-allowed' },
   'POST /api/food-drives/:foodDriveId/centers/:centerId/force-completion': {
     answer: 'not-allowed',
