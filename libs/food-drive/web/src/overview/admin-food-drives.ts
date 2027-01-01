@@ -53,7 +53,7 @@ import { FoodDriveForm } from '../preparation/food-drive-form.js';
         />
       }
 
-      @if (foodDrives.isLoading()) {
+      @if (foodDrives.isLoading() && !foodDrives.hasValue()) {
         <p class="fd-card p-5 text-base font-semibold text-slate-700" role="status">
           Chargement des collectes…
         </p>
@@ -148,7 +148,7 @@ import { FoodDriveForm } from '../preparation/food-drive-form.js';
             }
           </div>
 
-          @if (actions.isLoading()) {
+          @if (actions.isLoading() && !actions.hasValue()) {
             <p class="text-base font-semibold text-slate-700" role="status">
               Chargement des actions possibles…
             </p>
@@ -214,7 +214,7 @@ import { FoodDriveForm } from '../preparation/food-drive-form.js';
               <h3 class="text-xl font-extrabold text-base-content">
                 Validation des listes de magasins
               </h3>
-              @if (storeLists.isLoading()) {
+              @if (storeLists.isLoading() && !storeLists.hasValue()) {
                 <p class="text-base text-slate-700" role="status">Chargement des listes…</p>
               } @else if (storeLists.error()) {
                 <div class="fd-alert-error grid gap-3" role="alert">
@@ -266,7 +266,7 @@ import { FoodDriveForm } from '../preparation/food-drive-form.js';
               <h3 class="text-xl font-extrabold text-base-content">
                 Saisies des centres participants
               </h3>
-              @if (centers.isLoading()) {
+              @if (centers.isLoading() && !centers.hasValue()) {
                 <p class="text-base text-slate-700" role="status">Chargement des centres…</p>
               } @else if (centers.error()) {
                 <div class="fd-alert-error grid gap-3" role="alert">
@@ -356,7 +356,7 @@ export class AdminFoodDrives {
   protected readonly centers = httpResource(() => this.request('centers'), { parse: centersSchema.parse });
   protected readonly canEdit = computed(() => !this.actions.isLoading() && this.actions.hasValue()
     && this.actions.value().foodDrive.includes('edit'));
-  protected readonly canCorrect = computed(() => !this.actions.isLoading() && this.actions.hasValue()
+  protected readonly canCorrect = computed(() => this.actions.hasValue()
     && this.actions.value().foodDrive.includes('correct-store-answer'));
   protected readonly validatedLists = computed(() =>
     this.storeLists.hasValue() ? this.storeLists.value().filter((list) => list.validatedAt).length : 0);

@@ -137,4 +137,43 @@ describe('AdminStores', () => {
 
     expect(page.textContent).not.toContain('Réponse corrigée.');
   });
+
+  it('keeps the list during the reload, and confirms in the card of the corrected store', async () => {
+    await openStores(true);
+    const card = [...page.querySelectorAll('li')].find((row) => row.textContent?.includes('Marché du Centre'))!;
+    const inCard = (text: string) =>
+      [...card.querySelectorAll('button')].find((item) => item.textContent?.trim() === text);
+    inCard('Corriger la réponse')!.click();
+    await tick();
+    const reasonInput = card.querySelector<HTMLInputElement>('#correction-reason')!;
+    reasonInput.value = 'Fermé pour travaux';
+    reasonInput.dispatchEvent(new Event('input'));
+    await tick();
+    inCard('Enregistrer la correction')!.click();
+    await tick();
+    await answer('/api/food-drives/drive/stores/store-1/correction', null, 204);
+    await tick();
+
+    // The three reads are on their way: nothing leaves the screen.
+    expect(page.contains(card)).toBe(true);
+    expect(page.textContent).toContain('Épicerie du Sud');
+    expect(page.textContent).not.toContain('Chargement des magasins…');
+    expect(card.textContent).toContain('Réponse corrigée.');
+    expect(document.activeElement).toBe(inCard('Corriger la réponse'));
+
+    // One read arrives before the other: no half-updated list.
+    await answer('/api/food-drives/drive/unanswered-stores', []);
+    expect(page.textContent).toContain('Épicerie du Sud');
+    await answer('/api/food-drives/drive/stores', [
+      { id: 'store-1', name: 'Marché du Centre', address, centerId: 'north', status: 'declines', weighings: 0, kilograms: 0 },
+      { id: 'store-2', name: 'Épicerie du Sud', address, centerId: 'south', status: 'unanswered', weighings: 0, kilograms: 0 },
+    ]);
+    await answer('/api/centers', [
+      { id: 'north', name: 'Centre Nord' },
+      { id: 'south', name: 'Centre Sud' },
+    ]);
+    expect(page.contains(card)).toBe(true);
+    expect(card.textContent).toContain('Ne participe pas');
+    expect(document.activeElement).toBe(inCard('Corriger la réponse'));
+  });
 });

@@ -130,6 +130,7 @@ test('a center answers, validates with unanswered stores, uses Back and mobile, 
   await marketRow.getByRole('button', { name: 'Ne participe pas', exact: true }).click();
   await marketRow.getByLabel('Raison de la correction').fill('Fermé pour travaux');
   await marketRow.getByRole('button', { name: 'Enregistrer la correction' }).click();
-  await expect(storesSection.getByText('Réponse corrigée.')).toBeVisible();
+  await expect(marketRow.getByText('Réponse corrigée.')).toBeInViewport();
+  await expect(marketRow.getByRole('button', { name: 'Corriger la réponse' })).toBeFocused();
   await expect(marketRow.getByText('Ne participe pas', { exact: true })).toBeVisible();
 });
