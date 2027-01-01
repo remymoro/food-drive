@@ -87,6 +87,8 @@ async function world() {
       start: () => app.start.execute(foodDriveId),
       'add-store': () =>
         app.add.execute({ foodDriveId, storeId: 'shop', reason, addedBy: 'x' }),
+      'remove-store': () =>
+        app.remove.execute({ foodDriveId, storeId: 'corner', reason, removedBy: 'x' }),
       'approve-closure': () => app.approve.execute({ foodDriveId, approvedBy: 'x' }),
       reopen: () => app.reopen.execute({ foodDriveId, reason, reopenedBy: 'x' }),
     } satisfies Record<FoodDriveAction, () => Promise<unknown>>,
@@ -120,6 +122,7 @@ const SITUATIONS: Record<string, (world: World) => Promise<unknown>> = {
   'just created': async () => {},
   'waiting for its first day': async (w) => {
     await w.answer('north', 'market');
+    await w.answer('north', 'corner');
     await w.answer('south', 'plaza');
     await w.validate('north');
   },

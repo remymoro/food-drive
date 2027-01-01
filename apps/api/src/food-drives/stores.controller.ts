@@ -100,4 +100,18 @@ export class StoresController {
     const { reason } = readTexts(body, 'reason');
     return this.actions.add.execute({ foodDriveId, storeId, reason, addedBy: accountId });
   }
+
+  /** A store leaves after the start, as long as nothing was weighed for it. */
+  @ForAdministrator()
+  @Post('stores/:storeId/removal')
+  @HttpCode(204)
+  remove(
+    @CurrentAccount() { accountId }: SignedInAccount,
+    @Param('foodDriveId') foodDriveId: string,
+    @Param('storeId') storeId: string,
+    @Body() body: unknown,
+  ): Promise<void> {
+    const { reason } = readTexts(body, 'reason');
+    return this.actions.remove.execute({ foodDriveId, storeId, reason, removedBy: accountId });
+  }
 }
