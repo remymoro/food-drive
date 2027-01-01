@@ -20,6 +20,8 @@ test('a center signs in, and no script of the page can read its session', async 
 
 test('the keyboard is enough, even after a mistake', async ({ page }) => {
   await page.goto('/');
+  // The keyboard does not wait for the page, unlike a click.
+  await expect(button(page)).toBeVisible();
   await page.keyboard.press('Tab');
   await page.keyboard.type(NORTH);
   await page.keyboard.press('Tab');
