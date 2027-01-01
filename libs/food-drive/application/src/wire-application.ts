@@ -1,35 +1,33 @@
 import type { Clock, IdGenerator } from '@food-drive/shared-application';
-import {
-  AddStoreDuringFoodDrive,
-  ApproveClosure,
-  CancelClosureRequest,
-  CancelWeighing,
-  type CenterProgressRepository,
-  CompleteCenter,
-  CorrectStoreAnswer,
-  CreateFoodDrive,
-  DeclareStoreParticipation,
-  type Directory,
-  EditFoodDrive,
-  ForceCenterCompletion,
-  type FoodDriveRepository,
-  type FoodDriveTransaction,
-  ListPendingCenters,
-  type NotificationRepository,
-  NotifyCentersOfStart,
-  ReassignStore,
-  RecordWeighing,
-  RemoveStoreDuringFoodDrive,
-  ReopenCenter,
-  ReopenFoodDrive,
-  RequestClosure,
-  StartFoodDrive,
-  type StoreListValidationRepository,
-  type StoreParticipationRepository,
-  ValidateStoreList,
-  type WeighingRepository,
-} from '../index.js';
-import { InMemoryEventBus } from './in-memory-event-bus.js';
+import { AddStoreDuringFoodDrive } from './add-store-during-food-drive.js';
+import { ApproveClosure } from './approve-closure.js';
+import { CancelClosureRequest } from './cancel-closure-request.js';
+import { CancelWeighing } from './cancel-weighing.js';
+import type { CenterProgressRepository } from './center-progress.repository.js';
+import { CompleteCenter } from './complete-center.js';
+import { CorrectStoreAnswer } from './correct-store-answer.js';
+import { CreateFoodDrive } from './create-food-drive.js';
+import { DeclareStoreParticipation } from './declare-store-participation.js';
+import type { Directory } from './directory.js';
+import { EditFoodDrive } from './edit-food-drive.js';
+import { EventBus } from './event-bus.js';
+import type { FoodDriveTransaction } from './food-drive-transaction.js';
+import type { FoodDriveRepository } from './food-drive.repository.js';
+import { ForceCenterCompletion } from './force-center-completion.js';
+import { ListPendingCenters } from './list-pending-centers.js';
+import type { NotificationRepository } from './notification.repository.js';
+import { NotifyCentersOfStart } from './notify-centers-of-start.js';
+import { ReassignStore } from './reassign-store.js';
+import { RecordWeighing } from './record-weighing.js';
+import { RemoveStoreDuringFoodDrive } from './remove-store-during-food-drive.js';
+import { ReopenCenter } from './reopen-center.js';
+import { ReopenFoodDrive } from './reopen-food-drive.js';
+import { RequestClosure } from './request-closure.js';
+import { StartFoodDrive } from './start-food-drive.js';
+import type { StoreListValidationRepository } from './store-list-validation.repository.js';
+import type { StoreParticipationRepository } from './store-participation.repository.js';
+import { ValidateStoreList } from './validate-store-list.js';
+import type { WeighingRepository } from './weighing.repository.js';
 
 export interface Adapters {
   transaction: FoodDriveTransaction;
@@ -44,7 +42,7 @@ export interface Adapters {
   clock: Clock;
 }
 
-/** Every use case, wired together as the application will do. */
+/** Every use case with its listeners. The program and the tests share it: none is forgotten. */
 export function wireApplication({
   transaction,
   drives,
@@ -57,7 +55,7 @@ export function wireApplication({
   ids,
   clock,
 }: Adapters) {
-  const events = new InMemoryEventBus();
+  const events = new EventBus();
   const requestClosure = new RequestClosure(drives, stores, progresses);
   events.subscribe('food-drive-started', new NotifyCentersOfStart(directory, notifications));
   events.subscribe('center-completed', requestClosure);
