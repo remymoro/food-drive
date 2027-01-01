@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import { useTwoCenters } from '../testing/two-centers.js';
 
@@ -59,7 +60,7 @@ describe('a center that asks for what belongs to another one', () => {
 });
 
 /** What each route that changes something answers to south, when it aims at north. */
-const CHANGING_ANOTHER_CENTER: Record<string, { body?: unknown; answer: string }> = {
+const CHANGING_ANOTHER_CENTER: Record<string, { body?: unknown; status?: number; answer: string }> = {
   'POST /api/food-drives/:foodDriveId/start': { answer: 'not-allowed' },
   'POST /api/food-drives/:foodDriveId/centers/:centerId/force-completion': {
     answer: 'not-allowed',
@@ -73,7 +74,27 @@ const CHANGING_ANOTHER_CENTER: Record<string, { body?: unknown; answer: string }
     body: { reason: 'Forgotten parcels' },
     answer: 'not-allowed',
   },
+  'PUT /api/food-drives/:foodDriveId/stores/:storeId/weighings/:weighingId': {
+    body: { lines: [{ productFamilyId: 'rice', kilograms: 1 }] },
+    answer: 'store-managed-by-another-center',
+  },
+  'POST /api/weighings/:weighingId/cancel': {
+    body: { reason: 'Not mine' },
+    answer: 'weighing-of-another-center',
+  },
+  // It always acts on the center of the session: nobody can name another one.
+  'POST /api/food-drives/:foodDriveId/complete': {
+    body: { centerId: 'north' },
+    status: 400,
+    answer: 'request-invalid',
+  },
 };
+
+/** A new weighing needs a new id. */
+const target = (path: string) =>
+  ofNorth(path.replace('weighings/:weighingId', (found) =>
+    path.endsWith('/cancel') ? found : `weighings/${randomUUID()}`,
+  ));
 
 describe('a center that acts on what belongs to another one', () => {
   const everything = async () => {
@@ -89,13 +110,13 @@ describe('a center that acts on what belongs to another one', () => {
 
   it.each(Object.entries(CHANGING_ANOTHER_CENTER))(
     'changes nothing with %s',
-    async (route, { body, answer }) => {
+    async (route, { body, status: expected = 403, answer }) => {
       const before = await everything();
       const [method = '', path = ''] = route.split(' ');
 
-      const [status, text] = await send('south', method, ofNorth(path), body);
+      const [status, text] = await send('south', method, target(path), body);
 
-      expect([status, JSON.parse(text)]).toEqual([403, { code: answer }]);
+      expect([status, JSON.parse(text)]).toEqual([expected, { code: answer }]);
       expect(await everything()).toEqual(before);
     },
   );

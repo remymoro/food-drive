@@ -1,15 +1,29 @@
 import { BadRequestException } from '@nestjs/common';
 
+/** Whether this is an object with these fields, all of them and nothing else. */
+export function hasExactly<Name extends string>(
+  value: unknown,
+  ...names: Name[]
+): value is Record<Name, unknown> {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+    return false;
+  }
+  const fields = Object.keys(value);
+  return fields.length === names.length && names.every((name) => fields.includes(name));
+}
+
 /** Takes these texts out of a body, and refuses it when one is missing or anything is added. */
 export function readTexts<Name extends string>(
   body: unknown,
   ...names: Name[]
 ): Record<Name, string> {
-  const fields = typeof body === 'object' && body !== null ? Object.entries(body) : [];
-  const isExpected = ([name, value]: [string, unknown]) =>
-    (names as string[]).includes(name) && typeof value === 'string';
-  if (fields.length !== names.length || !fields.every(isExpected)) {
+  if (!hasExactly(body, ...names) || !Object.values(body).every(isText)) {
     throw new BadRequestException();
   }
-  return Object.fromEntries(fields) as Record<Name, string>;
+  return body as Record<Name, string>;
+}
+
+/** PostgreSQL cannot keep the character zero. */
+function isText(value: unknown): boolean {
+  return typeof value === 'string' && !value.includes('\0');
 }
