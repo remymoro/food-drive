@@ -13,6 +13,10 @@ export class InMemorySessionRepository implements SessionRepository {
     return row && Session.restore(row);
   }
 
+  async remove(token: string): Promise<void> {
+    this.#rows.delete(token);
+  }
+
   async removeOver(now: Date): Promise<void> {
     for (const [token, row] of this.#rows) {
       if (Session.restore(row).isOver(now)) {

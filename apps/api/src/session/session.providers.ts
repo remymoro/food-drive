@@ -1,5 +1,5 @@
 import type { Provider } from '@nestjs/common';
-import { Identify, OpenSession, SignIn } from '@food-drive/identity-application';
+import { Identify, OpenSession, SignIn, SignOut } from '@food-drive/identity-application';
 import {
   Argon2PasswordHasher,
   PrismaAccountRepository,
@@ -36,5 +36,10 @@ export const sessionProviders: Provider[] = [
         new PrismaAccountRepository(database),
         clock,
       ),
+  },
+  {
+    provide: SignOut,
+    inject: [DATABASE],
+    useFactory: (database: Database) => new SignOut(new PrismaSessionRepository(database)),
   },
 ];

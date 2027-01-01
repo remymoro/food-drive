@@ -31,10 +31,10 @@ const { call } = useRunningApi(() => ({
   database: test.database,
   controllers: [TrialController],
 }));
-const signIn = (body = RIGHT) =>
+const signIn = (body = RIGHT, cookie = '') =>
   call('/api/session', {
     method: 'POST',
-    headers: { 'content-type': 'application/json' },
+    headers: { 'content-type': 'application/json', cookie },
     body: JSON.stringify(body),
   });
 /** What the browser sends back afterwards. */
@@ -93,4 +93,51 @@ describe('the session', () => {
 
     expect(await read(cookie, '/api/trial/forgotten')).toEqual([403, { code: 'not-allowed' }]);
   });
+});
+
+describe('signing out', () => {
+  const signOut = (cookie: string) =>
+    call('/api/session', { method: 'DELETE', headers: { cookie } });
+
+  it('ends the session for good, and removes the cookie', async () => {
+    const cookie = cookieOf(await signIn());
+
+    const response = await signOut(cookie);
+
+    expect(response.status).toBe(204);
+    const [removed = ''] = response.headers.getSetCookie();
+    expect(removed.split('; ').sort()).toEqual([
+      'Expires=Thu, 01 Jan 1970 00:00:00 GMT',
+      'HttpOnly',
+      'Path=/',
+      'SameSite=Strict',
+      'Secure',
+      '__Host-session=',
+    ]);
+    expect(await read(cookie)).toEqual(NOT_SIGNED_IN);
+  });
+
+  it('leaves the other browsers of the center signed in', async () => {
+    const here = cookieOf(await signIn());
+    const there = cookieOf(await signIn());
+
+    await signOut(here);
+
+    expect(await read(there)).toEqual([200, { login: 'agen' }]);
+  });
+
+  it.each(['', '__Host-session=invented'])('is no error with the cookie %j', async (cookie) => {
+    expect((await signOut(cookie)).status).toBe(204);
+  });
+});
+
+it('replaces the session of a browser that signs in again, and only on success', async () => {
+  const first = cookieOf(await signIn());
+
+  await signIn({ ...RIGHT, password: 'battery staple' }, first);
+  expect(await read(first)).toEqual([200, { login: 'agen' }]);
+
+  const second = cookieOf(await signIn(RIGHT, first));
+  expect(await read(first)).toEqual(NOT_SIGNED_IN);
+  expect(await read(second)).toEqual([200, { login: 'agen' }]);
 });

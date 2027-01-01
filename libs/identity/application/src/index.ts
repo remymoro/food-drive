@@ -7,3 +7,4 @@ export { Identify, type SignedInAccount } from './identify.js';
 export { type OpenedSession, OpenSession } from './open-session.js';
 export type { SessionRepository } from './session.repository.js';
 export type { TokenGenerator } from './token-generator.js';
+export { SignOut } from './sign-out.js';

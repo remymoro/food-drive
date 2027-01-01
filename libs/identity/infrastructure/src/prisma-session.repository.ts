@@ -19,6 +19,12 @@ export class PrismaSessionRepository implements SessionRepository {
     return row ? Session.restore(row) : undefined;
   }
 
+  async remove(token: string): Promise<void> {
+    await connectionOf(this.database).session.deleteMany({
+      where: { tokenHash: hashOf(token) },
+    });
+  }
+
   async removeOver(now: Date): Promise<void> {
     await connectionOf(this.database).session.deleteMany({ where: { expiresAt: { lte: now } } });
   }

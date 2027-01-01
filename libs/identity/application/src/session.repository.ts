@@ -7,6 +7,7 @@ import type { Session } from '@food-drive/identity-domain';
 export interface SessionRepository {
   add(token: string, session: Session): Promise<void>;
   find(token: string): Promise<Session | undefined>;
+  remove(token: string): Promise<void>;
   /** Removes the sessions that were over at this instant. */
   removeOver(now: Date): Promise<void>;
 }

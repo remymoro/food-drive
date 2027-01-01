@@ -44,7 +44,7 @@ describe('a route', () => {
   });
 });
 
-it('has two real public routes: the health of the API, and signing in', async () => {
+it('has three real public routes: the health of the API, signing in and signing out', async () => {
   const real = routes().filter(({ path }) => !path.startsWith('/api/trial/'));
   const open: string[] = [];
   for (const { method, path } of real) {
@@ -55,5 +55,5 @@ it('has two real public routes: the health of the API, and signing in', async ()
   }
 
   expect(routes().length).toBeGreaterThan(real.length);
-  expect(open).toEqual(['GET /api/health', 'POST /api/session']);
+  expect(open).toEqual(['GET /api/health', 'POST /api/session', 'DELETE /api/session']);
 });
