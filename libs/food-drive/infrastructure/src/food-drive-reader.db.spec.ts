@@ -249,6 +249,22 @@ it("shows the product families in alphabetical order, accents included", async (
   expect(names).toEqual(["eau", "Épices", "Farine", "Rice"]);
 });
 
+it("always gives the stores in the same order, down to the last detail", async () => {
+  // Written in the opposite order, so that luck is not enough.
+  await test.current.query(`INSERT INTO directory.store
+    (id, name, center_id, street, postal_code, city) VALUES
+    ('s-5', 'Same', 'north', 'B', '00200', 'Town'), ('s-4', 'Same', 'north', 'A', '00200', 'Town'),
+    ('s-3', 'Same', 'north', 'A', '00200', 'Town'), ('s-2', 'Same', 'north', 'A', '00100', 'Town'),
+    ('s-1', 'Same', 'north', 'Z', '00900', 'Aville')`);
+
+  const ids = (await read().unansweredStores(north, "drive-2028"))
+    .filter(({ name }) => name === "Same")
+    .map(({ id }) => id);
+
+  expect(ids).toEqual(["s-1", "s-2", "s-3", "s-4", "s-5"]);
+  await test.current.query("DELETE FROM directory.store WHERE name = 'Same'");
+});
+
 describe("the products", () => {
   const rice = { id: "rice", code: "D000214", name: "Long rice", productFamilyId: "starches" };
   const other = { id: "other", code: "D000999", name: "Other", productFamilyId: "starches" };

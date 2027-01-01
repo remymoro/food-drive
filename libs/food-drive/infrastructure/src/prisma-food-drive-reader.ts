@@ -17,6 +17,11 @@ import { connectionOf, type Database } from '@food-drive/shared-infrastructure';
 import { PrismaCenterProgressRepository } from './prisma-center-progress.repository.js';
 import { PrismaStoreParticipationRepository } from './prisma-store-participation.repository.js';
 
+interface Named {
+  readonly id: string;
+  readonly name: string;
+}
+
 const NOTHING: Totals = { weighings: 0, kilograms: 0 };
 /** For a store that left the directory, which nothing allows today. */
 const NO_ADDRESS: AddressView = { street: '', postalCode: '', city: '' };
@@ -200,14 +205,28 @@ function nameAndAddress({ name, street, postalCode, city }: AddressView & { name
 }
 
 function byNameThenAddress(
-  one: { name: string; address: AddressView },
-  other: { name: string; address: AddressView },
+  one: Named & { address: AddressView },
+  other: Named & { address: AddressView },
 ): number {
-  const text = ({ city, street }: AddressView) => ({ name: `${city} ${street}` });
-  return byName(one, other) || byName(text(one.address), text(other.address));
+  return (
+    asRead(one.name, other.name) ||
+    asRead(one.address.city, other.address.city) ||
+    asRead(one.address.postalCode, other.address.postalCode) ||
+    asRead(one.address.street, other.address.street) ||
+    byId(one, other)
+  );
+}
+
+function byName(one: Named, other: Named): number {
+  return asRead(one.name, other.name) || byId(one, other);
 }
 
 /** As a French reader expects: accents and capitals do not count first. */
-function byName(one: { name: string }, other: { name: string }): number {
-  return one.name.localeCompare(other.name, 'fr');
+function asRead(one: string, other: string): number {
+  return one.localeCompare(other, 'fr');
+}
+
+/** Settles what nothing else tells apart, so that a list never changes its order. */
+function byId(one: Named, other: Named): number {
+  return one.id < other.id ? -1 : Number(one.id > other.id);
 }
