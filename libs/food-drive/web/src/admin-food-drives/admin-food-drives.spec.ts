@@ -1,0 +1,160 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { TestBed, type ComponentFixture } from '@angular/core/testing';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { AdminFoodDrives } from './admin-food-drives.js';
+
+let api: HttpTestingController;
+let fixture: ComponentFixture<AdminFoodDrives>;
+let page: HTMLElement;
+const drive = { id: 'drive', name: 'Autumn', startDay: '2027-10-01', endDay: '2027-10-03', status: 'preparation', closureRequested: false };
+const tick = async () => { await new Promise(resolve => setTimeout(resolve)); fixture.detectChanges(); };
+const button = (text: string) => [...page.querySelectorAll('button')].find(b => b.textContent?.includes(text));
+const answer = async (url: string, body: object | null, status = 200) => {
+  api.expectOne(url).flush(body, { status, statusText: 'test' });
+  await tick();
+};
+async function open(actions: string[] = ['edit']) {
+  await answer('/api/food-drives', [drive]);
+  button('Autumn')!.click();
+  await tick();
+  await answer('/api/food-drives/drive/possible-actions', { foodDrive: actions, centers: [] });
+  await answer('/api/food-drives/drive/store-lists', [{ centerId: 'north', name: 'North' }]);
+  await answer('/api/food-drives/drive/centers', []);
+}
+async function fill(name: string, startDay: string, endDay: string) {
+  for (const [id, value] of Object.entries({ name, startDay, endDay })) {
+    const input = page.querySelector<HTMLInputElement>(`#${id}`)!;
+    input.value = value;
+    input.dispatchEvent(new Event('input'));
+  }
+  await tick();
+  button('Enregistrer')!.click();
+  await tick();
+}
+
+beforeEach(async () => {
+  TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
+  api = TestBed.inject(HttpTestingController);
+  fixture = TestBed.createComponent(AdminFoodDrives);
+  page = fixture.nativeElement;
+  document.body.append(page);
+  fixture.detectChanges();
+  await tick();
+});
+afterEach(() => { try { api.verify(); } finally { page.remove(); TestBed.resetTestingModule(); } });
+
+describe('the administrator follows food drives', () => {
+  it('explains an empty list and does not grant creation itself', async () => {
+    await answer('/api/food-drives', []);
+    expect(page.textContent).toContain('Aucune collecte');
+    expect(button('Créer')).toBeUndefined();
+  });
+  it('offers retry on a failed or malformed read', async () => {
+    await answer('/api/food-drives', { invalid: true });
+    expect(page.textContent).toContain('Impossible de charger');
+    button('Réessayer')!.click();
+    await tick();
+    await answer('/api/food-drives', [drive]);
+    expect(button('Autumn')).toBeDefined();
+  });
+  it('does not infer edit rights from preparation status', async () => {
+    await open([]);
+    expect(button('Modifier')).toBeUndefined();
+    expect(page.textContent).toContain('North');
+    expect(page.textContent).toContain('Non validée');
+    expect(page.textContent).toContain('Aucun centre participant');
+  });
+  it('shows completion, totals and history returned by the API', async () => {
+    await answer('/api/food-drives', [{ ...drive, status: 'correcting', closureRequested: true }]);
+    button('Autumn')!.click(); await tick();
+    await answer('/api/food-drives/drive/possible-actions', { foodDrive: [], centers: [] });
+    await answer('/api/food-drives/drive/store-lists', [{ centerId: 'north', name: 'North', validatedAt: '2027-10-01T12:00:00Z' }]);
+    await answer('/api/food-drives/drive/centers', [{ id: 'north', name: 'North', completed: true, weighings: 2, kilograms: 15, history: [{ type: 'reopened', at: '2027-10-04T10:00:00Z', reason: 'Forgotten delivery' }] }]);
+    expect(page.textContent).toContain('Clôture demandée');
+    expect(page.textContent).toContain('Terminées');
+    expect(page.textContent).toContain('15 kg');
+    expect(page.textContent).toContain('Forgotten delivery');
+  });
+  it('keeps edits after a refusal and refreshes the API actions', async () => {
+    await open(); button('Modifier')!.click(); await tick();
+    await fill('Updated', '2027-10-01', '2027-10-04');
+    const request = api.expectOne('/api/food-drives/drive');
+    expect(request.request.method).toBe('PUT');
+    expect(request.request.body).toEqual({ name: 'Updated', startDay: '2027-10-01', endDay: '2027-10-04' });
+    request.flush({ code: 'food-drive-not-in-preparation' }, { status: 422, statusText: 'test' });
+    await tick();
+    expect(page.querySelector<HTMLInputElement>('#name')!.value).toBe('Updated');
+    expect(page.textContent).toContain('plus en préparation');
+    await answer('/api/food-drives/drive/possible-actions', { foodDrive: [], centers: [] });
+    expect(button('Enregistrer')?.disabled).toBe(true);
+  });
+  it('creates only once, then reloads the list', async () => {
+    fixture.componentRef.setInput('canCreate', true);
+    await answer('/api/food-drives', []);
+    button('Créer')!.click(); await tick();
+    await fill('Autumn', '2027-10-01', '2027-10-03');
+    button('Enregistrement')!.click(); await tick();
+    const request = api.expectOne('/api/food-drives');
+    expect(request.request.method).toBe('POST');
+    expect(request.request.body).toEqual({ name: 'Autumn', startDay: '2027-10-01', endDay: '2027-10-03' });
+    request.flush({ id: 'drive' }); await tick();
+    await answer('/api/food-drives', [drive]);
+    expect(page.textContent).toContain('Collecte enregistrée');
+  });
+  it('focuses missing fields without sending a command', async () => {
+    fixture.componentRef.setInput('canCreate', true);
+    await answer('/api/food-drives', []);
+    button('Créer')!.click(); await tick();
+    await fill('', '', '');
+    expect(document.activeElement?.id).toBe('name');
+    expect(page.textContent).toContain('Écrivez le nom');
+  });
+  it('reloads details after a successful edit', async () => {
+    await open(); button('Modifier')!.click(); await tick();
+    await fill('Updated', '2027-10-01', '2027-10-04');
+    await answer('/api/food-drives/drive', null, 204);
+    await answer('/api/food-drives', [{ ...drive, name: 'Updated', endDay: '2027-10-04' }]);
+    await answer('/api/food-drives/drive/possible-actions', { foodDrive: [], centers: [] });
+    await answer('/api/food-drives/drive/store-lists', []);
+    await answer('/api/food-drives/drive/centers', []);
+    expect(button('Updated')).toBeDefined();
+    expect(button('Modifier')).toBeUndefined();
+    expect(page.querySelector('form')).toBeNull();
+  });
+  it('does not expose edit while permissions fail, but still shows center progress', async () => {
+    await answer('/api/food-drives', [drive]);
+    button('Autumn')!.click(); await tick();
+    await answer('/api/food-drives/drive/possible-actions', {}, 503);
+    await answer('/api/food-drives/drive/store-lists', []);
+    await answer('/api/food-drives/drive/centers', []);
+    expect(button('Modifier')).toBeUndefined();
+    expect(page.textContent).toContain('Impossible de charger les actions');
+    button('Réessayer les actions')!.click(); await tick();
+    await answer('/api/food-drives/drive/possible-actions', { foodDrive: ['edit'], centers: [] });
+    expect(button('Modifier')).toBeDefined();
+  });
+  it('encodes an API identifier as one path segment', async () => {
+    await answer('/api/food-drives', [{ ...drive, id: 'drive/with?#symbols' }]);
+    button('Autumn')!.click(); await tick();
+    const base = '/api/food-drives/drive%2Fwith%3F%23symbols';
+    await answer(`${base}/possible-actions`, { foodDrive: ['edit'], centers: [] });
+    await answer(`${base}/store-lists`, []);
+    await answer(`${base}/centers`, []);
+    button('Modifier')!.click(); await tick();
+    await fill('Updated', '2027-10-01', '2027-10-04');
+    await answer(base, { code: 'request-invalid' }, 400);
+    await answer(`${base}/possible-actions`, { foodDrive: [], centers: [] });
+  });
+  it('preserves input when the server does not confirm creation', async () => {
+    fixture.componentRef.setInput('canCreate', true);
+    await answer('/api/food-drives', []);
+    button('Créer')!.click(); await tick();
+    await fill('Autumn', '2027-10-01', '2027-10-03');
+    await answer('/api/food-drives', null, 504);
+    expect(page.querySelector<HTMLInputElement>('#name')!.value).toBe('Autumn');
+    expect(page.textContent).toContain('Vérifiez la liste avant de réessayer');
+    expect(page.textContent).not.toContain('Collecte enregistrée');
+  });
+
+});

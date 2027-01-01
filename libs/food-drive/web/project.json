@@ -1,0 +1,21 @@
+{
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "name": "food-drive-web",
+  "projectType": "library",
+  "sourceRoot": "libs/food-drive/web/src",
+  "tags": [
+    "context:food-drive",
+    "zone:web"
+  ],
+  "targets": {
+    "test": {
+      "executor": "@angular/build:unit-test",
+      "options": {
+        "buildTarget": "web:build",
+        "tsConfig": "libs/food-drive/web/tsconfig.json",
+        "runner": "vitest",
+        "watch": false
+      }
+    }
+  }
+}

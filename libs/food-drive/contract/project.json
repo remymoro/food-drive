@@ -1,0 +1,18 @@
+{
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "name": "food-drive-contract",
+  "projectType": "library",
+  "sourceRoot": "libs/food-drive/contract/src",
+  "tags": [
+    "context:food-drive",
+    "zone:contract"
+  ],
+  "targets": {
+    "test": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "vitest run --config vitest.config.mts libs/food-drive/contract"
+      }
+    }
+  }
+}
