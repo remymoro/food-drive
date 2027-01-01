@@ -29,6 +29,10 @@ export {
   type PossibleActions,
 } from './list-possible-actions.js';
 export { ListPendingCenters } from './participation/list-pending-centers.js';
+export {
+  MarkNotificationRead,
+  type MarkNotificationReadCommand,
+} from './mark-notification-read.js';
 export type { Notification, NotificationRepository } from './ports/notification.repository.js';
 export { NotifyCentersOfStart } from './preparation/notify-centers-of-start.js';
 export { ReassignStore, type ReassignStoreCommand } from './participation/reassign-store.js';
