@@ -115,6 +115,7 @@ describe('a route', () => {
     // No food drive has the id ":foodDriveId": whoever gets 404 got in.
     'GET /api/food-drives/:foodDriveId/products': [401, 404, 404],
     'GET /api/food-drives/:foodDriveId/products/:code': [401, 404, 404],
+    'GET /api/food-drives/:foodDriveId/possible-actions': [401, 404, 404],
     'GET /api/food-drives/:foodDriveId/centers': [401, 404, 404],
     'GET /api/food-drives/:foodDriveId/store-lists': [401, 404, 404],
     'GET /api/food-drives/:foodDriveId/stores': [401, 404, 404],
