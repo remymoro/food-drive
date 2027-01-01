@@ -171,4 +171,26 @@ describe('the administrator follows food drives', () => {
     expect(page.textContent).not.toContain('pas pu être confirmé');
   });
 
+  it('bounds every read to fifteen seconds and offers retry after a timeout', async () => {
+    const list = api.expectOne('/api/food-drives');
+    expect(list.request.timeout).toBe(15_000);
+    list.flush([drive]); await tick();
+    button('Autumn')!.click(); await tick();
+    for (const part of ['possible-actions', 'store-lists', 'centers']) {
+      const request = api.expectOne(`/api/food-drives/drive/${part}`);
+      expect(request.request.timeout).toBe(15_000);
+      request.error(new ProgressEvent('timeout'));
+    }
+    await tick();
+    for (const [label, part, body] of [
+      ['Réessayer les actions', 'possible-actions', { foodDrive: [], centers: [] }],
+      ['Réessayer les listes', 'store-lists', []],
+      ['Réessayer les centres', 'centers', []],
+    ] as const) {
+      button(label)!.click(); await tick();
+      await answer(`/api/food-drives/drive/${part}`, body);
+    }
+    expect(page.textContent).not.toContain('Impossible de charger');
+  });
+
 });

@@ -113,16 +113,16 @@ import { FoodDriveForm } from './food-drive-form.js';
 export class AdminFoodDrives {
   /** Supplied by the host from the API session, never inferred from a food drive status. */
   readonly canCreate = input(false);
-  protected readonly foodDrives = httpResource(() => '/api/food-drives', { parse: foodDrivesSchema.parse });
+  protected readonly foodDrives = httpResource(() => ({ url: '/api/food-drives', timeout: 15_000 }), { parse: foodDrivesSchema.parse });
   protected readonly selectedId = signal<string | undefined>(undefined);
   protected readonly editing = signal(false);
   protected readonly creating = signal(false);
   protected readonly message = signal('');
   protected readonly selected = computed(() => this.foodDrives.hasValue()
     ? this.foodDrives.value().find(drive => drive.id === this.selectedId()) : undefined);
-  protected readonly actions = httpResource(() => this.url('possible-actions'), { parse: possibleActionsSchema.parse });
-  protected readonly storeLists = httpResource(() => this.url('store-lists'), { parse: storeListsSchema.parse });
-  protected readonly centers = httpResource(() => this.url('centers'), { parse: centersSchema.parse });
+  protected readonly actions = httpResource(() => this.request('possible-actions'), { parse: possibleActionsSchema.parse });
+  protected readonly storeLists = httpResource(() => this.request('store-lists'), { parse: storeListsSchema.parse });
+  protected readonly centers = httpResource(() => this.request('centers'), { parse: centersSchema.parse });
   protected readonly canEdit = computed(() => !this.actions.isLoading() && this.actions.hasValue()
     && this.actions.value().foodDrive.includes('edit'));
   protected readonly statuses: Record<FoodDriveView['status'], string> = {
@@ -136,9 +136,9 @@ export class AdminFoodDrives {
     'completion-forced': 'Saisies terminées par l’administrateur',
     reopened: 'Centre rouvert',
   };
-  private url(part: string): string | undefined {
+  private request(part: string): { url: string; timeout: number } | undefined {
     const id = this.selectedId();
-    return id === undefined ? undefined : `/api/food-drives/${encodeURIComponent(id)}/${part}`;
+    return id === undefined ? undefined : { url: `/api/food-drives/${encodeURIComponent(id)}/${part}`, timeout: 15_000 };
   }
   protected select(id: string): void {
     this.editing.set(false);
