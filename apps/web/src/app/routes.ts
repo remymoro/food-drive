@@ -1,4 +1,4 @@
-import type { Routes } from '@angular/router';
+import type { Routes, UrlSegment } from '@angular/router';
 import {
   onlyFor,
   onlySignedOut,
@@ -6,6 +6,16 @@ import {
   SignInPage,
   toOwnSpace,
 } from '@food-drive/identity-web';
+
+/** One route keeps the view alive when selecting or leaving a food drive. */
+const spaceMatcher = (root: string) => (segments: UrlSegment[]) => {
+  if (segments[0]?.path !== root) return null;
+  if (segments.length === 1) return { consumed: segments };
+  if (segments.length === 3 && segments[1].path === 'collectes') {
+    return { consumed: segments, posParams: { id: segments[2] } };
+  }
+  return null;
+};
 
 /** The addresses are in French: people see them. */
 export const routes: Routes = [
@@ -16,21 +26,13 @@ export const routes: Routes = [
     component: SignInPage,
   },
   {
-    // One route keeps the form alive when starting a creation from a selected food drive.
-    matcher: (segments) => {
-      if (segments[0]?.path !== 'admin') return null;
-      if (segments.length === 1) return { consumed: segments };
-      if (segments.length === 3 && segments[1].path === 'collectes') {
-        return { consumed: segments, posParams: { id: segments[2] } };
-      }
-      return null;
-    },
+    matcher: spaceMatcher('admin'),
     title: 'Administration — Collecte alimentaire',
     canMatch: [onlyFor('administrator')],
     loadComponent: async () => (await import('./administrator-space.js')).AdministratorSpace,
   },
   {
-    path: 'centre',
+    matcher: spaceMatcher('centre'),
     title: 'Mon centre — Collecte alimentaire',
     canMatch: [onlyFor('center')],
     loadComponent: async () => (await import('./center-space.js')).CenterSpace,
