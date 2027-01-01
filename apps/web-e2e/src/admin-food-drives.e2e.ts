@@ -25,8 +25,8 @@ test('the administrator creates, edits and follows a food drive with the real AP
   await expect(page.getByRole('heading', { name: `${name} — suivi des centres` })).toBeVisible();
   await expect(page).toHaveURL(/\/admin\/collectes\/[^/]+$/);
   const selectedAddress = page.url();
-  await expect(page.getByText('Non validée').first()).toBeVisible();
-  await expect(page.getByText('Aucun centre participant.')).toBeVisible();
+  await expect(page.getByText('Liste non validée').first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Recensement des magasins' })).toBeVisible();
   await checkAccessibility(page);
   await page.getByRole('button', { name: 'Modifier la collecte' }).click();
   await expect(page.getByLabel('Nom de la collecte')).toHaveValue(name);

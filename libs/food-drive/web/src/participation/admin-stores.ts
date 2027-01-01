@@ -17,6 +17,7 @@ import {
   centerNamesSchema,
   storesSchema,
   unansweredStoresSchema,
+  type StoreListView,
 } from '@food-drive/food-drive-contract';
 import { firstValueFrom } from 'rxjs';
 import { lastKnownStores } from './last-known-stores.js';
@@ -28,14 +29,15 @@ import {
   type ParticipatingStoreRow,
 } from './merge-stores.js';
 import { StoreIdentity } from './store-identity.js';
+import { StoreSurvey } from './store-survey.js';
 
 @Component({
   selector: 'fd-admin-stores',
-  imports: [DatePipe, FormField, FormRoot, StoreIdentity],
+  imports: [DatePipe, FormField, FormRoot, StoreIdentity, StoreSurvey],
   template: `
     <section class="grid gap-4" aria-labelledby="admin-stores-title">
       <h3 id="admin-stores-title" class="text-xl font-extrabold text-base-content">
-        Magasins de la collecte
+        {{ lists() ? 'Recensement des magasins' : 'Magasins de la collecte' }}
       </h3>
 
       @if (stores.error() || unanswered.error() || centerNames.error()) {
@@ -51,6 +53,9 @@ import { StoreIdentity } from './store-identity.js';
         </div>
       }
       @if (mergedStores(); as rows) {
+        @if (lists(); as surveyed) {
+          <fd-store-survey [stores]="rows" [lists]="surveyed" />
+        }
         @if (rows.length === 0) {
           <p class="rounded-xl border border-base-300 p-4 text-base text-slate-700">
             Aucun magasin dans l’annuaire.
@@ -196,6 +201,8 @@ import { StoreIdentity } from './store-identity.js';
 export class AdminStores {
   readonly foodDriveId = input.required<string>();
   readonly canCorrect = input(false);
+  /** Given before the start only: how far each center is with its stores. */
+  readonly lists = input<readonly StoreListView[]>();
   readonly corrected = output<void>();
   readonly refused = output<void>();
   readonly formActive = output<boolean>();
