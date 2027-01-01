@@ -123,6 +123,10 @@ const CHANGING_ANOTHER_CENTER: Record<string, { body?: unknown; status?: number;
     body: { toCenterId: 'south' },
     answer: 'not-allowed',
   },
+  'POST /api/food-drives/:foodDriveId/stores/:storeId/addition': {
+    body: { reason: 'Forgotten' },
+    answer: 'not-allowed',
+  },
 };
 
 /** A new weighing needs a new id. */

@@ -86,4 +86,18 @@ export class StoresController {
       reassignedBy: accountId,
     });
   }
+
+  /** A forgotten store comes in after the start. */
+  @ForAdministrator()
+  @Post('stores/:storeId/addition')
+  @HttpCode(204)
+  add(
+    @CurrentAccount() { accountId }: SignedInAccount,
+    @Param('foodDriveId') foodDriveId: string,
+    @Param('storeId') storeId: string,
+    @Body() body: unknown,
+  ): Promise<void> {
+    const { reason } = readTexts(body, 'reason');
+    return this.actions.add.execute({ foodDriveId, storeId, reason, addedBy: accountId });
+  }
 }
