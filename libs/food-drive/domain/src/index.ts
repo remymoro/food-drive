@@ -15,6 +15,7 @@ export {
   type FoodDriveStatus,
 } from './food-drive.js';
 export { Period } from './period.js';
+export { ProductCode } from './product-code.js';
 export { Reason } from './reason.js';
 export { Signature } from './signature.js';
 export type { StoreListValidation } from './store-list-validation.js';

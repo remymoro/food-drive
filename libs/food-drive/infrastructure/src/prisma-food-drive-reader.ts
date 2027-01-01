@@ -3,12 +3,14 @@ import type {
   FoodDriveReader,
   FoodDriveView,
   ProductFamilyView,
+  ProductView,
   StoreView,
   UnansweredStoreView,
   Totals,
   Viewer,
   WeighingView,
 } from '@food-drive/food-drive-application';
+import { ProductCode } from '@food-drive/food-drive-domain';
 import { DomainError } from '@food-drive/shared-domain';
 import { connectionOf, type Database } from '@food-drive/shared-infrastructure';
 import { PrismaCenterProgressRepository } from './prisma-center-progress.repository.js';
@@ -129,6 +131,21 @@ export class PrismaFoodDriveReader implements FoodDriveReader {
     return rows.map(({ id, name }) => ({ id, name })).sort(byName);
   }
 
+  async products(): Promise<ProductView[]> {
+    const rows = await connectionOf(this.database).product.findMany({ orderBy: { code: 'asc' } });
+    return rows.map(toProductView);
+  }
+
+  async product(code: string): Promise<ProductView> {
+    const row = await connectionOf(this.database).product.findUnique({
+      where: { code: ProductCode.read(code).value },
+    });
+    if (!row) {
+      throw new DomainError('product-not-found', 'No product has this code.');
+    }
+    return toProductView(row);
+  }
+
   private async assertFoodDrive(id: string): Promise<void> {
     if ((await connectionOf(this.database).foodDrive.count({ where: { id } })) === 0) {
       throw new DomainError('food-drive-not-found', `There is no food drive "${id}".`);
@@ -146,6 +163,10 @@ export class PrismaFoodDriveReader implements FoodDriveReader {
       GROUP BY weighing.store_id`;
     return new Map(rows.map(({ storeId, ...totals }) => [storeId, totals]));
   }
+}
+
+function toProductView({ code, subfamily, productFamilyId }: ProductView): ProductView {
+  return { code, subfamily, productFamilyId };
 }
 
 function sees(viewer: Viewer, centerId: string): boolean {

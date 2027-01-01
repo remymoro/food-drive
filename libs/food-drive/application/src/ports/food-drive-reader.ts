@@ -57,6 +57,13 @@ export interface ProductFamilyView {
   name: string;
 }
 
+/** What a code stands for. The family is the one to send back in a weighing. */
+export interface ProductView {
+  code: string;
+  subfamily: string;
+  productFamilyId: string;
+}
+
 /**
  * Port: reads what the screens need. A center only sees its own stores and weighings; for
  * it, those of the others do not exist. Refuses with `food-drive-not-found` or
@@ -74,4 +81,8 @@ export interface FoodDriveReader {
   /** In the order of their numbers, cancelled ones included. */
   weighings(viewer: Viewer, foodDriveId: string, storeId: string): Promise<WeighingView[]>;
   productFamilies(): Promise<ProductFamilyView[]>;
+  /** All of them, by code: a screen that has them can go on without the network. */
+  products(): Promise<ProductView[]>;
+  /** Refuses with `product-not-found`: an unknown code is never guessed. */
+  product(code: string): Promise<ProductView>;
 }
