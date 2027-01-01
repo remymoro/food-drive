@@ -15,7 +15,14 @@ import { explainRefusal, NOT_KEPT } from './explain-refusal.js';
       >
         <header class="grid gap-2">
           <h1 class="text-3xl font-bold text-primary">Collecte alimentaire</h1>
-          <p>Pour commencer, connectez-vous.</p>
+          @if (session.isExpired()) {
+            <p class="font-bold">
+              Votre connexion est terminée : elle dure 12 heures au plus. Reconnectez-vous pour
+              continuer.
+            </p>
+          } @else {
+            <p>Pour commencer, connectez-vous.</p>
+          }
         </header>
 
         <div class="grid gap-2">
@@ -62,7 +69,7 @@ import { explainRefusal, NOT_KEPT } from './explain-refusal.js';
   `,
 })
 export class SignInPage {
-  private readonly session = inject(CurrentSession);
+  protected readonly session = inject(CurrentSession);
   private readonly router = inject(Router);
 
   protected readonly refusal = signal('');

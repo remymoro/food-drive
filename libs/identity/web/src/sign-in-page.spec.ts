@@ -3,6 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { CurrentSession } from './current-session.js';
 import { SignInPage } from './sign-in-page.js';
 
 let api: HttpTestingController;
@@ -78,6 +79,15 @@ describe('signing in', () => {
     expect(find('button').textContent).toContain('en cours');
     await answer('POST', { code: 'sign-in-refused' }, 401);
   });
+});
+
+it('says why somebody is back here, when the session ended by itself', async () => {
+  expect(find('header').textContent).toContain('Pour commencer');
+
+  TestBed.inject(CurrentSession).expire();
+  await whenStable();
+
+  expect(find('header').textContent).toContain('Votre connexion est terminée');
 });
 
 describe('a refusal', () => {
