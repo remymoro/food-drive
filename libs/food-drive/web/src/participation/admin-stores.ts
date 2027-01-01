@@ -33,7 +33,12 @@ interface OpenedForm {
   action: StoreAction;
 }
 
-const STORE_ACTIONS: readonly StoreAction[] = ['correct-store-answer', 'reassign-store'];
+const STORE_ACTIONS: readonly StoreAction[] = [
+  'correct-store-answer',
+  'reassign-store',
+  'add-store',
+  'remove-store',
+];
 
 @Component({
   selector: 'fd-admin-stores',
@@ -67,7 +72,11 @@ const STORE_ACTIONS: readonly StoreAction[] = ['correct-store-answer', 'reassign
         } @else {
           <ul class="grid gap-3">
             @for (store of rows; track store.id) {
-              <li class="grid gap-3 rounded-xl border border-base-300 bg-base-100 p-4">
+              <li
+                class="grid gap-3 rounded-xl border border-base-300 bg-base-100 p-4"
+                tabindex="-1"
+                [id]="'store-' + store.id"
+              >
                 <div class="flex flex-wrap items-start justify-between gap-3">
                   <div class="grid gap-1">
                     <fd-store-identity
@@ -183,6 +192,8 @@ export class AdminStores {
   protected readonly actionLabels: Record<StoreAction, string> = {
     'correct-store-answer': 'Corriger la réponse',
     'reassign-store': 'Confier à un autre centre',
+    'add-store': 'Ajouter à la collecte',
+    'remove-store': 'Retirer de la collecte',
   };
   protected readonly statusLabel = PARTICIPATION_STATUS_LABEL;
   protected readonly statusClass = PARTICIPATION_STATUS_BADGE;
@@ -212,10 +223,16 @@ export class AdminStores {
   }
 
   private makesSense(action: StoreAction, store: ParticipatingStoreRow): boolean {
-    return (
-      action !== 'reassign-store' ||
-      (this.centerNames.hasValue() && this.centerNames.value().some(({ id }) => id !== store.centerId))
-    );
+    switch (action) {
+      case 'correct-store-answer':
+        return true;
+      case 'reassign-store':
+        return this.centerNames.hasValue() && this.centerNames.value().some(({ id }) => id !== store.centerId);
+      case 'add-store':
+        return store.status !== 'participates';
+      case 'remove-store':
+        return store.status === 'participates' && store.weighings === 0;
+    }
   }
 
   protected open(store: ParticipatingStoreRow, action: StoreAction): void {
@@ -229,13 +246,18 @@ export class AdminStores {
   /** The form is gone: the keyboard goes on from the button that opened it. */
   protected close({ storeId, action }: OpenedForm): void {
     this.opened.set(undefined);
-    afterNextRender(() => document.getElementById(`${action}-${storeId}`)?.focus(), {
-      injector: this.injector,
-    });
+    this.focus(`${action}-${storeId}`);
+  }
+
+  private focus(id: string): void {
+    afterNextRender(() => document.getElementById(id)?.focus(), { injector: this.injector });
   }
 
   protected done(form: OpenedForm, text: string): void {
-    this.close(form);
+    this.opened.set(undefined);
+    // A store that came in or left has no longer the same button: its card keeps the keyboard.
+    const isButtonLeaving = form.action === 'add-store' || form.action === 'remove-store';
+    this.focus(`${isButtonLeaving ? 'store' : form.action}-${form.storeId}`);
     this.notice.set({ storeId: form.storeId, text });
     this.reload();
     this.changed.emit();

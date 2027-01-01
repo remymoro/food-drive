@@ -6,7 +6,7 @@ import { firstValueFrom } from 'rxjs';
 import { explainParticipationRefusal, type ParticipatingStoreRow } from './merge-stores.js';
 
 /** As the API names them: it says which ones are possible. */
-export type StoreAction = 'correct-store-answer' | 'reassign-store';
+export type StoreAction = 'correct-store-answer' | 'reassign-store' | 'add-store' | 'remove-store';
 
 interface Words {
   title: string;
@@ -28,6 +28,20 @@ const WORDS: Record<StoreAction, Words> = {
     hint: 'Ce changement est pour cette collecte seulement. Le magasin garde sa réponse.',
     missing: 'Choisissez le centre qui s’en occupe.',
     submit: 'Confier le magasin',
+  },
+  'add-store': {
+    title: 'Ajouter à la collecte :',
+    hint: 'Son centre pourra aussitôt peser pour ce magasin.',
+    reason: 'Raison de l’ajout',
+    missing: 'Écrivez pourquoi ce magasin est ajouté.',
+    submit: 'Ajouter le magasin',
+  },
+  'remove-store': {
+    title: 'Retirer de la collecte :',
+    hint: 'Son centre ne pourra plus peser pour ce magasin.',
+    reason: 'Raison du retrait',
+    missing: 'Écrivez pourquoi ce magasin est retiré.',
+    submit: 'Retirer le magasin',
   },
 };
 
@@ -200,6 +214,10 @@ export class StoreActionForm {
           confirmation: `Magasin confié à ${center?.name ?? toCenterId}.`,
         };
       }
+      case 'add-store':
+        return { route: 'addition', body: { reason }, confirmation: 'Magasin ajouté à la collecte.' };
+      case 'remove-store':
+        return { route: 'removal', body: { reason }, confirmation: 'Magasin retiré de la collecte.' };
     }
   }
 
