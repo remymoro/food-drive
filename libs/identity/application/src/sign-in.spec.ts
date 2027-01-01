@@ -1,9 +1,10 @@
 import { SequentialIds } from '@food-drive/shared-application/testing';
 import { describe, expect, it } from 'vitest';
-import { CreateAccount, DeactivateAccount, Identify, OpenSession, SignIn } from './index.js';
+import { CreateAccount, DeactivateAccount, Identify, OpenSession, RecordSecurityEvent, SignIn } from './index.js';
 import {
   InMemoryAccountRepository,
   InMemoryCenters,
+  InMemorySecurityLog,
   InMemorySessionRepository,
   InMemorySignInAttemptRepository,
   ReversibleHasher,
@@ -26,12 +27,14 @@ async function setup() {
     role: { kind: 'center', centerId: 'center-1' },
   });
   const sessions = new InMemorySessionRepository();
+  const securityLog = new InMemorySecurityLog();
   const attempts = new InMemorySignInAttemptRepository();
   let now = new Date('2027-02-06T10:00:00Z');
   const clock = { now: () => now };
   return {
     hasher,
     attempts,
+    securityLog,
     sessions,
     deactivate: new DeactivateAccount(accounts),
     identify: new Identify(sessions, accounts, clock),
@@ -42,6 +45,7 @@ async function setup() {
       new SequentialIds('attempt'),
       clock,
       new OpenSession(sessions, new SequentialIds('token'), clock),
+      new RecordSecurityEvent(securityLog, clock),
     ),
     at: (time: string) => {
       now = new Date(`2027-02-06T${time}Z`);
@@ -87,6 +91,31 @@ describe('SignIn', () => {
       message: 'The login or the password is wrong.',
     });
     expect(hasher.checks).toBe(1);
+  });
+});
+
+describe('the security log', () => {
+  it('keeps the successes and the refusals, without what was typed', async () => {
+    const { securityLog, signIn } = await setup();
+    await signIn.execute(RIGHT);
+    await expect(signIn.execute(WRONG)).rejects.toThrow();
+    await expect(signIn.execute({ ...WRONG, login: 'tonneins' })).rejects.toThrow();
+
+    const where = { at: new Date('2027-02-06T10:00:00Z'), address: '192.0.2.1' };
+    expect(securityLog.all()).toEqual([
+      { type: 'signed-in', accountId: 'account-1', ...where },
+      { type: 'sign-in-refused', accountId: 'account-1', ...where },
+      { type: 'sign-in-refused', ...where },
+    ]);
+  });
+
+  it('does not grow with the attempts that are stopped before any check', async () => {
+    const { securityLog, signIn } = await setup();
+    for (let time = 0; time < 30; time += 1) {
+      await expect(signIn.execute(WRONG)).rejects.toThrow();
+    }
+
+    expect(securityLog.all()).toHaveLength(5);
   });
 });
 

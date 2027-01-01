@@ -44,3 +44,9 @@ minutes.
 
 There is one administrator, and one account for each center. There is no way yet to change
 a password, nor to open an account again once deactivated. Rule 50 brings both.
+
+## The security log
+
+It keeps network addresses for six months: the association still has to confirm that. Old
+events are removed by the next one. Attempts stopped by the limits are not written down, so
+that nobody can fill the disk with them: five refusals in a row already show them.

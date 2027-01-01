@@ -4,3 +4,4 @@ export { PrismaSignInAttemptRepository } from './prisma-sign-in-attempt.reposito
 export { PrismaSessionRepository } from './prisma-session.repository.js';
 export { RandomTokens } from './random-tokens.js';
 export { PrismaCenters } from './prisma-centers.js';
+export { PrismaSecurityLog } from './prisma-security-log.js';

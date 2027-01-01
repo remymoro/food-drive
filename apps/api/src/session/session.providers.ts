@@ -1,8 +1,15 @@
 import type { Provider } from '@nestjs/common';
-import { Identify, OpenSession, SignIn, SignOut } from '@food-drive/identity-application';
+import {
+  Identify,
+  OpenSession,
+  RecordSecurityEvent,
+  SignIn,
+  SignOut,
+} from '@food-drive/identity-application';
 import {
   Argon2PasswordHasher,
   PrismaAccountRepository,
+  PrismaSecurityLog,
   PrismaSessionRepository,
   PrismaSignInAttemptRepository,
   RandomTokens,
@@ -11,6 +18,9 @@ import { type Database, RandomIds, SystemClock } from '@food-drive/shared-infras
 import { DATABASE } from '../database.js';
 
 const clock = new SystemClock();
+
+const recorderOn = (database: Database) =>
+  new RecordSecurityEvent(new PrismaSecurityLog(database), clock);
 
 /** The use cases know nothing about NestJS: they are put together here. */
 export const sessionProviders: Provider[] = [
@@ -25,6 +35,7 @@ export const sessionProviders: Provider[] = [
         new RandomIds(),
         clock,
         new OpenSession(new PrismaSessionRepository(database), new RandomTokens(), clock),
+        recorderOn(database),
       ),
   },
   {
@@ -41,5 +52,10 @@ export const sessionProviders: Provider[] = [
     provide: SignOut,
     inject: [DATABASE],
     useFactory: (database: Database) => new SignOut(new PrismaSessionRepository(database)),
+  },
+  {
+    provide: RecordSecurityEvent,
+    inject: [DATABASE],
+    useFactory: recorderOn,
   },
 ];
