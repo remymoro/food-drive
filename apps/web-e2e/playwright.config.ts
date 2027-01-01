@@ -11,6 +11,7 @@ export default defineConfig({
   use: {
     baseURL: WEB_ORIGIN,
     locale: 'fr-FR',
+    timezoneId: 'Europe/Paris',
     trace: 'retain-on-failure',
     // Like a real browser, which keeps the last pages in memory for the back button.
     launchOptions: { ignoreDefaultArgs: ['--disable-back-forward-cache'] },
