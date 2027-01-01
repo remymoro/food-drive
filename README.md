@@ -16,12 +16,30 @@ To see how a food drive goes, from its creation to a corrected closure, read
 [`whole-food-drive.ts`](libs/food-drive/application/src/testing/whole-food-drive.ts). The
 tests play this story in memory, then on PostgreSQL with restarts on the way.
 
-## Requirements
+## Trying it with Docker
 
-- Node.js 24
-- npm
+Docker is enough to see the whole application, with invented centers, stores and product
+families:
 
-## Getting started
+```sh
+docker compose up
+```
+
+The first start takes a few minutes. Then create the administrator, once, in another terminal.
+It asks for a password of at least 12 characters:
+
+```sh
+docker compose exec api npm run account -- administrator YOUR-LOGIN
+```
+
+The website is at <http://localhost:4200>. Use Chrome, Edge or Firefox: Safari refuses the
+session cookie without HTTPS. After a change in the code, stop with `Ctrl+C` and start again.
+
+`docker compose down` stops everything and keeps the data. Add `--volumes` to erase it too.
+
+## Working on the code
+
+It needs Node.js 24.15 or later, and npm.
 
 ```sh
 npm ci
@@ -34,7 +52,7 @@ The tests that need PostgreSQL run apart. Each one creates its own database and
 removes it:
 
 ```sh
-docker compose up -d
+docker compose up -d database
 npm run test:database
 ```
 
@@ -69,7 +87,7 @@ To see the website at <http://localhost:4200>, in another terminal, while the AP
 npm run start:web
 ```
 
-Use Chrome, Edge or Firefox there. Safari refuses the session cookie without HTTPS.
+It shows each change at once. Stop `docker compose up` first: both use the same address.
 
 The tests in a real browser start their own API and their own database:
 
@@ -82,8 +100,9 @@ The backup test needs `pg_dump` and `pg_restore` in version 16, like the server.
 
 ## Continuous integration
 
-Every pull request runs the import rules, the type check and the tests, blocks on high or critical
-advisories in production dependencies, and scans the Git history for secrets.
+Every pull request runs the import rules, the type check and the tests, starts the whole application
+with Docker, blocks on high or critical advisories in production dependencies, and scans the Git
+history for secrets.
 
 ## Layout
 
@@ -104,6 +123,7 @@ libs/shared/domain           the error raised when a business rule says no
 libs/shared/application      the clock port, and the fixed clock used by tests
 tools/demo-data               invented centers, stores and product families
 tools/architecture           tests that the import rules really refuse
+tools/developer-machine       the image that docker compose up builds
 tools/build-cache            checks that a changed website is built again
 tools/glossary               business words, French to code
 ```

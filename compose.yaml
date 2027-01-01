@@ -1,5 +1,16 @@
-# The PostgreSQL server of a developer. Only this machine can reach it, and it
-# only ever holds invented data.
+# The whole application on the machine of a developer: docker compose up, then
+# http://localhost:4200. Only this machine can reach it, and it only ever holds invented data.
+# For the tests, the database is enough: docker compose up -d database
+name: food-drive
+
+x-project: &project
+  build:
+    context: .
+    dockerfile: tools/developer-machine/Dockerfile
+  # Built again at each start, from the cache when nothing changed: never an old version.
+  pull_policy: build
+  init: true
+
 services:
   database:
     image: postgres:16.16@sha256:8c56a5f8982cf54400049fdfa1887ac6c3894f9a3c2e1c96646a69a7b9751084
@@ -9,3 +20,56 @@ services:
       POSTGRES_DB: food_drive
     ports:
       - '127.0.0.1:5432:5432'
+    volumes:
+      - database:/var/lib/postgresql/data
+    healthcheck:
+      # By its address: the first start also opens a temporary server, without one.
+      test: pg_isready -h 127.0.0.1 -U food_drive
+      interval: 2s
+      retries: 30
+
+  # Creates the tables and the invented centers, then ends. Nothing is done twice.
+  prepare:
+    <<: *project
+    command: sh -c "npm run db:migrate && npm run db:demo"
+    environment:
+      DATABASE_URL: postgresql://food_drive:food_drive@localhost:5432/food_drive
+    # The invented data refuses any other address than localhost.
+    network_mode: service:database
+    depends_on:
+      database:
+        condition: service_healthy
+
+  api:
+    <<: *project
+    command: node --enable-source-maps dist/api/main.js
+    environment:
+      DATABASE_URL: postgresql://food_drive:food_drive@database:5432/food_drive
+      HOST: 0.0.0.0
+      PUBLIC_ORIGIN: http://localhost:4200
+    healthcheck:
+      test: wget -q -O /dev/null http://127.0.0.1:3000/api/health
+      interval: 2s
+      retries: 30
+    depends_on:
+      prepare:
+        condition: service_completed_successfully
+
+  web:
+    <<: *project
+    command: npx nx run web:serve --host=0.0.0.0
+    environment:
+      API_HOST: api
+      NX_DAEMON: 'false'
+    ports:
+      - '127.0.0.1:4200:4200'
+    healthcheck:
+      test: wget -q -O /dev/null http://127.0.0.1:4200/
+      interval: 2s
+      retries: 60
+    depends_on:
+      api:
+        condition: service_healthy
+
+volumes:
+  database:

@@ -1,0 +1,11 @@
+.git
+**/node_modules
+**/dist
+**/generated
+.nx
+.angular
+coverage
+test-results
+# Settings and passwords never enter an image.
+**/.env
+**/.env.*
