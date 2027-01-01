@@ -176,11 +176,24 @@ import { FoodDriveForm } from '../preparation/food-drive-form.js';
             />
           }
 
-          @if (centers.hasValue() || storeLists.hasValue()) {
-            <div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
-              @if (centers.hasValue()) {
+          @if (drive.status === 'preparation') {
+            @if (storeLists.error()) {
+              <div class="fd-alert-error grid gap-3 sm:flex sm:items-center sm:justify-between" role="alert">
+                <p>Impossible de savoir quels centres ont validé leur liste.</p>
+                <button
+                  class="btn fd-btn border-error bg-base-100 text-error hover:bg-red-100"
+                  type="button"
+                  (click)="storeLists.reload()"
+                >
+                  Réessayer les listes
+                </button>
+              </div>
+            }
+          } @else {
+            @if (centers.hasValue()) {
+              <div class="grid grid-cols-2 gap-3 lg:grid-cols-3">
                 <div class="fd-kpi">
-                  <div class="text-sm font-semibold text-slate-700">Centres participants</div>
+                  <div class="text-sm font-semibold text-slate-700">Centres avec des dons à peser</div>
                   <div class="fd-num text-2xl font-extrabold text-base-content">
                     {{ centers.value().length }}
                   </div>
@@ -197,74 +210,11 @@ import { FoodDriveForm } from '../preparation/food-drive-form.js';
                     {{ totalKilograms() }} kg
                   </div>
                 </div>
-              }
-              @if (storeLists.hasValue()) {
-                <div class="fd-kpi">
-                  <div class="text-sm font-semibold text-slate-700">Listes validées</div>
-                  <div class="fd-num text-2xl font-extrabold text-base-content">
-                    {{ validatedLists() }} / {{ storeLists.value().length }}
-                  </div>
-                </div>
-              }
-            </div>
-          }
-
-          <div class="grid gap-6 lg:grid-cols-2">
+              </div>
+            }
             <div class="grid content-start gap-3">
               <h3 class="text-xl font-extrabold text-base-content">
-                Validation des listes de magasins
-              </h3>
-              @if (storeLists.isLoading() && !storeLists.hasValue()) {
-                <p class="text-base text-slate-700" role="status">Chargement des listes…</p>
-              } @else if (storeLists.error()) {
-                <div class="fd-alert-error grid gap-3" role="alert">
-                  <p>Impossible de charger les listes de magasins.</p>
-                  <button
-                    class="btn fd-btn justify-self-start border-error bg-base-100 text-error hover:bg-red-100"
-                    type="button"
-                    (click)="storeLists.reload()"
-                  >
-                    Réessayer les listes
-                  </button>
-                </div>
-              } @else if (storeLists.hasValue()) {
-                <ul class="grid gap-3">
-                  @for (list of storeLists.value(); track list.centerId) {
-                    <li
-                      class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-base-300 bg-base-100 p-4"
-                    >
-                      <div class="grid gap-0.5">
-                        <strong class="text-base text-base-content">{{ list.name }}</strong>
-                        @if (list.validatedAt) {
-                          <span class="fd-num text-sm text-slate-700">
-                            Validée le {{ list.validatedAt | date: 'dd/MM/yyyy HH:mm' }}
-                          </span>
-                        }
-                      </div>
-                      @if (list.validatedAt) {
-                        <span class="fd-badge fd-badge-ok">
-                          <span aria-hidden="true">✓</span>
-                          <span>Validée</span>
-                        </span>
-                      } @else {
-                        <span class="fd-badge fd-badge-warn">
-                          <span aria-hidden="true">○</span>
-                          <span>Non validée</span>
-                        </span>
-                      }
-                    </li>
-                  } @empty {
-                    <li class="rounded-xl border border-base-300 p-4 text-base text-slate-700">
-                      Aucun centre dans l’annuaire.
-                    </li>
-                  }
-                </ul>
-              }
-            </div>
-
-            <div class="grid content-start gap-3">
-              <h3 class="text-xl font-extrabold text-base-content">
-                Saisies des centres participants
+                Saisies des centres
               </h3>
               @if (centers.isLoading() && !centers.hasValue()) {
                 <p class="text-base text-slate-700" role="status">Chargement des centres…</p>
@@ -312,17 +262,18 @@ import { FoodDriveForm } from '../preparation/food-drive-form.js';
                     </li>
                   } @empty {
                     <li class="rounded-xl border border-base-300 p-4 text-base text-slate-700">
-                      Aucun centre participant.
+                      Aucun centre n’a de dons à peser.
                     </li>
                   }
                 </ul>
               }
             </div>
-          </div>
+          }
 
           <fd-admin-stores
             [foodDriveId]="drive.id"
             [canCorrect]="canCorrect()"
+            [lists]="surveyedLists()"
             (corrected)="refresh()"
             (refused)="actions.reload()"
             (formActive)="correcting.set($event)"
@@ -358,8 +309,9 @@ export class AdminFoodDrives {
     && this.actions.value().foodDrive.includes('edit'));
   protected readonly canCorrect = computed(() => this.actions.hasValue()
     && this.actions.value().foodDrive.includes('correct-store-answer'));
-  protected readonly validatedLists = computed(() =>
-    this.storeLists.hasValue() ? this.storeLists.value().filter((list) => list.validatedAt).length : 0);
+  /** The survey is over at the start: its progress is no longer shown. */
+  protected readonly surveyedLists = computed(() =>
+    this.selected()?.status === 'preparation' && this.storeLists.hasValue() ? this.storeLists.value() : undefined);
   protected readonly totalWeighings = computed(() =>
     this.centers.hasValue() ? this.centers.value().reduce((sum, center) => sum + center.weighings, 0) : 0);
   protected readonly totalKilograms = computed(() =>

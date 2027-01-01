@@ -70,9 +70,25 @@ describe('the administrator follows food drives', () => {
   it('does not infer edit rights from preparation status', async () => {
     await open([]);
     expect(button('Modifier')).toBeUndefined();
+    await tick();
     expect(page.textContent).toContain('North');
-    expect(page.textContent).toContain('Non validée');
-    expect(page.textContent).toContain('Aucun centre participant');
+    expect(page.textContent).toContain('Liste non validée');
+  });
+  it('speaks of the survey before the start, and of the weighings only after it', async () => {
+    const second = { ...drive, id: 'drive-2', name: 'Spring', status: 'running' };
+    await answer('/api/food-drives', [drive, second]);
+    for (const [name, id] of [['Autumn', 'drive'], ['Spring', 'drive-2']]) {
+      button(name)!.click(); await tick();
+      await answer(`/api/food-drives/${id}/possible-actions`, { foodDrive: [], centers: [] });
+      await answer(`/api/food-drives/${id}/store-lists`, [{ centerId: 'north', name: 'North' }]);
+      await answer(`/api/food-drives/${id}/centers`, []);
+      flushAdminStores(id);
+      await tick();
+      expect(page.textContent!.includes('Recensement des magasins')).toBe(id === 'drive');
+      expect(page.textContent!.includes('Liste non validée')).toBe(id === 'drive');
+      expect(page.textContent!.includes('Passages saisis')).toBe(id === 'drive-2');
+      expect(page.textContent!.includes('Aucun centre n’a de dons à peser.')).toBe(id === 'drive-2');
+    }
   });
   it('shows completion, totals and history returned by the API', async () => {
     await answer('/api/food-drives', [{ ...drive, status: 'correcting', closureRequested: true }]);
@@ -184,10 +200,13 @@ describe('the administrator follows food drives', () => {
     expect(page.textContent).not.toContain('pas pu être confirmé');
   });
 
-  it('bounds every read to fifteen seconds and offers retry after a timeout', async () => {
+  it.each([
+    ['preparation', 'Réessayer les listes', 'store-lists'],
+    ['running', 'Réessayer les centres', 'centers'],
+  ])('bounds every read to fifteen seconds and offers retry after a timeout: %s', async (status, label, shown) => {
     const list = api.expectOne('/api/food-drives');
     expect(list.request.timeout).toBe(15_000);
-    list.flush([drive]); await tick();
+    list.flush([{ ...drive, status }]); await tick();
     button('Autumn')!.click(); await tick();
     for (const part of ['possible-actions', 'store-lists', 'centers']) {
       const request = api.expectOne(`/api/food-drives/drive/${part}`);
@@ -196,19 +215,15 @@ describe('the administrator follows food drives', () => {
     }
     flushAdminStores();
     await tick();
-    for (const [label, part, body] of [
-      ['Réessayer les actions', 'possible-actions', { foodDrive: [], centers: [] }],
-      ['Réessayer les listes', 'store-lists', []],
-      ['Réessayer les centres', 'centers', []],
-    ] as const) {
-      button(label)!.click(); await tick();
-      await answer(`/api/food-drives/drive/${part}`, body);
-    }
+    button('Réessayer les actions')!.click(); await tick();
+    await answer('/api/food-drives/drive/possible-actions', { foodDrive: [], centers: [] });
+    button(label)!.click(); await tick();
+    await answer(`/api/food-drives/drive/${shown}`, []);
     expect(page.textContent).not.toContain('Impossible de charger');
   });
 
   it('computes synthetic indicators across multiple centers', async () => {
-    await answer('/api/food-drives', [drive]);
+    await answer('/api/food-drives', [{ ...drive, status: 'running' }]);
     button('Autumn')!.click();
     await tick();
     await answer('/api/food-drives/drive/possible-actions', { foodDrive: [], centers: [] });
@@ -225,10 +240,9 @@ describe('the administrator follows food drives', () => {
 
     const kpis = [...page.querySelectorAll('.fd-kpi')].map((el) => el.textContent?.replace(/\s+/g, ' ').trim());
     expect(kpis).toEqual([
-      'Centres participants 2',
+      'Centres avec des dons à peser 2',
       'Passages saisis 7',
       'Poids total 57 kg',
-      'Listes validées 2 / 3',
     ]);
   });
 

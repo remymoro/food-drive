@@ -107,10 +107,12 @@ test('a center answers, validates with unanswered stores, uses Back and mobile, 
   await signIn(page, OFFICE);
   await page.getByRole('button', { name: driveName, exact: true }).click();
 
-  const storesSection = page.getByRole('region', { name: 'Magasins de la collecte' });
+  const storesSection = page.getByRole('region', { name: 'Recensement des magasins' });
   await expect(storesSection).toBeVisible();
   await expect(storesSection.getByText('Supermarché du Pont (démo)')).toBeVisible();
   await expect(storesSection.getByText('Boutique du Moulin (démo)')).toBeVisible();
+
+  await expect(storesSection.locator('li', { hasText: 'Centre Nord (démo)' }).first()).toContainText('1 réponse sur 3');
 
   const marketRow = storesSection.locator('li', { hasText: 'Marché du Centre (démo)' });
   await marketRow.getByRole('button', { name: 'Corriger la réponse' }).click();
