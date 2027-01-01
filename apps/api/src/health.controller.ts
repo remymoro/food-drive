@@ -1,6 +1,6 @@
 import { Controller, Get, Inject, ServiceUnavailableException } from '@nestjs/common';
 import { type Database, isReachable } from '@food-drive/shared-infrastructure';
-import { Public } from './access/public.js';
+import { Public } from './access/access.js';
 import { DATABASE } from './database.js';
 
 /** Tells the server that runs the API whether it works, database included. */

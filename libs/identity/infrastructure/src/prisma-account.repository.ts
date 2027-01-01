@@ -17,6 +17,11 @@ export class PrismaAccountRepository implements AccountRepository {
     }
   }
 
+  async findById(id: string): Promise<Account | undefined> {
+    const row = await connectionOf(this.database).account.findUnique({ where: { id } });
+    return row ? Account.restore(row) : undefined;
+  }
+
   async findByLogin(login: Login): Promise<Account | undefined> {
     const row = await connectionOf(this.database).account.findUnique({
       where: { login: login.value },

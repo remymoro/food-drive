@@ -1,7 +1,7 @@
 import { Body, Controller, ForbiddenException, Get, Param, Post } from '@nestjs/common';
 import { DomainError } from '@food-drive/shared-domain';
 import { describe, expect, it } from 'vitest';
-import { Public } from '../access/public.js';
+import { Public } from '../access/access.js';
 import { useRunningApi } from '../testing/running-api.js';
 
 @Controller('api/trial')
