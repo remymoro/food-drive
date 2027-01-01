@@ -7,18 +7,29 @@ import tseslint from 'typescript-eslint';
 const CODE = '{ts,tsx,mts,cts,js,mjs,cjs}';
 const CORE = [`libs/*/domain/**/*.${CODE}`, `libs/*/application/**/*.${CODE}`];
 
-/** Forbids every import except relative files, our own libraries and `extra`. */
-const onlyOurCode = (...extra) => [
+/** Forbids every import except relative files, our own libraries and these packages. */
+const onlyOurCodeAnd = (packages, message) => [
   'error',
   {
     patterns: [
       {
-        regex: `^(?!\\.{1,2}/|@food-drive/${extra.map((name) => `|${name}$`).join('')})`,
-        message: 'The core uses no framework, no package and no Node module. Go through a port.',
+        regex: `^(?!\\.{1,2}/|@food-drive/${packages.map((name) => `|${name}(/|$)`).join('')})`,
+        message,
       },
     ],
   },
 ];
+
+const inTests = (files) => files.map((pattern) => pattern.replace('*.{', '*.spec.{'));
+
+const CORE_MESSAGE =
+  'The core uses no framework, no package and no Node module. Go through a port.';
+const WEB = [`apps/web/src/**/*.${CODE}`];
+const WEB_PACKAGES = ['@angular', 'rxjs'];
+const WEB_MESSAGE = 'The website runs in a browser: Angular and our own web code only.';
+
+const NO_NESTJS = { group: ['@nestjs/*'], message: 'Only the API knows NestJS.' };
+const NO_ANGULAR = { group: ['@angular/*'], message: 'Only the website knows Angular.' };
 
 const readsTheClock = 'The core never reads the computer clock. Use the Clock port.';
 
@@ -48,6 +59,8 @@ export default [
               sourceTag: 'zone:api',
               onlyDependOnLibsWithTags: ['zone:domain', 'zone:application', 'zone:infrastructure'],
             },
+            // The website only knows the API through the network.
+            { sourceTag: 'zone:web-app', onlyDependOnLibsWithTags: [] },
             { sourceTag: 'context:shared', onlyDependOnLibsWithTags: ['context:shared'] },
             {
               sourceTag: 'context:food-drive',
@@ -65,7 +78,7 @@ export default [
   {
     files: CORE,
     rules: {
-      'no-restricted-imports': onlyOurCode(),
+      'no-restricted-imports': onlyOurCodeAnd([], CORE_MESSAGE),
       'no-restricted-syntax': [
         'error',
         // import() and require() would slip past the rule above.
@@ -84,15 +97,22 @@ export default [
   },
   {
     files: [`libs/*/infrastructure/**/*.${CODE}`],
-    rules: {
-      'no-restricted-imports': [
-        'error',
-        { patterns: [{ group: ['@nestjs/*'], message: 'Only the API knows NestJS.' }] },
-      ],
-    },
+    rules: { 'no-restricted-imports': ['error', { patterns: [NO_NESTJS, NO_ANGULAR] }] },
   },
   {
-    files: CORE.map((pattern) => pattern.replace('*.{', '*.spec.{')),
-    rules: { 'no-restricted-imports': onlyOurCode('vitest') },
+    files: [`apps/api/**/*.${CODE}`],
+    rules: { 'no-restricted-imports': ['error', { patterns: [NO_ANGULAR] }] },
+  },
+  {
+    files: WEB,
+    rules: { 'no-restricted-imports': onlyOurCodeAnd(WEB_PACKAGES, WEB_MESSAGE) },
+  },
+  {
+    files: inTests(CORE),
+    rules: { 'no-restricted-imports': onlyOurCodeAnd(['vitest'], CORE_MESSAGE) },
+  },
+  {
+    files: inTests(WEB),
+    rules: { 'no-restricted-imports': onlyOurCodeAnd([...WEB_PACKAGES, 'vitest'], WEB_MESSAGE) },
   },
 ];
