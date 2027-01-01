@@ -10,6 +10,10 @@ const UNREACHABLE =
 const UNEXPECTED =
   'La connexion n’a pas marché. Recommencez. Si cela continue, prévenez l’administrateur.';
 
+/** The password was right, but nobody is signed in just after. */
+export const NOT_KEPT =
+  'Ce navigateur n’a pas gardé votre connexion. Autorisez les cookies pour ce site, puis recommencez.';
+
 /** What to tell somebody who could not sign in. Never what the server says of itself. */
 export function explainRefusal(error: unknown): string {
   if (!(error instanceof HttpErrorResponse)) {

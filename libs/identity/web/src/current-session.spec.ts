@@ -36,6 +36,20 @@ describe('the session when the page opens', () => {
     expect(await reading).toBeUndefined();
   });
 
+  it('is read again after a sign-in', async () => {
+    const reading = session.read();
+    answer({ code: 'not-signed-in' }, 401);
+    await reading;
+
+    const signingIn = session.signIn('office', 'correct horse');
+    answer(null, 204);
+    await signingIn;
+
+    const again = session.read();
+    answer(OFFICE);
+    expect(await again).toEqual(OFFICE);
+  });
+
   it.each([
     [500, { code: 'internal-error' }],
     [504, null],

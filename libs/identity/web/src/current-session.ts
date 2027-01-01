@@ -16,20 +16,26 @@ export class CurrentSession {
   readonly account = this.current.asReadonly();
 
   /**
-   * Asks the API once, when the page opens: the session may have started before.
+   * Asks the API once, when the page opens or after a sign-in: the session may also have
+   * started before.
    * Rejects when there is no clear answer, which does not mean that nobody is signed in.
    */
   async read(): Promise<SessionBody | undefined> {
     if (!this.isKnown) {
-      this.know(await this.ask());
+      this.current.set(await this.ask());
+      this.isKnown = true;
     }
     return this.current();
   }
 
-  /** Rejects with the answer of the API when it refuses. */
+  /**
+   * Opens a session, without reading it: if the network stops just after, the session is
+   * there and the password must not be asked again.
+   * Rejects with the answer of the API when it refuses.
+   */
   async signIn(login: string, password: string): Promise<void> {
     await firstValueFrom(this.http.post('/api/session', { login, password }, LONGEST_WAIT));
-    this.know(sessionSchema.parse(await firstValueFrom(this.http.get('/api/session', LONGEST_WAIT))));
+    this.isKnown = false;
   }
 
   private async ask(): Promise<SessionBody | undefined> {
@@ -41,10 +47,5 @@ export class CurrentSession {
       }
       throw error;
     }
-  }
-
-  private know(account: SessionBody | undefined): void {
-    this.current.set(account);
-    this.isKnown = true;
   }
 }
