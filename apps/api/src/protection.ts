@@ -1,6 +1,7 @@
 import { PayloadTooLargeException, UnsupportedMediaTypeException } from '@nestjs/common';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import type { NextFunction, Request, Response } from 'express';
+import { refuseForgedRequest } from './forged-request.js';
 
 /** Far more than the longest weighing, far less than what could fill the memory. */
 const LARGEST_REQUEST = 50 * 1024;
@@ -23,6 +24,7 @@ export function protect(api: NestExpressApplication): void {
     response.set(HEADERS);
     next();
   });
+  api.use(refuseForgedRequest);
   api.use(refuseUnreadableBody);
   api.useBodyParser('json', { limit: LARGEST_REQUEST });
 }
