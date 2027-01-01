@@ -144,9 +144,10 @@ export class PrismaFoodDriveReader implements FoodDriveReader {
   }
 
   async product(code: string): Promise<ProductView> {
-    const row = await connectionOf(this.database).product.findUnique({
-      where: { code: ProductCode.read(code).value },
-    });
+    const parsed = ProductCode.parse(code);
+    const row =
+      parsed &&
+      (await connectionOf(this.database).product.findUnique({ where: { code: parsed.value } }));
     if (!row) {
       throw new DomainError('product-not-found', 'No product has this code.');
     }

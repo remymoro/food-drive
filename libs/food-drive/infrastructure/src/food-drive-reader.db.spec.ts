@@ -286,7 +286,7 @@ describe("the products", () => {
     expect(await read().product(code)).toEqual(rice);
   });
 
-  it.each(["D000215", "D00021", "%"])("are never guessed: %j is unknown", async (code) => {
+  it.each(["D000215", "D00021", "%", " ", "D0002 14"])("are never guessed: %j", async (code) => {
     await expect(read().product(code)).rejects.toMatchObject({ code: "product-not-found" });
   });
 });
