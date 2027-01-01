@@ -16,7 +16,15 @@ export const routes: Routes = [
     component: SignInPage,
   },
   {
-    path: 'admin',
+    // One route keeps the form alive when starting a creation from a selected food drive.
+    matcher: (segments) => {
+      if (segments[0]?.path !== 'admin') return null;
+      if (segments.length === 1) return { consumed: segments };
+      if (segments.length === 3 && segments[1].path === 'collectes') {
+        return { consumed: segments, posParams: { id: segments[2] } };
+      }
+      return null;
+    },
     title: 'Administration — Collecte alimentaire',
     canMatch: [onlyFor('administrator')],
     loadComponent: async () => (await import('./administrator-space.js')).AdministratorSpace,
