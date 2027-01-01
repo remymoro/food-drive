@@ -24,6 +24,15 @@
         }
       }
     },
+    "test": {
+      "executor": "@angular/build:unit-test",
+      "options": {
+        "buildTarget": "web:build",
+        "tsConfig": "apps/web/tsconfig.spec.json",
+        "runner": "vitest",
+        "watch": false
+      }
+    },
     "serve": {
       "executor": "@angular/build:dev-server",
       "continuous": true,
