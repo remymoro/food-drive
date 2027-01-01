@@ -96,6 +96,12 @@ const CHANGING_ANOTHER_CENTER: Record<string, { body?: unknown; status?: number;
     status: 400,
     answer: 'request-invalid',
   },
+  // The drive of this test runs: who may answer for a store is tried in store-answers.
+  'PUT /api/food-drives/:foodDriveId/stores/:storeId/participation': {
+    body: { participates: false },
+    status: 422,
+    answer: 'food-drive-not-in-preparation',
+  },
 };
 
 /** A new weighing needs a new id. */

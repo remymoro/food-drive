@@ -127,6 +127,7 @@ describe('a route', () => {
     'POST /api/food-drives/:foodDriveId/complete': [401, 404, 403],
     'POST /api/food-drives': [401, 403, 400],
     'PUT /api/food-drives/:foodDriveId': [401, 403, 400],
+    'PUT /api/food-drives/:foodDriveId/stores/:storeId/participation': [401, 400, 403],
     // An empty body: whoever asks got in.
     'POST /api/session': [400, 400, 400],
     // Last: it signs out.

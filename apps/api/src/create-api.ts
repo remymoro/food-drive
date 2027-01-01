@@ -11,6 +11,7 @@ import { FoodDriveActionsController } from './food-drives/food-drive-actions.con
 import { FoodDriveSetupController } from './food-drives/food-drive-setup.controller.js';
 import { FoodDrivesController } from './food-drives/food-drives.controller.js';
 import { foodDrivesProviders } from './food-drives/food-drives.providers.js';
+import { StoresController } from './food-drives/stores.controller.js';
 import { WeighingsController } from './food-drives/weighings.controller.js';
 import { HealthController } from './health.controller.js';
 import { protect } from './protection.js';
@@ -46,6 +47,7 @@ export async function createApi({
       FoodDrivesController,
       FoodDriveActionsController,
       WeighingsController,
+      StoresController,
       FoodDriveSetupController,
       ...controllers,
     ],
