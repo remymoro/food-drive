@@ -9,8 +9,8 @@ architecture, one business rule per commit.
 **Status:** the rules of the food drive are written and tested, and everything is
 kept in PostgreSQL. Through the API, the administrator starts, follows and closes
 a food drive, and each center says which stores take part, then weighs for its own
-stores. On the website, an account signs in and
-arrives in its own space, which is still empty.
+stores. On the website, an account signs in,
+arrives in its own space, which is still empty, and signs out.
 
 To see how a food drive goes, from its creation to a corrected closure, read
 [`whole-food-drive.ts`](libs/food-drive/application/src/testing/whole-food-drive.ts). The
