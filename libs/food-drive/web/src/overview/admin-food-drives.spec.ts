@@ -25,7 +25,7 @@ async function open(actions: string[] = ['edit']) {
 }
 function flushAdminStores(id = 'drive') {
   const base = `/api/food-drives/${encodeURIComponent(id)}`;
-  for (const url of [`${base}/stores`, `${base}/unanswered-stores`, '/api/centers']) {
+  for (const url of [`${base}/stores`, `${base}/unanswered-stores`, '/api/centers', `${base}/products-before-start`]) {
     for (const req of api.match(url)) {
       req.flush([], { status: 200, statusText: 'test' });
     }
@@ -274,6 +274,7 @@ describe('the administrator follows food drives', () => {
     for (const req of api.match('/api/food-drives/drive/unanswered-stores')) {
       req.flush([]);
     }
+    await answer('/api/food-drives/drive/products-before-start', []);
     for (const req of api.match('/api/centers')) {
       req.flush([{ id: 'north', name: 'North' }]);
     }
