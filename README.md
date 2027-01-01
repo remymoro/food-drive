@@ -18,8 +18,8 @@ tests play this story in memory, then on PostgreSQL with restarts on the way.
 
 ## Trying it with Docker
 
-Docker is enough to see the whole application, with invented centers, stores and product
-families:
+Docker is enough to see the whole application, with invented centers, stores and
+products:
 
 ```sh
 docker compose up
@@ -56,7 +56,7 @@ docker compose up -d database
 npm run test:database
 ```
 
-To fill your own database with invented centers, stores and product families:
+To fill your own database with invented centers, stores and products:
 
 ```sh
 export DATABASE_URL=postgresql://food_drive:food_drive@localhost:5432/food_drive
@@ -126,7 +126,7 @@ libs/identity/contract       what the API answers about a session, checked with 
 libs/shared/infrastructure   the database: Prisma schema, migrations, test databases
 libs/shared/domain           the error raised when a business rule says no
 libs/shared/application      the clock port, and the fixed clock used by tests
-tools/demo-data               invented centers, stores and product families
+tools/demo-data               invented centers, stores and products
 tools/architecture           tests that the import rules really refuse
 tools/developer-machine       the image that docker compose up builds
 tools/build-cache            checks that a changed website is built again
