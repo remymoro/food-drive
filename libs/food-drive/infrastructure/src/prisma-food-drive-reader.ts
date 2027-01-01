@@ -1,0 +1,150 @@
+import type {
+  CenterView,
+  FoodDriveReader,
+  FoodDriveView,
+  ProductFamilyView,
+  StoreView,
+  Totals,
+  Viewer,
+  WeighingView,
+} from '@food-drive/food-drive-application';
+import { DomainError } from '@food-drive/shared-domain';
+import { connectionOf, type Database } from '@food-drive/shared-infrastructure';
+import { PrismaCenterProgressRepository } from './prisma-center-progress.repository.js';
+import { PrismaStoreParticipationRepository } from './prisma-store-participation.repository.js';
+
+const NOTHING: Totals = { weighings: 0, kilograms: 0 };
+
+export class PrismaFoodDriveReader implements FoodDriveReader {
+  private readonly participations: PrismaStoreParticipationRepository;
+  private readonly progresses: PrismaCenterProgressRepository;
+
+  constructor(private readonly database: Database) {
+    this.participations = new PrismaStoreParticipationRepository(database);
+    this.progresses = new PrismaCenterProgressRepository(database);
+  }
+
+  async foodDrives(): Promise<FoodDriveView[]> {
+    const rows = await connectionOf(this.database).foodDrive.findMany({
+      orderBy: { year: 'desc' },
+    });
+    return rows.map(({ id, name, startDay, endDay, status, closureRequested }) => ({
+      id,
+      name,
+      startDay: startDay.toISOString().slice(0, 10),
+      endDay: endDay.toISOString().slice(0, 10),
+      status,
+      closureRequested,
+    }));
+  }
+
+  async stores(viewer: Viewer, foodDriveId: string): Promise<StoreView[]> {
+    await this.assertFoodDrive(foodDriveId);
+    const participations = await this.participations.findByFoodDrive(foodDriveId);
+    const visible = participations.filter(({ managingCenterId }) => sees(viewer, managingCenterId));
+    const totals = await this.totalsByStore(foodDriveId);
+    const names = namesOf(
+      await connectionOf(this.database).store.findMany({
+        where: { id: { in: visible.map(({ storeId }) => storeId) } },
+      }),
+    );
+    return visible
+      .map(({ storeId, managingCenterId, status }) => ({
+        id: storeId,
+        name: names.get(storeId) ?? storeId,
+        centerId: managingCenterId,
+        status,
+        ...(totals.get(storeId) ?? NOTHING),
+      }))
+      .sort(byName);
+  }
+
+  async centers(viewer: Viewer, foodDriveId: string): Promise<CenterView[]> {
+    const stores = await this.stores(viewer, foodDriveId);
+    const participating = stores.filter(({ status }) => status === 'participates');
+    const ids = [...new Set(participating.map(({ centerId }) => centerId))];
+    const names = namesOf(
+      await connectionOf(this.database).center.findMany({ where: { id: { in: ids } } }),
+    );
+    const views = ids.map(async (id) => {
+      const progress = await this.progresses.find(foodDriveId, id);
+      return {
+        id,
+        name: names.get(id) ?? id,
+        completed: progress?.isCompleted ?? false,
+        history: (progress?.toSnapshot().history ?? []).map((event) => ({
+          type: event.type,
+          at: event.at,
+          ...('reason' in event && { reason: event.reason }),
+        })),
+        ...sum(stores.filter(({ centerId }) => centerId === id)),
+      };
+    });
+    return (await Promise.all(views)).sort(byName);
+  }
+
+  async weighings(viewer: Viewer, foodDriveId: string, storeId: string): Promise<WeighingView[]> {
+    await this.assertFoodDrive(foodDriveId);
+    const participation = await this.participations.find(foodDriveId, storeId);
+    if (!participation || !sees(viewer, participation.managingCenterId)) {
+      throw new DomainError('store-not-found', `There is no store "${storeId}".`);
+    }
+    const rows = await connectionOf(this.database).weighing.findMany({
+      where: { foodDriveId, storeId },
+      include: { lines: { orderBy: { position: 'asc' } } },
+      orderBy: { number: 'asc' },
+    });
+    return rows.map(({ id, number, recordedAt, lines, cancelReason, cancelledAt }) => ({
+      id,
+      number,
+      recordedAt: recordedAt.toISOString(),
+      lines: lines.map(({ productFamilyId, kilograms }) => ({ productFamilyId, kilograms })),
+      ...(cancelledAt && {
+        cancellation: { reason: cancelReason ?? '', at: cancelledAt.toISOString() },
+      }),
+    }));
+  }
+
+  async productFamilies(): Promise<ProductFamilyView[]> {
+    const rows = await connectionOf(this.database).productFamily.findMany();
+    return rows.map(({ id, name }) => ({ id, name })).sort(byName);
+  }
+
+  private async assertFoodDrive(id: string): Promise<void> {
+    if ((await connectionOf(this.database).foodDrive.count({ where: { id } })) === 0) {
+      throw new DomainError('food-drive-not-found', `There is no food drive "${id}".`);
+    }
+  }
+
+  private async totalsByStore(foodDriveId: string): Promise<Map<string, Totals>> {
+    const rows = await connectionOf(this.database).$queryRaw<(Totals & { storeId: string })[]>`
+      SELECT weighing.store_id AS "storeId",
+        count(DISTINCT weighing.id)::int AS weighings,
+        sum(line.kilograms)::int AS kilograms
+      FROM food_drive.weighing
+      JOIN food_drive.weighing_line AS line ON line.weighing_id = weighing.id
+      WHERE weighing.food_drive_id = ${foodDriveId} AND weighing.cancelled_at IS NULL
+      GROUP BY weighing.store_id`;
+    return new Map(rows.map(({ storeId, ...totals }) => [storeId, totals]));
+  }
+}
+
+function sees(viewer: Viewer, centerId: string): boolean {
+  return viewer.role === 'administrator' || viewer.centerId === centerId;
+}
+
+function sum(all: Totals[]): Totals {
+  return {
+    weighings: all.reduce((total, { weighings }) => total + weighings, 0),
+    kilograms: all.reduce((total, { kilograms }) => total + kilograms, 0),
+  };
+}
+
+function namesOf(rows: { id: string; name: string }[]): Map<string, string> {
+  return new Map(rows.map(({ id, name }) => [id, name]));
+}
+
+/** As a French reader expects: accents and capitals do not count first. */
+function byName(one: { name: string }, other: { name: string }): number {
+  return one.name.localeCompare(other.name, 'fr');
+}

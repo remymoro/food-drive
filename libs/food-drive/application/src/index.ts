@@ -39,3 +39,13 @@ export type { StoreListValidationRepository } from './store-list-validation.repo
 export type { StoreParticipationRepository } from './store-participation.repository.js';
 export type { WeighingRepository } from './weighing.repository.js';
 export { ValidateStoreList, type ValidateStoreListCommand } from './validate-store-list.js';
+export type {
+  CenterView,
+  FoodDriveReader,
+  FoodDriveView,
+  ProductFamilyView,
+  StoreView,
+  Totals,
+  WeighingView,
+} from './food-drive-reader.js';
+export type { Viewer } from './viewer.js';
