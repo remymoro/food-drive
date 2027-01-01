@@ -90,3 +90,96 @@ describe('the next step of a food drive in preparation', () => {
     expect(text()).toContain('1 produit');
   });
 });
+
+describe('the start of a food drive', () => {
+  const ready = { foodDrive: ['start'] };
+  let events: string[];
+  beforeEach(() => {
+    events = [];
+    fixture.componentInstance.started.subscribe(() => events.push('started'));
+    fixture.componentInstance.refused.subscribe(() => events.push('refused'));
+    fixture.componentInstance.formActive.subscribe((active) => events.push(active ? 'open' : 'closed'));
+  });
+  async function confirm() {
+    button('Démarrer la collecte')!.click();
+    await tick();
+    await answer('products-before-start', [rice]);
+  }
+
+  it('asks to confirm with the products in sight, and reminds of what has no code of its own', async () => {
+    await open(ready, { lists: [{ ...north, validatedAt }, south] });
+    await confirm();
+
+    expect(document.activeElement?.textContent?.replace(/\s+/g, ' ').trim()).toBe('Démarrer la collecte « Winter » ?');
+    expect(page.querySelector('details')!.open).toBe(true);
+    expect(text()).toContain('La liste des produits ne changera plus.');
+    expect(text()).toContain('Les centres ne changeront plus leurs réponses.');
+    expect(text()).toContain('Les produits « Autres » sont-ils dans la liste ?');
+    // A warning only: the start stays possible.
+    expect(text()).toContain('1 centre n’a pas validé sa liste : South.');
+    expect(events.at(-1)).toBe('open');
+
+    button('Annuler')!.click();
+    await tick();
+    expect(document.activeElement).toBe(button('Démarrer la collecte'));
+    expect(events.at(-1)).toBe('closed');
+  });
+
+  it('starts only once, whatever the number of clicks', async () => {
+    await open(ready);
+    await confirm();
+    const start = button('Oui, démarrer')!;
+    start.click();
+    start.click();
+    await tick();
+    const request = api.expectOne('/api/food-drives/drive/start');
+    expect(request.request.method).toBe('POST');
+    expect(request.request.timeout).toBe(15_000);
+    expect(button('Annuler')).toBeUndefined();
+    request.flush(null, { status: 204, statusText: 'ok' });
+    await tick();
+    expect(events.at(-1)).toBe('closed');
+    expect(events).toContain('started');
+    // The list of food drives has not been read again yet: no second start meanwhile.
+    expect(button('Démarrer la collecte')).toBeUndefined();
+  });
+
+  it('does not start with a list that could not be read again', async () => {
+    await open(ready);
+    button('Démarrer la collecte')!.click();
+    await tick();
+    button('Oui, démarrer')!.click();
+    await tick();
+    await answer('products-before-start', {}, 503);
+    expect(button('Oui, démarrer')).toBeUndefined();
+    expect(text()).toContain('Impossible de lire la liste des produits.');
+    api.expectNone('/api/food-drives/drive/start');
+  });
+
+  it.each([
+    [{ code: 'food-drive-without-store' }, 422, 'Il faut au moins un magasin participant pour démarrer.'],
+    [{ code: 'food-drive-not-in-preparation' }, 422, 'Cette collecte n’est plus en préparation.'],
+    [null, 504, 'Le démarrage n’a pas pu être confirmé.'],
+  ])('explains a start that did not go through: %o', async (body, status, message) => {
+    await open(ready);
+    await confirm();
+    button('Oui, démarrer')!.click();
+    await tick();
+    await answer('start', body, status);
+    expect(page.querySelector('[role=alert]')!.textContent).toContain(message);
+    expect(events).toContain('refused');
+    expect(events).not.toContain('started');
+    expect(button('Oui, démarrer')).toBeDefined();
+  });
+
+  it('forgets the confirmation when another food drive is chosen', async () => {
+    await open(ready);
+    await confirm();
+    fixture.componentRef.setInput('drive', { ...drive, id: 'other' });
+    await tick();
+    api.expectOne('/api/food-drives/other/products-before-start').flush([rice]);
+    await tick();
+    expect(button('Oui, démarrer')).toBeUndefined();
+    expect(events.at(-1)).toBe('closed');
+  });
+});
