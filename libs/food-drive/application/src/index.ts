@@ -50,3 +50,4 @@ export type {
   WeighingView,
 } from './food-drive-reader.js';
 export type { Viewer } from './viewer.js';
+export { type Adapters, wireApplication } from './wire-application.js';
