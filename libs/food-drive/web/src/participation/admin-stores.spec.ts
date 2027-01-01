@@ -222,4 +222,78 @@ describe('AdminStores', () => {
     expect(others.length).toBeGreaterThan(0);
     expect(others.every((item) => item.disabled)).toBe(true);
   });
+
+  const running = ['add-store', 'remove-store'];
+  const labels = (card: Element) => [...card.querySelectorAll('button')].map((item) => item.textContent!.trim());
+  const cardOf = (name: string) => [...page.querySelectorAll('li')].find((row) => row.textContent?.includes(name))!;
+  const click = async (card: Element, text: string) => {
+    [...card.querySelectorAll('button')].find((item) => item.textContent?.trim() === text)!.click();
+    await tick();
+  };
+  const sayWhy = async (card: Element, reason: string) => {
+    const input = card.querySelector<HTMLInputElement>('#action-reason')!;
+    input.value = reason;
+    input.dispatchEvent(new Event('input'));
+    await tick();
+  };
+
+  it('adds a forgotten store during the food drive, with a reason', async () => {
+    await openStores(true, running);
+    const card = cardOf('Épicerie du Sud');
+    expect(labels(card)).toEqual(['Ajouter à la collecte']);
+    await click(card, 'Ajouter à la collecte');
+    await click(card, 'Ajouter le magasin');
+    expect(card.textContent).toContain('Écrivez pourquoi ce magasin est ajouté.');
+    await sayWhy(card, 'Oublié au recensement');
+    await click(card, 'Ajouter le magasin');
+    const post = api.expectOne('/api/food-drives/drive/stores/store-2/addition');
+    expect(post.request.body).toEqual({ reason: 'Oublié au recensement' });
+    post.flush(null, { status: 204, statusText: 'ok' });
+    await tick();
+    expect(card.textContent).toContain('Magasin ajouté à la collecte.');
+    // The button that was used is about to leave: the card itself keeps the keyboard.
+    expect(document.activeElement).toBe(card);
+    for (const url of ['/api/food-drives/drive/stores', '/api/food-drives/drive/unanswered-stores', '/api/centers']) {
+      await answer(url, []);
+    }
+  });
+
+  it('removes a store with a reason, and explains a refusal without losing it', async () => {
+    await openStores(true, running);
+    const card = cardOf('Marché du Centre');
+    expect(labels(card)).toEqual(['Retirer de la collecte']);
+    await click(card, 'Retirer de la collecte');
+    await sayWhy(card, 'Le magasin a fermé');
+    await click(card, 'Retirer le magasin');
+    await answer('/api/food-drives/drive/stores/store-1/removal', { code: 'store-with-weighing' }, 422);
+    expect(card.querySelector('[role=alert]')!.textContent).toContain('Des dons sont déjà pesés pour ce magasin');
+    expect(card.querySelector<HTMLInputElement>('#action-reason')!.value).toBe('Le magasin a fermé');
+  });
+
+  it('does not offer to remove a store that has a weighing', async () => {
+    fixture.componentRef.setInput('foodDriveId', 'drive');
+    fixture.componentRef.setInput('actions', running);
+    fixture.detectChanges();
+    await tick();
+    await answer('/api/food-drives/drive/stores', [
+      { id: 'store-1', name: 'Marché du Centre', address, centerId: 'north', status: 'participates', weighings: 1, kilograms: 12 },
+    ]);
+    await answer('/api/food-drives/drive/unanswered-stores', []);
+    await answer('/api/centers', []);
+    expect(labels(cardOf('Marché du Centre'))).toEqual([]);
+  });
+
+  it.each([
+    ['center-entry-completed', 'Ce centre a terminé ses saisies. Il faut d’abord le rouvrir.'],
+    ['store-already-participating', 'Ce magasin participe déjà.'],
+    ['food-drive-not-running', 'La collecte n’est pas en cours.'],
+  ])('explains why a store cannot be added: %s', async (code, message) => {
+    await openStores(true, running);
+    const card = cardOf('Épicerie du Sud');
+    await click(card, 'Ajouter à la collecte');
+    await sayWhy(card, 'Oublié');
+    await click(card, 'Ajouter le magasin');
+    await answer('/api/food-drives/drive/stores/store-2/addition', { code }, 422);
+    expect(card.querySelector('[role=alert]')!.textContent).toContain(message);
+  });
 });

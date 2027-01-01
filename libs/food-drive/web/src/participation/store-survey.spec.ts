@@ -10,6 +10,7 @@ const store = (id: string, centerId: string, status: StoreView['status']): Parti
   address: { street: '1 rue', postalCode: '00100', city: 'Town' },
   centerId,
   status,
+  weighings: 0,
 });
 
 function show(stores: ParticipatingStoreRow[], lists: StoreListView[]) {

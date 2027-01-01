@@ -8,6 +8,8 @@ export interface ParticipatingStoreRow {
   centerId: string;
   status: StoreView['status'];
   answeredAt?: string;
+  /** Cancelled ones are not counted. */
+  weighings: number;
 }
 
 /**
@@ -26,6 +28,7 @@ export function mergeStores(
       address: store.address,
       centerId: store.centerId,
       status: store.status,
+      weighings: store.weighings,
       ...(store.answeredAt !== undefined && { answeredAt: store.answeredAt }),
     });
   }
@@ -37,6 +40,7 @@ export function mergeStores(
         address: store.address,
         centerId: store.centerId,
         status: 'unanswered',
+        weighings: 0,
       });
     }
   }
@@ -78,6 +82,12 @@ const REFUSALS: Record<string, string> = {
   'store-managed-by-another-center': 'Ce magasin est géré par un autre centre pour cette collecte.',
   'store-not-in-center': 'Ce magasin ne dépend pas de votre centre.',
   'center-not-found': 'Ce centre n’est plus actif. Choisissez-en un autre.',
+  'store-already-participating': 'Ce magasin participe déjà.',
+  'store-not-participating': 'Ce magasin ne participe pas à cette collecte.',
+  'store-with-weighing': 'Des dons sont déjà pesés pour ce magasin : il reste dans la collecte.',
+  'food-drive-without-store': 'C’est le dernier magasin participant : il ne peut pas être retiré.',
+  'food-drive-not-running': 'La collecte n’est pas en cours.',
+  'center-entry-completed': 'Ce centre a terminé ses saisies. Il faut d’abord le rouvrir.',
   'store-list-already-validated': 'Votre liste de magasins est déjà validée.',
   'reason-required': 'Écrivez la raison.',
   'reason-too-long': 'La raison est trop longue.',

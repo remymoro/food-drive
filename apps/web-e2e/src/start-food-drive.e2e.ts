@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { NORTH, OFFICE } from './accounts.js';
 import { checkAccessibility } from './check-accessibility.js';
 import { signIn } from './sign-in.js';
@@ -9,7 +9,10 @@ function dayInParis(daysFromNow: number): string {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris' }).format(day);
 }
 
-test('the administrator is told what is missing, reads the products, then starts', async ({ page }) => {
+const card = (page: Page, name: string) =>
+  page.locator('li', { has: page.locator('fd-store-identity', { hasText: name }) });
+
+test('the administrator is told what is missing, reads the products, starts, then corrects the stores', async ({ page }) => {
   const name = 'Collecte qui démarre';
   await page.goto('/connexion');
   await signIn(page, OFFICE);
@@ -25,11 +28,21 @@ test('the administrator is told what is missing, reads the products, then starts
   await expect(nextStep).toContainText('Il faut au moins un magasin participant pour démarrer.');
   await expect(start).toHaveCount(0);
 
-  const market = page.locator('li', { has: page.locator('fd-store-identity', { hasText: 'Marché du Centre (démo)' }) });
+  const market = card(page, 'Marché du Centre (démo)');
   await market.getByRole('button', { name: 'Corriger la réponse' }).click();
   await market.getByRole('button', { name: 'Participe', exact: true }).click();
   await market.getByLabel('Raison de la correction').fill('Réponse reçue par téléphone');
   await market.getByRole('button', { name: 'Enregistrer la correction' }).click();
+
+  // Another center takes care of a store, for this food drive.
+  const bridge = card(page, 'Supermarché du Pont (démo)');
+  await bridge.getByRole('button', { name: 'Confier à un autre centre' }).click();
+  await expect(bridge.getByLabel('Centre qui s’en occupe')).toBeFocused();
+  await checkAccessibility(page);
+  await bridge.getByLabel('Centre qui s’en occupe').selectOption('Centre Nord (démo)');
+  await bridge.getByRole('button', { name: 'Confier le magasin' }).click();
+  await expect(bridge.getByText('Magasin confié à Centre Nord (démo).')).toBeInViewport();
+  await expect(bridge.locator('fd-store-identity')).toContainText('Centre Nord (démo)');
 
   await expect(nextStep).toContainText('3 centres n’ont pas validé leur liste');
   await page.setViewportSize({ width: 375, height: 812 });
@@ -51,10 +64,30 @@ test('the administrator is told what is missing, reads the products, then starts
   await expect(page.getByRole('button', { name: 'Corriger la réponse' })).toHaveCount(0);
   await checkAccessibility(page);
 
+  // Still at 375 px: a forgotten store comes in, then leaves. The last one has to stay.
+  const mill = card(page, 'Boutique du Moulin (démo)');
+  await mill.getByRole('button', { name: 'Ajouter à la collecte' }).click();
+  await mill.getByLabel('Raison de l’ajout').fill('Oublié au recensement');
+  await checkAccessibility(page);
+  await mill.getByRole('button', { name: 'Ajouter le magasin' }).click();
+  await expect(mill.getByText('Magasin ajouté à la collecte.')).toBeInViewport();
+  await expect(mill).toBeFocused();
+  await mill.getByRole('button', { name: 'Retirer de la collecte' }).click();
+  await mill.getByLabel('Raison du retrait').fill('Le magasin a fermé');
+  await mill.getByRole('button', { name: 'Retirer le magasin' }).click();
+  await expect(mill.getByText('Magasin retiré de la collecte.')).toBeInViewport();
+  await market.getByRole('button', { name: 'Retirer de la collecte' }).click();
+  await market.getByLabel('Raison du retrait').fill('Essai');
+  await market.getByRole('button', { name: 'Retirer le magasin' }).click();
+  await expect(market.getByRole('alert')).toContainText('C’est le dernier magasin participant');
+  await market.getByRole('button', { name: 'Annuler' }).click();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+
   // The center reads its stores, but its answers no longer change.
   await page.getByRole('button', { name: 'Se déconnecter' }).click();
   await signIn(page, NORTH);
   await page.getByRole('button', { name, exact: true }).click();
   await expect(page.getByText('Marché du Centre (démo)')).toBeVisible();
+  await expect(page.getByText('Supermarché du Pont (démo)')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Participe', exact: true })).toHaveCount(0);
 });
