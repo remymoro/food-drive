@@ -21,9 +21,10 @@ const KEPT: readonly KeptData[] = [
   },
   {
     title: 'La connexion',
-    what: 'Un cookie, nécessaire au fonctionnement du site. Il n’y en a pas d’autre, et aucun suivi.',
+    what: 'Sur votre ordinateur, un cookie nécessaire au fonctionnement du site. Il n’y en a pas d’autre, et aucun suivi. Sur le serveur, une empreinte de ce cookie et le compte connecté.',
     why: 'Ne pas redemander le mot de passe à chaque page.',
-    howLong: '12 heures au plus, ou jusqu’à la déconnexion.',
+    howLong:
+      'La connexion dure 12 heures au plus, ou jusqu’à la déconnexion. Si elle se termine toute seule, sa trace reste sur le serveur jusqu’à la prochaine connexion de quelqu’un.',
   },
   {
     title: 'Les essais de connexion',
@@ -35,7 +36,8 @@ const KEPT: readonly KeptData[] = [
     title: 'Le journal de sécurité',
     what: 'Les connexions, les refus et les actions de l’administrateur, avec la date et l’adresse sur le réseau.',
     why: 'Comprendre ce qui s’est passé en cas de problème.',
-    howLong: 'Six mois. Les lignes plus anciennes sont effacées à la connexion suivante.',
+    howLong:
+      'Six mois. Les lignes plus anciennes sont effacées dès que le journal reçoit une nouvelle ligne.',
   },
   {
     title: 'La collecte',
