@@ -1,10 +1,12 @@
 import { DatePipe } from '@angular/common';
 import { HttpClient, httpResource } from '@angular/common/http';
 import {
+  afterNextRender,
   Component,
   computed,
   effect,
   inject,
+  Injector,
   input,
   linkedSignal,
   output,
@@ -17,9 +19,9 @@ import {
   unansweredStoresSchema,
 } from '@food-drive/food-drive-contract';
 import { firstValueFrom } from 'rxjs';
+import { lastKnownStores } from './last-known-stores.js';
 import {
   explainParticipationRefusal,
-  mergeStores,
   PARTICIPATION_STATUS_BADGE,
   PARTICIPATION_STATUS_LABEL,
   PARTICIPATION_STATUS_SYMBOL,
@@ -36,18 +38,7 @@ import { StoreIdentity } from './store-identity.js';
         Magasins de la collecte
       </h3>
 
-      <div role="status">
-        @if (notice(); as text) {
-          <p class="fd-alert-ok flex items-center gap-2 text-base">
-            <span aria-hidden="true">✓</span>
-            <span>{{ text }}</span>
-          </p>
-        }
-      </div>
-
-      @if (stores.isLoading() || unanswered.isLoading() || centerNames.isLoading()) {
-        <p class="text-base text-slate-700" role="status">Chargement des magasins…</p>
-      } @else if (stores.error() || unanswered.error() || centerNames.error()) {
+      @if (stores.error() || unanswered.error() || centerNames.error()) {
         <div class="fd-alert-error grid gap-3 sm:flex sm:items-center sm:justify-between" role="alert">
           <p>Impossible de charger les magasins de la collecte.</p>
           <button
@@ -58,131 +49,146 @@ import { StoreIdentity } from './store-identity.js';
             Réessayer les magasins
           </button>
         </div>
-      } @else if (mergedStores().length === 0) {
-        <p class="rounded-xl border border-base-300 p-4 text-base text-slate-700">
-          Aucun magasin dans l’annuaire.
-        </p>
-      } @else {
-        <ul class="grid gap-3">
-          @for (store of mergedStores(); track store.id) {
-            <li class="grid gap-3 rounded-xl border border-base-300 bg-base-100 p-4">
-              <div class="flex flex-wrap items-start justify-between gap-3">
-                <div class="grid gap-1">
-                  <fd-store-identity
-                    [name]="store.name"
-                    [address]="store.address"
-                    [centerName]="centerNameOf(store.centerId)"
-                  />
-                  @if (store.answeredAt) {
-                    <p class="fd-num text-sm text-slate-700">
-                      Répondu le {{ store.answeredAt | date: 'dd/MM/yyyy HH:mm' }}
-                    </p>
-                  }
-                </div>
-                <span [class]="statusClass[store.status]">
-                  <span aria-hidden="true">{{ storeSymbol[store.status] }}</span>
-                  <span>{{ statusLabel[store.status] }}</span>
-                </span>
-              </div>
-
-              @if (canCorrect() && correctingId() !== store.id) {
-                <div>
-                  <button
-                    class="btn fd-btn border-slate-300 bg-base-100 text-primary hover:border-primary hover:bg-base-200"
-                    type="button"
-                    [disabled]="correctingId() !== undefined || saving()"
-                    (click)="startCorrection(store)"
-                  >
-                    Corriger la réponse
-                  </button>
-                </div>
-              }
-
-              @if (correctingId() === store.id) {
-                <form
-                  [formRoot]="correctionForm"
-                  class="grid gap-4 rounded-xl border border-primary/40 bg-base-200 p-4"
-                >
-                  <fieldset class="grid gap-2">
-                    <legend class="text-base font-bold text-base-content">
-                      Nouvelle réponse pour {{ store.name }}
-                    </legend>
-                    <div class="flex flex-wrap gap-3">
-                      <button
-                        class="btn fd-btn"
-                        [class]="
-                          participatesChoice()
-                            ? 'btn-primary'
-                            : 'border-slate-300 bg-base-100 text-primary'
-                        "
-                        type="button"
-                        [attr.aria-pressed]="participatesChoice()"
-                        (click)="participatesChoice.set(true)"
-                      >
-                        Participe
-                      </button>
-                      <button
-                        class="btn fd-btn"
-                        [class]="
-                          !participatesChoice()
-                            ? 'bg-neutral text-neutral-content border-neutral'
-                            : 'border-slate-300 bg-base-100 text-base-content'
-                        "
-                        type="button"
-                        [attr.aria-pressed]="!participatesChoice()"
-                        (click)="participatesChoice.set(false)"
-                      >
-                        Ne participe pas
-                      </button>
-                    </div>
-                  </fieldset>
-
-                  <div class="grid gap-2">
-                    <label class="text-base font-bold text-base-content" for="correction-reason">
-                      Raison de la correction
-                    </label>
-                    <input
-                      id="correction-reason"
-                      class="input fd-input w-full border-2 border-slate-500 bg-base-100 px-4"
-                      type="text"
-                      [formField]="correctionForm.reason"
-                      aria-describedby="correction-reason-problem"
-                      [attr.aria-invalid]="reasonProblem() !== ''"
+      }
+      @if (mergedStores(); as rows) {
+        @if (rows.length === 0) {
+          <p class="rounded-xl border border-base-300 p-4 text-base text-slate-700">
+            Aucun magasin dans l’annuaire.
+          </p>
+        } @else {
+          <ul class="grid gap-3">
+            @for (store of rows; track store.id) {
+              <li class="grid gap-3 rounded-xl border border-base-300 bg-base-100 p-4">
+                <div class="flex flex-wrap items-start justify-between gap-3">
+                  <div class="grid gap-1">
+                    <fd-store-identity
+                      [name]="store.name"
+                      [address]="store.address"
+                      [centerName]="centerNameOf(store.centerId)"
                     />
-                    <p id="correction-reason-problem" class="text-base font-bold text-error">{{ reasonProblem() }}</p>
-                  </div>
-
-                  <div role="alert">
-                    @if (refusal(); as errorText) {
-                      <p class="fd-alert-error flex items-start gap-2 text-base">
-                        <span aria-hidden="true">!</span>
-                        <span>{{ errorText }}</span>
+                    @if (store.answeredAt) {
+                      <p class="fd-num text-sm text-slate-700">
+                        Répondu le {{ store.answeredAt | date: 'dd/MM/yyyy HH:mm' }}
                       </p>
                     }
                   </div>
+                  <span [class]="statusClass[store.status]">
+                    <span aria-hidden="true">{{ storeSymbol[store.status] }}</span>
+                    <span>{{ statusLabel[store.status] }}</span>
+                  </span>
+                </div>
 
-                  <div class="flex flex-wrap gap-3">
+                <div role="status">
+                  @if (correctedId() === store.id) {
+                    <p class="fd-alert-ok flex items-center gap-2 text-base">
+                      <span aria-hidden="true">✓</span>
+                      <span>Réponse corrigée.</span>
+                    </p>
+                  }
+                </div>
+
+                @if (canCorrect() && correctingId() !== store.id) {
+                  <div>
                     <button
-                      class="btn btn-primary fd-btn"
-                      type="submit"
-                      [disabled]="!canCorrect() || saving()"
-                    >
-                      {{ saving() ? 'Correction en cours…' : 'Enregistrer la correction' }}
-                    </button>
-                    <button
-                      class="btn fd-btn border-slate-300 bg-base-100 text-base-content hover:bg-base-200"
+                      class="btn fd-btn border-slate-300 bg-base-100 text-primary hover:border-primary hover:bg-base-200"
                       type="button"
-                      [disabled]="saving()"
-                      (click)="cancelCorrection()"
+                      [id]="'correct-' + store.id"
+                      [disabled]="correctingId() !== undefined || saving()"
+                      (click)="startCorrection(store)"
                     >
-                      Annuler
+                      Corriger la réponse
                     </button>
                   </div>
-                </form>
-              }
-            </li>
-          }
-        </ul>
+                }
+
+                @if (correctingId() === store.id) {
+                  <form
+                    [formRoot]="correctionForm"
+                    class="grid gap-4 rounded-xl border border-primary/40 bg-base-200 p-4"
+                  >
+                    <fieldset class="grid gap-2">
+                      <legend class="text-base font-bold text-base-content">
+                        Nouvelle réponse pour {{ store.name }}
+                      </legend>
+                      <div class="flex flex-wrap gap-3">
+                        <button
+                          class="btn fd-btn"
+                          [class]="
+                            participatesChoice()
+                              ? 'btn-primary'
+                              : 'border-slate-300 bg-base-100 text-primary'
+                          "
+                          type="button"
+                          [attr.aria-pressed]="participatesChoice()"
+                          (click)="participatesChoice.set(true)"
+                        >
+                          Participe
+                        </button>
+                        <button
+                          class="btn fd-btn"
+                          [class]="
+                            !participatesChoice()
+                              ? 'bg-neutral text-neutral-content border-neutral'
+                              : 'border-slate-300 bg-base-100 text-base-content'
+                          "
+                          type="button"
+                          [attr.aria-pressed]="!participatesChoice()"
+                          (click)="participatesChoice.set(false)"
+                        >
+                          Ne participe pas
+                        </button>
+                      </div>
+                    </fieldset>
+
+                    <div class="grid gap-2">
+                      <label class="text-base font-bold text-base-content" for="correction-reason">
+                        Raison de la correction
+                      </label>
+                      <input
+                        id="correction-reason"
+                        class="input fd-input w-full border-2 border-slate-500 bg-base-100 px-4"
+                        type="text"
+                        [formField]="correctionForm.reason"
+                        aria-describedby="correction-reason-problem"
+                        [attr.aria-invalid]="reasonProblem() !== ''"
+                      />
+                      <p id="correction-reason-problem" class="text-base font-bold text-error">{{ reasonProblem() }}</p>
+                    </div>
+
+                    <div role="alert">
+                      @if (refusal(); as errorText) {
+                        <p class="fd-alert-error flex items-start gap-2 text-base">
+                          <span aria-hidden="true">!</span>
+                          <span>{{ errorText }}</span>
+                        </p>
+                      }
+                    </div>
+
+                    <div class="flex flex-wrap gap-3">
+                      <button
+                        class="btn btn-primary fd-btn"
+                        type="submit"
+                        [disabled]="!canCorrect() || saving()"
+                      >
+                        {{ saving() ? 'Correction en cours…' : 'Enregistrer la correction' }}
+                      </button>
+                      <button
+                        class="btn fd-btn border-slate-300 bg-base-100 text-base-content hover:bg-base-200"
+                        type="button"
+                        [disabled]="saving()"
+                        (click)="cancelCorrection()"
+                      >
+                        Annuler
+                      </button>
+                    </div>
+                  </form>
+                }
+              </li>
+            }
+          </ul>
+        }
+      } @else if (stores.isLoading() || unanswered.isLoading()) {
+        <p class="text-base text-slate-700" role="status">Chargement des magasins…</p>
       }
     </section>
   `,
@@ -195,6 +201,7 @@ export class AdminStores {
   readonly formActive = output<boolean>();
 
   private readonly http = inject(HttpClient);
+  private readonly injector = inject(Injector);
 
   protected readonly stores = httpResource(() => this.request('stores'), {
     parse: storesSchema.parse,
@@ -207,12 +214,7 @@ export class AdminStores {
     { parse: centerNamesSchema.parse },
   );
 
-  protected readonly mergedStores = computed(() => {
-    if (!this.stores.hasValue() || !this.unanswered.hasValue()) {
-      return [];
-    }
-    return mergeStores(this.stores.value(), this.unanswered.value());
-  });
+  protected readonly mergedStores = lastKnownStores(this.foodDriveId, this.stores, this.unanswered);
 
   private readonly centerById = computed(() => {
     if (!this.centerNames.hasValue()) {
@@ -228,9 +230,10 @@ export class AdminStores {
   protected readonly participatesChoice = signal(true);
   protected readonly saving = signal(false);
   private readonly model = signal({ reason: '' });
-  protected readonly notice = linkedSignal(() => {
+  /** The store whose answer was just corrected: the confirmation is shown next to it. */
+  protected readonly correctedId = linkedSignal(() => {
     this.foodDriveId();
-    return '';
+    return undefined as string | undefined;
   });
   protected readonly refusal = linkedSignal(() => {
     this.foodDriveId();
@@ -284,7 +287,7 @@ export class AdminStores {
     if (!this.canCorrect() || this.saving()) {
       return;
     }
-    this.notice.set('');
+    this.correctedId.set(undefined);
     this.refusal.set('');
     this.model.set({ reason: '' });
     this.participatesChoice.set(store.status !== 'participates');
@@ -292,12 +295,21 @@ export class AdminStores {
   }
 
   protected cancelCorrection(): void {
-    if (this.saving()) {
+    const storeId = this.correctingId();
+    if (this.saving() || storeId === undefined) {
       return;
     }
     this.correctingId.set(undefined);
+    this.focusCorrectionOf(storeId);
     this.refusal.set('');
     this.model.set({ reason: '' });
+  }
+
+  /** The form is gone: the keyboard goes on from the store it was about. */
+  private focusCorrectionOf(storeId: string): void {
+    afterNextRender(() => document.getElementById(`correct-${storeId}`)?.focus(), {
+      injector: this.injector,
+    });
   }
 
   private async saveCorrection(): Promise<void> {
@@ -318,7 +330,8 @@ export class AdminStores {
       }
       this.correctingId.set(undefined);
       this.model.set({ reason: '' });
-      this.notice.set('Réponse corrigée.');
+      this.correctedId.set(storeId);
+      this.focusCorrectionOf(storeId);
       this.reload();
       this.corrected.emit();
     } catch (error) {

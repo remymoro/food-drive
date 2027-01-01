@@ -10,13 +10,12 @@ import {
   type FoodDriveView,
 } from '@food-drive/food-drive-contract';
 import { firstValueFrom } from 'rxjs';
+import { lastKnownStores } from './last-known-stores.js';
 import {
   explainParticipationRefusal,
-  mergeStores,
   PARTICIPATION_STATUS_BADGE,
   PARTICIPATION_STATUS_LABEL,
   PARTICIPATION_STATUS_SYMBOL,
-  type ParticipatingStoreRow,
 } from './merge-stores.js';
 import { StoreIdentity } from './store-identity.js';
 
@@ -214,6 +213,14 @@ import { StoreIdentity } from './store-identity.js';
                     </span>
                   </div>
 
+                  @if (storeFeedback().get(store.id); as feedback) {
+                    @if (feedback.kind === 'success') {
+                      <p class="fd-alert-ok text-base" role="status">{{ feedback.text }}</p>
+                    } @else {
+                      <p class="fd-alert-error text-base" role="alert">{{ feedback.text }}</p>
+                    }
+                  }
+
                   @if (canAnswer()) {
                     <div class="flex flex-wrap gap-3">
                       <button
@@ -245,13 +252,6 @@ import { StoreIdentity } from './store-identity.js';
                         Ne participe pas
                       </button>
                     </div>
-                  }
-                  @if (storeFeedback().get(store.id); as feedback) {
-                    @if (feedback.kind === 'success') {
-                      <p class="fd-alert-ok text-base" role="status">{{ feedback.text }}</p>
-                    } @else {
-                      <p class="fd-alert-error text-base" role="alert">{{ feedback.text }}</p>
-                    }
                   }
                 </li>
               }
@@ -301,21 +301,7 @@ export class CenterStores {
       !this.unanswered.error() &&
       this.unanswered.hasValue(),
   );
-  // Keep the last complete pair of reads while either request is being refreshed.
-  // Never reuse a snapshot for a different food drive.
-  protected readonly storeSnapshot = linkedSignal<
-    { id: string | undefined; rows: ParticipatingStoreRow[] | undefined },
-    ParticipatingStoreRow[] | undefined
-  >({
-    source: () => ({
-      id: this.selectedId(),
-      rows: this.storesReady() && this.stores.hasValue() && this.unanswered.hasValue()
-        ? mergeStores(this.stores.value(), this.unanswered.value())
-        : undefined,
-    }),
-    computation: (source, previous) =>
-      source.rows ?? (source.id === previous?.source.id ? previous?.value : undefined),
-  });
+  protected readonly storeSnapshot = lastKnownStores(this.selectedId, this.stores, this.unanswered);
   protected readonly mergedStores = computed(() => this.storeSnapshot() ?? []);
   protected readonly unansweredCount = computed(
     () => this.mergedStores().filter((store) => store.status === 'unanswered').length,
