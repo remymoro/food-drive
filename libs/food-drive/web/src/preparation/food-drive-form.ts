@@ -8,24 +8,57 @@ import { firstValueFrom } from 'rxjs';
   selector: 'fd-food-drive-form',
   imports: [FormField, FormRoot],
   template: `
-    <form [formRoot]="fields" class="grid max-w-xl gap-4 rounded-lg border border-base-content p-4">
-      <h3 class="text-xl font-bold">{{ drive() ? 'Modifier la collecte' : 'Créer une collecte' }}</h3>
+    <form [formRoot]="fields" class="fd-card grid max-w-xl gap-5 p-5 sm:p-6">
+      <h3 class="border-b border-base-300 pb-3 text-xl font-extrabold text-base-content">
+        {{ drive() ? 'Modifier la collecte' : 'Créer une collecte' }}
+      </h3>
       @for (field of inputs; track field.name) {
         <div class="grid gap-2">
-          <label [for]="field.name">{{ field.label }}</label>
-          <input class="input w-full border-base-content" [id]="field.name" [type]="field.type"
-            [formField]="fields[field.name]" [attr.aria-describedby]="field.name + '-problem'"
-            [attr.aria-invalid]="problem(field.name) !== ''" />
-          <p class="text-error" [id]="field.name + '-problem'">{{ problem(field.name) }}</p>
+          <label class="text-base font-bold text-base-content" [for]="field.name">
+            {{ field.label }}
+          </label>
+          <input
+            class="input fd-input w-full border-2 border-slate-400 bg-base-100 px-4"
+            [id]="field.name"
+            [type]="field.type"
+            [formField]="fields[field.name]"
+            [attr.aria-describedby]="field.name + '-problem'"
+            [attr.aria-invalid]="problem(field.name) !== ''"
+          />
+          <p class="text-base font-bold text-error" [id]="field.name + '-problem'">
+            {{ problem(field.name) }}
+          </p>
         </div>
       }
-      <div role="alert">{{ refusal() }}</div>
-      @if (!allowed()) { <p>La modification n’est pas autorisée actuellement.</p> }
-      <div class="flex flex-wrap gap-3">
-        <button type="submit" class="btn btn-primary" [disabled]="!allowed() || fields().submitting()">
+      <div role="alert">
+        @if (refusal(); as message) {
+          <p class="fd-alert-error flex items-start gap-2 text-base">
+            <span aria-hidden="true">!</span>
+            <span>{{ message }}</span>
+          </p>
+        }
+      </div>
+      @if (!allowed()) {
+        <p class="rounded-lg border border-amber-300 bg-amber-50 p-3 text-base font-semibold text-warning">
+          La modification n’est pas autorisée actuellement.
+        </p>
+      }
+      <div class="flex flex-wrap gap-3 pt-1">
+        <button
+          type="submit"
+          class="btn btn-primary fd-btn"
+          [disabled]="!allowed() || fields().submitting()"
+        >
           {{ fields().submitting() ? 'Enregistrement en cours…' : 'Enregistrer' }}
         </button>
-        <button type="button" class="btn" [disabled]="fields().submitting()" (click)="cancelled.emit()">Annuler</button>
+        <button
+          type="button"
+          class="btn fd-btn border-slate-300 bg-base-100 text-base-content hover:bg-base-200"
+          [disabled]="fields().submitting()"
+          (click)="cancelled.emit()"
+        >
+          Annuler
+        </button>
       </div>
     </form>
   `,
