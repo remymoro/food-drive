@@ -1,0 +1,101 @@
+import { CreateAccount } from '@food-drive/identity-application';
+import { InMemoryCenters } from '@food-drive/identity-application/testing';
+import { Argon2PasswordHasher, PrismaAccountRepository } from '@food-drive/identity-infrastructure';
+import { SequentialIds } from '@food-drive/shared-application/testing';
+import { createTestDatabase, type TestDatabase } from '@food-drive/shared-infrastructure/testing';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { useRunningApi } from '../testing/running-api.js';
+
+const password = 'correct horse';
+type Login = 'admin' | 'north' | 'south';
+let test: TestDatabase;
+
+beforeAll(async () => {
+  test = await createTestDatabase();
+  await test.query(`
+    INSERT INTO directory.center VALUES ('north', 'North'), ('south', 'South');
+    INSERT INTO directory.store VALUES
+      ('market', 'Market', 'north'), ('corner', 'Corner', 'north'), ('plaza', 'Plaza', 'south');`);
+  const create = new CreateAccount(
+    new PrismaAccountRepository(test.database),
+    new Argon2PasswordHasher(),
+    new SequentialIds('account'),
+    new InMemoryCenters(['north', 'south']),
+  );
+  await create.execute({ login: 'admin', password, role: { kind: 'administrator' } });
+  for (const centerId of ['north', 'south']) {
+    await create.execute({ login: centerId, password, role: { kind: 'center', centerId } });
+  }
+});
+/** Every test starts from a food drive in preparation that nobody answered. */
+beforeEach(() =>
+  test.query(`
+    DELETE FROM food_drive.participation_event;
+    DELETE FROM food_drive.store_participation;
+    DELETE FROM food_drive.store_list_validation;
+    DELETE FROM food_drive.food_drive;
+    INSERT INTO food_drive.food_drive
+      (id, name, year, start_day, end_day, status, closure_requested)
+      VALUES ('drive', 'Drive', 2099, '2099-02-05', '2099-03-15', 'preparation', false)`),
+);
+afterAll(() => test.drop());
+
+const { call } = useRunningApi(() => ({ database: test.database }));
+
+async function send(login: Login, method: string, path: string, body?: unknown) {
+  const headers = { 'content-type': 'application/json' };
+  const signedIn = await call('/api/session', {
+    method: 'POST',
+    headers,
+    body: JSON.stringify({ login, password }),
+  });
+  const cookie = signedIn.headers.getSetCookie()[0]?.split(';')[0] ?? '';
+  const response = await call(path, {
+    method,
+    headers: { cookie, ...(body !== undefined && headers) },
+    ...(body !== undefined && { body: JSON.stringify(body) }),
+  });
+  const text = await response.text();
+  return [response.status, text === '' ? undefined : JSON.parse(text)] as const;
+}
+const DRIVE = '/api/food-drives/drive';
+const DONE = [204, undefined];
+const answer = (login: Login, store: string, body: unknown = { participates: true }) =>
+  send(login, 'PUT', `${DRIVE}/stores/${store}/participation`, body);
+const events = () =>
+  test.query(
+    'SELECT store_id, type, participates, by FROM food_drive.participation_event ORDER BY 1, position',
+  );
+
+describe('the answer of a store', () => {
+  it('is given by its center, and signed with its account', async () => {
+    expect(await answer('north', 'market')).toEqual(DONE);
+
+    expect(await events()).toEqual([
+      { store_id: 'market', type: 'answered', participates: true, by: 'account-2' },
+    ]);
+  });
+
+  it.each([
+    ['before', async () => {}],
+    ['after', () => answer('north', 'market')],
+  ])('cannot be given by another center, %s its own has answered', async (_, prepare) => {
+    await prepare();
+    const before = await events();
+
+    const [status] = await answer('south', 'market', { participates: false });
+
+    expect(status).toBe(403);
+    expect(await events()).toEqual(before);
+  });
+
+  it.each([
+    ['nothing', {}],
+    ['a text', { participates: 'yes' }],
+    ['the name of a center', { participates: true, centerId: 'north' }],
+    ['a list', []],
+  ])('is refused when the request holds %s', async (_, body) => {
+    expect(await answer('north', 'market', body)).toEqual([400, { code: 'request-invalid' }]);
+    expect(await events()).toEqual([]);
+  });
+});
