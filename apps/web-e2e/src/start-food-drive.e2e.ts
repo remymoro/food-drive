@@ -83,11 +83,62 @@ test('the administrator is told what is missing, reads the products, starts, the
   await market.getByRole('button', { name: 'Annuler' }).click();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 
-  // The center reads its stores, but its answers no longer change.
   await page.getByRole('button', { name: 'Se déconnecter' }).click();
   await signIn(page, NORTH);
   await page.getByRole('button', { name, exact: true }).click();
-  await expect(page.getByText('Marché du Centre (démo)')).toBeVisible();
-  await expect(page.getByText('Supermarché du Pont (démo)')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Participe', exact: true })).toHaveCount(0);
+  await weighAsACenter(page);
 });
+
+/** With the keyboard only once the store is chosen: a reader of bar codes is nothing else. */
+async function weighAsACenter(page: Page): Promise<void> {
+  // Its answers no longer change, and the store given by the other center is here.
+  await expect(page.getByRole('button', { name: 'Participe', exact: true })).toHaveCount(0);
+  await expect(page.getByText('Supermarché du Pont (démo)')).toHaveCount(0);
+  await expect(page.getByText('Rien de pesé pour l’instant')).toHaveCount(1);
+  await checkAccessibility(page);
+  await card(page, 'Marché du Centre (démo)').getByRole('button', { name: 'Peser pour ce magasin' }).click();
+  await expect(page.getByText('3 place de la Halle')).toBeVisible();
+  await checkAccessibility(page);
+  await page.getByRole('button', { name: 'Oui, c’est ce magasin' }).click();
+
+  const scan = async (typed: string) => {
+    await page.keyboard.type(typed);
+    await page.keyboard.press('Enter');
+  };
+  await expect(page.getByLabel('Scannez un produit')).toBeFocused();
+  await scan('D999999');
+  await expect(page.getByText('Reçu : « D999999 »')).toBeInViewport();
+  await scan('d000214');
+  await expect(page.getByLabel('Combien pèse « Riz long (démo) » ?')).toBeFocused();
+  await checkAccessibility(page);
+  await scan('12,3');
+  await scan('D000418');
+  await scan('7');
+  await expect(page.getByLabel('Scannez un produit')).toBeFocused();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+
+  // The server keeps the lot, but its answer never comes back.
+  const record = /\/weighings\/[0-9a-f-]{36}$/;
+  await page.route(record, async (route) => { await route.fetch(); await route.abort(); }, { times: 1 });
+  await page.getByRole('button', { name: 'Enregistrer ce lot (2 produits)' }).click();
+  await expect(page.getByText('ce lot ne sera pas compté deux fois')).toBeInViewport();
+  await page.getByRole('button', { name: 'Réessayer d’enregistrer ce lot' }).click();
+  await expect(page.getByRole('heading', { name: 'Passage n° 1 enregistré, merci !' })).toBeFocused();
+  await checkAccessibility(page);
+
+  // Once only, and rounded up by the rules.
+  const weighings = page.getByRole('region', { name: 'Déjà enregistré pour ce magasin' });
+  await expect(weighings.getByText('Passage n° 1')).toHaveCount(1);
+  await expect(weighings.getByText('Riz long (démo) 13 kg')).toBeVisible();
+  await expect(weighings.getByText('20 kg').first()).toBeVisible();
+
+  await weighings.getByRole('button', { name: 'Je me suis trompé : annuler le passage n° 1' }).click();
+  await weighings.getByLabel('Que s’est-il passé ?').fill('Essai');
+  await checkAccessibility(page);
+  await weighings.getByRole('button', { name: 'Oui, annuler ce passage' }).click();
+  await expect(weighings.getByText('Annulé, non compté')).toBeVisible();
+  await expect(weighings.getByText('0 kg', { exact: true })).toBeVisible();
+
+  await page.getByRole('button', { name: 'D’un autre magasin' }).click();
+  await expect(page.getByRole('heading', { name: 'De quel magasin viennent les dons ?' })).toBeVisible();
+}

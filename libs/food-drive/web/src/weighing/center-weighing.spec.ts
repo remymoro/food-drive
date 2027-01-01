@@ -105,6 +105,7 @@ describe('a lot', () => {
     await open();
     await click('Peser pour ce magasin');
     await click('Oui, c’est ce magasin');
+    await answer('stores/market/weighings', []);
   });
 
   it('takes products and weights one after the other, without a mouse, then records them in order', async () => {
@@ -126,7 +127,7 @@ describe('a lot', () => {
     });
     request.flush({ number: 3 });
     await tick();
-    await answer('stores', [{ ...MARKET, weighings: 3, kilograms: 20 }]);
+    await answer('stores/market/weighings', []);
     expect(document.activeElement?.textContent?.replace(/\s+/g, ' ')).toContain('Passage n° 3 enregistré');
 
     await click('Du même magasin');
@@ -190,7 +191,7 @@ describe('a lot', () => {
     expect(second.request.body).toEqual(first.request.body);
     second.flush({ number: 1 });
     await tick();
-    await answer('stores', [MARKET]);
+    await answer('stores/market/weighings', []);
     expect(text()).toContain('Passage n° 1 enregistré');
   });
 
@@ -208,12 +209,62 @@ describe('a lot', () => {
     expect(second.request.url).not.toBe(first.request.url);
     second.flush({ number: 1 });
     await tick();
-    await answer('stores', [MARKET]);
+    await answer('stores/market/weighings', []);
   });
 
   it('catches a scan when the keyboard is elsewhere', async () => {
     button('Changer de magasin')!.focus();
     document.activeElement!.dispatchEvent(new KeyboardEvent('keydown', { key: 'D', bubbles: true }));
     expect(document.activeElement).toBe(field());
+  });
+});
+
+describe('the weighings of a store', () => {
+  const line = { productId: 'rice', productCode: 'D000214', productFamilyId: 'grains', kilograms: 13 };
+  const first = { id: 'one', number: 1, recordedAt: '2027-01-10T08:12:00Z', lines: [line, { ...line, productId: 'gone', productCode: 'D9', kilograms: 7 }] };
+  const second = { id: 'two', number: 2, recordedAt: '2027-01-10T09:00:00Z', lines: [line], cancellation: { reason: 'Compté deux fois', at: '2027-01-10T09:05:00Z' } };
+  const items = () => [...page.querySelectorAll('li[id^=weighing-]')].map((li) => li.textContent!.replace(/\s+/g, ' '));
+  const show = async (actions?: string[]) => {
+    await open([MARKET], actions);
+    button(actions?.length === 0 ? 'Voir ses pesées' : 'Peser pour ce magasin')!.click();
+    await tick();
+    button('Oui, c’est ce magasin')?.click();
+    await tick();
+    await answer('stores/market/weighings', [first, second]);
+  };
+
+  it('shows the last one first, and does not count what is cancelled', async () => {
+    await show([]);
+    expect(items()[0]).toContain('Passage n° 2');
+    expect(items()[0]).toContain('Annulé, non compté');
+    expect(items()[0]).toContain('Raison : Compté deux fois');
+    expect(items()[1]).toContain('Riz long 13 kg');
+    // A product that is not in the list any more keeps its code of that day.
+    expect(items()[1]).toContain('D9 7 kg');
+    expect(text()).toContain('Déjà enregistré pour ce magasin 20 kg');
+    expect(page.querySelector('[aria-label*="annuler le passage"]')).toBeNull();
+  });
+
+  it('cancels one with a reason, and keeps it in the list', async () => {
+    await show();
+    page.querySelector<HTMLButtonElement>('[aria-label$="annuler le passage n° 1"]')!.click();
+    await tick();
+    expect(document.activeElement?.id).toBe('cancel-reason');
+    button('Oui, annuler ce passage')!.click();
+    await tick();
+    expect(text()).toContain('Écrivez ce qui s’est passé.');
+    const reason = page.querySelector<HTMLInputElement>('#cancel-reason')!;
+    reason.value = 'Mauvais magasin';
+    reason.dispatchEvent(new Event('input'));
+    await tick();
+    button('Oui, annuler ce passage')!.click();
+    await tick();
+    const post = api.expectOne('/api/weighings/one/cancel');
+    expect(post.request.body).toEqual({ reason: 'Mauvais magasin' });
+    post.flush(null, { status: 204, statusText: 'test' });
+    await tick();
+    await answer('stores/market/weighings', [{ ...first, cancellation: { reason: 'Mauvais magasin', at: '2027-01-10T10:00:00Z' } }, second]);
+    expect(document.activeElement?.id).toBe('weighing-one');
+    expect(text()).toContain('Déjà enregistré pour ce magasin 0 kg');
   });
 });
