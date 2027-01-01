@@ -1,11 +1,13 @@
 import {
   CreateAccount,
+  OpenSession,
   type PasswordHasher,
   SignIn,
   type SignInAttempt,
   type SignInAttemptRepository,
 } from '@food-drive/identity-application';
 import {
+  InMemorySessionRepository,
   InMemorySignInAttemptRepository,
   ReversibleHasher,
 } from '@food-drive/identity-application/testing';
@@ -22,7 +24,7 @@ beforeAll(async () => {
   test = await createTestDatabase();
   otherDatabase = openDatabase(test.url);
 });
-beforeEach(() => test.query('TRUNCATE identity.sign_in_attempt, identity.account'));
+beforeEach(() => test.query('TRUNCATE identity.sign_in_attempt, identity.account CASCADE'));
 afterAll(async () => {
   await otherDatabase.$disconnect();
   await test.drop();
@@ -191,7 +193,19 @@ describe('two API servers on the same database', () => {
     const accounts = new PrismaAccountRepository(test.database);
     await new CreateAccount(accounts, hasher, new SequentialIds('account')).execute(right);
     const clock = new FixedClock('2027-02-06T10:00:00Z');
-    const here = new SignIn(accounts, hasher, repository(0), new SequentialIds('here'), clock);
+    const openSession = new OpenSession(
+      new InMemorySessionRepository(),
+      new SequentialIds('token'),
+      clock,
+    );
+    const here = new SignIn(
+      accounts,
+      hasher,
+      repository(0),
+      new SequentialIds('here'),
+      clock,
+      openSession,
+    );
 
     let started = () => {};
     const checking = new Promise<void>((resolve) => (started = resolve));
@@ -211,6 +225,7 @@ describe('two API servers on the same database', () => {
       repository(1),
       new SequentialIds('there'),
       clock,
+      openSession,
     );
 
     await expect(here.execute(wrong)).rejects.toMatchObject({ code: 'sign-in-refused' });
@@ -219,7 +234,7 @@ describe('two API servers on the same database', () => {
     });
     try {
       await checking;
-      expect(await here.execute(right)).toEqual({ accountId: 'account-1' });
+      expect(await here.execute(right)).toMatchObject({ token: 'token-1' });
       // The completed failure was cleared, but the pending wrong password still counts.
       for (let n = 0; n < 4; n += 1) {
         await expect(here.execute(wrong)).rejects.toMatchObject({ code: 'sign-in-refused' });

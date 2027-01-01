@@ -1,7 +1,7 @@
 import { Body, Controller, Get, Post } from '@nestjs/common';
 import { describe, expect, it } from 'vitest';
 import { useRunningApi } from '../testing/running-api.js';
-import { Public } from './public.js';
+import { Public } from './access.js';
 
 let reached: string[] = [];
 

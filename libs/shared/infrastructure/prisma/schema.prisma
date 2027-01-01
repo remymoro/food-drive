@@ -244,11 +244,12 @@ model WeighingLine {
 
 /// The identity context: who may sign in.
 model Account {
-  id           String @id
+  id           String    @id
   /// In small letters: two accounts never differ by their capitals only.
-  login        String @unique
+  login        String    @unique
   /// Argon2id, with its settings and its salt. The password itself is never kept.
-  passwordHash String @map("password_hash")
+  passwordHash String    @map("password_hash")
+  sessions     Session[]
 
   @@map("account")
   @@schema("identity")
@@ -268,5 +269,19 @@ model SignInAttempt {
   @@index([address, at])
   @@index([at])
   @@map("sign_in_attempt")
+  @@schema("identity")
+}
+
+/// An account that stays signed in on one browser.
+model Session {
+  /// Only the hash: a copy of this table opens nothing.
+  tokenHash String   @id @map("token_hash")
+  accountId String   @map("account_id")
+  expiresAt DateTime @map("expires_at") @db.Timestamptz(3)
+  account   Account  @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@index([accountId])
+  @@index([expiresAt])
+  @@map("session")
   @@schema("identity")
 }

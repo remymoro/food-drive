@@ -1,8 +1,9 @@
 import { SequentialIds } from '@food-drive/shared-application/testing';
 import { describe, expect, it } from 'vitest';
-import { CreateAccount, SignIn } from './index.js';
+import { CreateAccount, Identify, OpenSession, SignIn } from './index.js';
 import {
   InMemoryAccountRepository,
+  InMemorySessionRepository,
   InMemorySignInAttemptRepository,
   ReversibleHasher,
 } from './testing/index.js';
@@ -15,13 +16,23 @@ async function setup() {
   const accounts = new InMemoryAccountRepository();
   const hasher = new ReversibleHasher();
   await new CreateAccount(accounts, hasher, new SequentialIds('account')).execute(RIGHT);
+  const sessions = new InMemorySessionRepository();
   const attempts = new InMemorySignInAttemptRepository();
   let now = new Date('2027-02-06T10:00:00Z');
   const clock = { now: () => now };
   return {
     hasher,
     attempts,
-    signIn: new SignIn(accounts, hasher, attempts, new SequentialIds('attempt'), clock),
+    sessions,
+    identify: new Identify(sessions, accounts, clock),
+    signIn: new SignIn(
+      accounts,
+      hasher,
+      attempts,
+      new SequentialIds('attempt'),
+      clock,
+      new OpenSession(sessions, new SequentialIds('token'), clock),
+    ),
     at: (time: string) => {
       now = new Date(`2027-02-06T${time}Z`);
     },
@@ -29,11 +40,23 @@ async function setup() {
 }
 
 describe('SignIn', () => {
-  it('knows the account by its login and its password', async () => {
-    const { signIn } = await setup();
+  it('opens a session for the account with this login and this password', async () => {
+    const { identify, signIn } = await setup();
 
-    expect(await signIn.execute(RIGHT)).toEqual({ accountId: 'account-1' });
-    expect(await signIn.execute({ ...RIGHT, login: ' AGEN ' })).toEqual({ accountId: 'account-1' });
+    expect(await signIn.execute(RIGHT)).toEqual({
+      token: 'token-1',
+      expiresAt: new Date('2027-02-06T22:00:00Z'),
+    });
+    expect(await identify.execute('token-1')).toEqual({ accountId: 'account-1', login: 'agen' });
+  });
+
+  it('accepts the login in capitals, and opens another session each time', async () => {
+    const { signIn } = await setup();
+    await signIn.execute(RIGHT);
+
+    expect(await signIn.execute({ ...RIGHT, login: ' AGEN ' })).toMatchObject({
+      token: 'token-2',
+    });
   });
 
   it.each([
@@ -50,6 +73,31 @@ describe('SignIn', () => {
       message: 'The login or the password is wrong.',
     });
     expect(hasher.checks).toBe(1);
+  });
+});
+
+describe('a session', () => {
+  it('ends after 12 hours, then leaves the store at the next sign-in', async () => {
+    const { at, identify, sessions, signIn } = await setup();
+    await signIn.execute(RIGHT);
+
+    at('21:59:59');
+    expect(await identify.execute('token-1')).toBeDefined();
+    at('22:00:00');
+    expect(await identify.execute('token-1')).toBeUndefined();
+
+    expect(await sessions.find('token-1')).toBeDefined();
+    await signIn.execute(RIGHT);
+    expect(await sessions.find('token-1')).toBeUndefined();
+    expect(await sessions.find('token-2')).toBeDefined();
+  });
+
+  it('is unknown with any other token', async () => {
+    const { identify, signIn } = await setup();
+    await signIn.execute(RIGHT);
+
+    expect(await identify.execute('token-2')).toBeUndefined();
+    expect(await identify.execute('')).toBeUndefined();
   });
 });
 
@@ -86,8 +134,8 @@ describe('too many attempts', () => {
     const context = await setup();
     await fail(context, 5);
 
-    expect(await context.signIn.execute({ ...RIGHT, address: '192.0.2.2' })).toEqual({
-      accountId: 'account-1',
+    expect(await context.signIn.execute({ ...RIGHT, address: '192.0.2.2' })).toMatchObject({
+      token: 'token-1',
     });
   });
 
@@ -109,7 +157,7 @@ describe('too many attempts', () => {
     }
 
     context.at('10:15:01');
-    expect(await context.signIn.execute(RIGHT)).toEqual({ accountId: 'account-1' });
+    expect(await context.signIn.execute(RIGHT)).toMatchObject({ token: 'token-1' });
   });
 
   it('do not stay in the store: the next attempt removes the old ones', async () => {

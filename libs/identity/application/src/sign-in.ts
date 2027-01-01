@@ -2,6 +2,7 @@ import { Login, Password, watchedSince } from '@food-drive/identity-domain';
 import type { Clock, IdGenerator } from '@food-drive/shared-application';
 import { DomainError } from '@food-drive/shared-domain';
 import type { AccountRepository } from './account.repository.js';
+import type { OpenedSession, OpenSession } from './open-session.js';
 import type { PasswordHasher } from './password-hasher.js';
 import type { SignInAttempt, SignInAttemptRepository } from './sign-in-attempt.repository.js';
 
@@ -19,10 +20,11 @@ export class SignIn {
     private readonly attempts: SignInAttemptRepository,
     private readonly ids: IdGenerator,
     private readonly clock: Clock,
+    private readonly openSession: OpenSession,
   ) {}
 
   /** One refusal for every reason: it never says whether the account exists. */
-  async execute(command: SignInCommand): Promise<{ accountId: string }> {
+  async execute(command: SignInCommand): Promise<OpenedSession> {
     const login = Login.parse(command.login);
     const attempt = await this.countAttempt(login?.value ?? '', command.address);
     const account = login && (await this.accounts.findByLogin(login));
@@ -33,7 +35,7 @@ export class SignIn {
       throw new DomainError('sign-in-refused', 'The login or the password is wrong.');
     }
     await this.attempts.clearAfterSuccess(attempt);
-    return { accountId: account.id };
+    return this.openSession.execute(account.id);
   }
 
   /** Reserve before the password check, without holding the reservation lock during it. */

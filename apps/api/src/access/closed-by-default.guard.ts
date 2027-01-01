@@ -1,20 +1,37 @@
 import {
   type CanActivate,
   type ExecutionContext,
+  ForbiddenException,
   Inject,
   UnauthorizedException,
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
-import { IS_PUBLIC } from './public.js';
+import { Identify } from '@food-drive/identity-application';
+import { readSessionToken } from '../session/session-cookie.js';
+import { ACCESS, type Access, type IdentifiedRequest } from './access.js';
 
 /** Runs before every route: forgetting to open one is safe, forgetting to close one is not. */
 export class ClosedByDefaultGuard implements CanActivate {
-  constructor(@Inject(Reflector) private readonly reflector: Reflector) {}
+  constructor(
+    @Inject(Reflector) private readonly reflector: Reflector,
+    @Inject(Identify) private readonly identify: Identify,
+  ) {}
 
-  canActivate(context: ExecutionContext): boolean {
-    if (this.reflector.get<boolean | undefined>(IS_PUBLIC, context.getHandler()) !== true) {
+  async canActivate(context: ExecutionContext): Promise<boolean> {
+    const access = this.reflector.get<Access | undefined>(ACCESS, context.getHandler());
+    if (access === 'public') {
+      return true;
+    }
+    const request = context.switchToHttp().getRequest<IdentifiedRequest>();
+    const token = readSessionToken(request.headers.cookie);
+    const account = token === undefined ? undefined : await this.identify.execute(token);
+    if (!account) {
       throw new UnauthorizedException();
     }
+    if (access !== 'signed-in') {
+      throw new ForbiddenException();
+    }
+    request.account = account;
     return true;
   }
 }

@@ -1,6 +1,6 @@
 import { Body, Controller, Post } from '@nestjs/common';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { Public } from './access/public.js';
+import { Public } from './access/access.js';
 import { useRunningApi } from './testing/running-api.js';
 
 let reached = false;
