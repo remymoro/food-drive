@@ -193,4 +193,28 @@ describe('the administrator follows food drives', () => {
     expect(page.textContent).not.toContain('Impossible de charger');
   });
 
+  it('computes synthetic indicators across multiple centers', async () => {
+    await answer('/api/food-drives', [drive]);
+    button('Autumn')!.click();
+    await tick();
+    await answer('/api/food-drives/drive/possible-actions', { foodDrive: [], centers: [] });
+    await answer('/api/food-drives/drive/store-lists', [
+      { centerId: 'north', name: 'North', validatedAt: '2027-10-01T12:00:00Z' },
+      { centerId: 'south', name: 'South' },
+      { centerId: 'east', name: 'East', validatedAt: '2027-10-01T13:00:00Z' },
+    ]);
+    await answer('/api/food-drives/drive/centers', [
+      { id: 'north', name: 'North', completed: true, weighings: 2, kilograms: 15, history: [] },
+      { id: 'south', name: 'South', completed: false, weighings: 5, kilograms: 42, history: [] },
+    ]);
+
+    const kpis = [...page.querySelectorAll('.fd-kpi')].map((el) => el.textContent?.replace(/\s+/g, ' ').trim());
+    expect(kpis).toEqual([
+      'Centres participants 2',
+      'Passages saisis 7',
+      'Poids total 57 kg',
+      'Listes validées 2 / 3',
+    ]);
+  });
+
 });
