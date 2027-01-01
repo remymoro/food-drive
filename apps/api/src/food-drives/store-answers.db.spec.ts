@@ -99,3 +99,26 @@ describe('the answer of a store', () => {
     expect(await events()).toEqual([]);
   });
 });
+
+describe('the list of a center', () => {
+  const validate = (login: Login, body?: unknown) =>
+    send(login, 'POST', `${DRIVE}/store-list/validate`, body);
+  const validations = () =>
+    test.query('SELECT center_id, by FROM food_drive.store_list_validation');
+
+  it('is validated by the center of the session, once', async () => {
+    expect(await validate('north')).toEqual(DONE);
+    expect(await validate('north')).toEqual([422, { code: 'store-list-already-validated' }]);
+
+    expect(await validations()).toEqual([{ center_id: 'north', by: 'account-2' }]);
+    expect(await send('admin', 'GET', `${DRIVE}/pending-centers`)).toEqual([200, ['south']]);
+  });
+
+  it('is not chosen by the request', async () => {
+    expect(await validate('south', { centerId: 'north' })).toEqual([
+      400,
+      { code: 'request-invalid' },
+    ]);
+    expect(await validations()).toEqual([]);
+  });
+});
