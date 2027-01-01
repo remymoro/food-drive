@@ -13,7 +13,7 @@ import { CurrentSession, SpaceHeader } from '@food-drive/identity-web';
       <header class="grid gap-1">
         <h1 class="text-3xl font-extrabold tracking-tight text-primary">Mon centre</h1>
         <p class="text-base text-slate-700">
-          Recensement des magasins de votre centre ({{ session.account()?.login }}).
+          Choisissez une collecte pour répondre pour vos magasins ou pour peser.
         </p>
       </header>
       <fd-center-food-drives
