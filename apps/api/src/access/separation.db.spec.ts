@@ -59,6 +59,14 @@ const CHANGING_ANOTHER_CENTER: Record<string, { body?: unknown; answer: string }
     answer: 'not-allowed',
   },
   'POST /api/food-drives/:foodDriveId/approve-closure': { answer: 'not-allowed' },
+  'POST /api/food-drives/:foodDriveId/reopen': {
+    body: { reason: 'Forgotten parcels' },
+    answer: 'not-allowed',
+  },
+  'POST /api/food-drives/:foodDriveId/centers/:centerId/reopen': {
+    body: { reason: 'Forgotten parcels' },
+    answer: 'not-allowed',
+  },
 };
 
 describe('a center that acts on what belongs to another one', () => {
