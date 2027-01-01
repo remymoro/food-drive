@@ -148,6 +148,40 @@ describe("the names of the centers", () => {
   });
 });
 
+describe("the lists of stores", () => {
+  beforeEach(async () => {
+    await test.current.query("UPDATE food_drive.food_drive SET status = 'preparation'");
+    await servers.here.validate.execute({
+      foodDriveId,
+      centerId: "north",
+      validatedBy: "account-secret",
+    });
+  });
+
+  it("say which centers validated theirs, and when, without any account", async () => {
+    expect(await read().storeLists(administrator, foodDriveId)).toEqual([
+      { centerId: "east", name: "East" },
+      { centerId: "north", name: "North", validatedAt: NOW },
+      { centerId: "south", name: "South" },
+    ]);
+  });
+
+  it("are validated for one food drive only", async () => {
+    expect(await read().storeLists(north, "drive-2028")).toEqual([
+      { centerId: "north", name: "North" },
+    ]);
+  });
+
+  it("are only its own for a center", async () => {
+    expect(await read().storeLists(north, foodDriveId)).toEqual([
+      { centerId: "north", name: "North", validatedAt: NOW },
+    ]);
+    expect(await read().storeLists(south, foodDriveId)).toEqual([
+      { centerId: "south", name: "South" },
+    ]);
+  });
+});
+
 describe("the centers of a food drive", () => {
   const event = { at: NOW };
 
@@ -246,6 +280,7 @@ it("refuses an unknown food drive", async () => {
   await expect(read().stores(administrator, "drive-1")).rejects.toMatchObject(
     refusal,
   );
+  await expect(read().storeLists(administrator, "drive-1")).rejects.toMatchObject(refusal);
   await expect(read().centers(administrator, "drive-1")).rejects.toMatchObject(
     refusal,
   );

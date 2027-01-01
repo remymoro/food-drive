@@ -6,6 +6,7 @@ import type {
   FoodDriveView,
   ProductFamilyView,
   ProductView,
+  StoreListView,
   StoreView,
   UnansweredStoreView,
   Viewer,
@@ -39,6 +40,15 @@ export class FoodDrivesController {
     @Param('foodDriveId') foodDriveId: string,
   ): Promise<CenterView[]> {
     return this.reader.centers(viewer, foodDriveId);
+  }
+
+  @SignedIn()
+  @Get('food-drives/:foodDriveId/store-lists')
+  storeLists(
+    @CurrentViewer() viewer: Viewer,
+    @Param('foodDriveId') foodDriveId: string,
+  ): Promise<StoreListView[]> {
+    return this.reader.storeLists(viewer, foodDriveId);
   }
 
   @SignedIn()
