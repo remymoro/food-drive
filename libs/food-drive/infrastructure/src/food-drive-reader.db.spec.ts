@@ -276,6 +276,20 @@ describe("the products", () => {
       DELETE FROM directory.product_family WHERE id = 'cereals'`);
   });
 
+  it("keep the family of that day too, even when no product is left in it", async () => {
+    await test.current.query(`
+      INSERT INTO directory.product_family (id, name) VALUES ('cereals', 'Cereals');
+      UPDATE directory.product SET product_family_id = 'cereals'`);
+
+    await expect(
+      test.current.query("DELETE FROM directory.product_family WHERE id = 'starches'"),
+    ).rejects.toMatchObject({ constraint: "weighing_line_product_family_id_fkey" });
+
+    await test.current.query(`
+      UPDATE directory.product SET product_family_id = 'starches';
+      DELETE FROM directory.product_family WHERE id = 'cereals'`);
+  });
+
   it("are never removed once they were weighed", async () => {
     await expect(
       test.current.query("DELETE FROM directory.product WHERE id = 'rice'"),
