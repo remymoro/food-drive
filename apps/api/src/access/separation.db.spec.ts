@@ -102,6 +102,12 @@ const CHANGING_ANOTHER_CENTER: Record<string, { body?: unknown; status?: number;
     status: 422,
     answer: 'food-drive-not-in-preparation',
   },
+  // It always validates the list of the session.
+  'POST /api/food-drives/:foodDriveId/store-list/validate': {
+    body: { centerId: 'north' },
+    status: 400,
+    answer: 'request-invalid',
+  },
 };
 
 /** A new weighing needs a new id. */

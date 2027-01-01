@@ -1,4 +1,4 @@
-import { BadRequestException, Body, Controller, HttpCode, Inject, Param, Put } from '@nestjs/common';
+import { BadRequestException, Body, Controller, HttpCode, Inject, Param, Post, Put } from '@nestjs/common';
 import { ForCenter } from '../access/access.js';
 import { hasExactly } from '../read-texts.js';
 import { CurrentCenter, type SignedInCenter } from './current-center.js';
@@ -29,5 +29,19 @@ export class StoresController {
       participates,
       declaredBy: accountId,
     });
+  }
+
+  @ForCenter()
+  @Post('store-list/validate')
+  @HttpCode(204)
+  validate(
+    @CurrentCenter() { centerId, accountId }: SignedInCenter,
+    @Param('foodDriveId') foodDriveId: string,
+    @Body() body: unknown = {},
+  ): Promise<void> {
+    if (!hasExactly(body)) {
+      throw new BadRequestException();
+    }
+    return this.actions.validate.execute({ foodDriveId, centerId, validatedBy: accountId });
   }
 }
