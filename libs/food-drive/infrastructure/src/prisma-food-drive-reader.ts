@@ -23,6 +23,8 @@ interface Named {
 }
 
 const NOTHING: Totals = { weighings: 0, kilograms: 0 };
+/** Only the name comes from the directory: once corrected, it is for every year. */
+const WITH_NAME = { product: { select: { name: true } } } as const;
 /** For a store that left the directory, which nothing allows today. */
 const NO_ADDRESS: AddressView = { street: '', postalCode: '', city: '' };
 
@@ -143,20 +145,40 @@ export class PrismaFoodDriveReader implements FoodDriveReader {
     return rows.map(({ id, name }) => ({ id, name })).sort(byName);
   }
 
-  async products(): Promise<ProductView[]> {
-    const rows = await connectionOf(this.database).product.findMany({ orderBy: { code: 'asc' } });
+  async products(foodDriveId: string): Promise<ProductView[]> {
+    await this.assertCatalog(foodDriveId);
+    const rows = await connectionOf(this.database).catalogProduct.findMany({
+      where: { foodDriveId },
+      include: WITH_NAME,
+      orderBy: { code: 'asc' },
+    });
     return rows.map(toProductView);
   }
 
-  async product(code: string): Promise<ProductView> {
+  async product(foodDriveId: string, code: string): Promise<ProductView> {
+    await this.assertCatalog(foodDriveId);
     const parsed = ProductCode.parse(code);
     const row =
       parsed &&
-      (await connectionOf(this.database).product.findUnique({ where: { code: parsed.value } }));
+      (await connectionOf(this.database).catalogProduct.findUnique({
+        where: { foodDriveId_code: { foodDriveId, code: parsed.value } },
+        include: WITH_NAME,
+      }));
     if (!row) {
-      throw new DomainError('product-not-found', 'No product has this code.');
+      throw new DomainError('product-not-found', 'No product of this food drive has this code.');
     }
     return toProductView(row);
+  }
+
+  private async assertCatalog(foodDriveId: string): Promise<void> {
+    await this.assertFoodDrive(foodDriveId);
+    const catalogs = connectionOf(this.database).foodDriveCatalog;
+    if ((await catalogs.count({ where: { foodDriveId } })) === 0) {
+      throw new DomainError(
+        'catalog-not-frozen',
+        'The products of a food drive are known once it starts.',
+      );
+    }
   }
 
   private async assertFoodDrive(id: string): Promise<void> {
@@ -178,8 +200,14 @@ export class PrismaFoodDriveReader implements FoodDriveReader {
   }
 }
 
-function toProductView({ id, code, name, productFamilyId }: ProductView): ProductView {
-  return { id, code, name, productFamilyId };
+function toProductView(row: {
+  productId: string;
+  code: string;
+  productFamilyId: string;
+  product: { name: string };
+}): ProductView {
+  const { productId, code, productFamilyId, product } = row;
+  return { id: productId, code, name: product.name, productFamilyId };
 }
 
 function sees(viewer: Viewer, centerId: string): boolean {

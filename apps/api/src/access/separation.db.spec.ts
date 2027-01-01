@@ -12,9 +12,9 @@ const FOR_ANOTHER_CENTER: Record<string, number> = {
   '/api/health': 200,
   '/api/session': 200,
   '/api/product-families': 200,
-  '/api/products': 200,
-  '/api/products/:code': 404,
   '/api/food-drives': 200,
+  '/api/food-drives/:foodDriveId/products': 200,
+  '/api/food-drives/:foodDriveId/products/:code': 404,
   '/api/food-drives/:foodDriveId/centers': 200,
   '/api/food-drives/:foodDriveId/stores': 200,
   '/api/food-drives/:foodDriveId/stores/:storeId/weighings': 404,
@@ -36,9 +36,10 @@ describe('a center that asks for what belongs to another one', () => {
     expect(body).not.toMatch(/north/i);
   });
 
-  // The routes of the administrator alone have no center as owner.
+  // The routes of the administrator alone have no center as owner, and neither do the products.
   const owned = Object.entries(FOR_ANOTHER_CENTER)
     .filter(([route, status]) => route.includes(':foodDriveId') && status !== 403)
+    .filter(([route]) => !route.includes('/products'))
     .map(([route]) => route);
 
   it.each(owned)(
