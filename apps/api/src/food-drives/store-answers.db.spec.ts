@@ -122,3 +122,34 @@ describe('the list of a center', () => {
     expect(await validations()).toEqual([]);
   });
 });
+
+describe('a correction of an answer', () => {
+  const change = { participates: false, reason: 'The store changed its mind' };
+  const correct = (login: Login, body: unknown = change) =>
+    send(login, 'POST', `${DRIVE}/stores/market/correction`, body);
+
+  it('is made by the administrator, and keeps the first answer', async () => {
+    await answer('north', 'market');
+
+    expect(await correct('admin')).toEqual(DONE);
+
+    expect(await events()).toEqual([
+      { store_id: 'market', type: 'answered', participates: true, by: 'account-2' },
+      { store_id: 'market', type: 'corrected', participates: false, by: 'account-1' },
+    ]);
+  });
+
+  it('is not open to a center', async () => {
+    expect((await correct('north'))[0]).toBe(403);
+    expect(await events()).toEqual([]);
+  });
+
+  it.each([
+    ['no reason', { participates: false }],
+    ['a text instead of yes or no', { ...change, participates: 'no' }],
+    ['one field too many', { ...change, by: 'north' }],
+  ])('is refused with %s', async (_, body) => {
+    expect(await correct('admin', body)).toEqual([400, { code: 'request-invalid' }]);
+    expect(await events()).toEqual([]);
+  });
+});

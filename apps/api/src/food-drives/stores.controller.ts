@@ -1,6 +1,7 @@
 import { BadRequestException, Body, Controller, HttpCode, Inject, Param, Post, Put } from '@nestjs/common';
-import { ForCenter } from '../access/access.js';
-import { hasExactly } from '../read-texts.js';
+import type { SignedInAccount } from '@food-drive/identity-application';
+import { CurrentAccount, ForAdministrator, ForCenter } from '../access/access.js';
+import { hasExactly, readTexts } from '../read-texts.js';
 import { CurrentCenter, type SignedInCenter } from './current-center.js';
 import { type Actions, FOOD_DRIVE_ACTIONS } from './food-drives.providers.js';
 
@@ -43,5 +44,27 @@ export class StoresController {
       throw new BadRequestException();
     }
     return this.actions.validate.execute({ foodDriveId, centerId, validatedBy: accountId });
+  }
+
+  @ForAdministrator()
+  @Post('stores/:storeId/correction')
+  @HttpCode(204)
+  correct(
+    @CurrentAccount() { accountId }: SignedInAccount,
+    @Param('foodDriveId') foodDriveId: string,
+    @Param('storeId') storeId: string,
+    @Body() body: unknown,
+  ): Promise<void> {
+    if (!hasExactly(body, 'participates', 'reason') || typeof body.participates !== 'boolean') {
+      throw new BadRequestException();
+    }
+    const { participates, reason } = body;
+    return this.actions.correct.execute({
+      foodDriveId,
+      storeId,
+      participates,
+      ...readTexts({ reason }, 'reason'),
+      correctedBy: accountId,
+    });
   }
 }
