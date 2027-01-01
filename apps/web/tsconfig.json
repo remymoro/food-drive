@@ -12,5 +12,8 @@
   "angularCompilerOptions": {
     "strictTemplates": true
   },
-  "files": ["src/main.ts"]
+  "files": ["src/main.ts"],
+  // npm links our libraries in node_modules, where Angular compiles nothing: they are named here.
+  "include": ["../../libs/*/contract/src/**/*.ts", "../../libs/*/web/src/**/*.ts"],
+  "exclude": ["../../**/*.spec.ts"]
 }

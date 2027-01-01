@@ -166,18 +166,21 @@ describe('dependencies between projects go one way', () => {
   });
 });
 
-describe('the website only talks to the API over the network', () => {
-  const PAGE = 'apps/web/src/app/x.ts';
-  const SPEC = 'apps/web/src/app/x.spec.ts';
+describe.each([
+  ['apps/web/src/app', '../../../api'],
+  ['libs/identity/web/src', '../../../../apps/api'],
+])('%s only talks to the API over the network', (folder, api) => {
+  const PAGE = `${folder}/x.ts`;
+  const SPEC = `${folder}/x.spec.ts`;
 
   it.each(['domain', 'application', 'infrastructure'])('cannot use the %s', async (zone) => {
-    expect(await brokenRules(PAGE, `export * from '@food-drive/food-drive-${zone}';`)).toEqual([
+    expect(await brokenRules(PAGE, `export * from '@food-drive/identity-${zone}';`)).toEqual([
       '@nx/enforce-module-boundaries',
     ]);
   });
 
   it('cannot use the API, even by its path', async () => {
-    expect(await brokenRules(PAGE, `export * from '../../../api/src/settings.js';`)).toEqual([
+    expect(await brokenRules(PAGE, `export * from '${api}/src/settings.js';`)).toEqual([
       '@nx/enforce-module-boundaries',
     ]);
   });
@@ -219,9 +222,12 @@ describe('a contract is shared by the API and the website, and knows neither', (
   const CONTRACT = 'libs/identity/contract/src/x.ts';
   const USES_IT = `export * from '@food-drive/identity-contract';`;
 
-  it.each(['apps/api/src/x.ts', 'apps/web/src/app/x.ts'])('can be used by %s', async (file) => {
-    expect(await brokenRules(file, USES_IT)).toEqual([]);
-  });
+  it.each(['apps/api/src/x.ts', 'apps/web/src/app/x.ts', 'libs/identity/web/src/x.ts'])(
+    'can be used by %s',
+    async (file) => {
+      expect(await brokenRules(file, USES_IT)).toEqual([]);
+    },
+  );
 
   it.each(['domain', 'application', 'infrastructure'])('cannot be used by the %s', async (zone) => {
     expect(await brokenRules(`libs/identity/${zone}/src/x.ts`, USES_IT)).toEqual([
@@ -250,4 +256,21 @@ describe('a contract is shared by the API and the website, and knows neither', (
       'no-restricted-imports',
     ]);
   });
+});
+
+describe('the screens of the website', () => {
+  const USES_THEM = `export * from '@food-drive/identity-web';`;
+
+  it('are put together by the website', async () => {
+    expect(await brokenRules('apps/web/src/app/x.ts', USES_THEM)).toEqual([]);
+  });
+
+  it.each(['apps/api/src', 'libs/identity/contract/src', 'libs/identity/application/src'])(
+    'are out of reach of %s',
+    async (folder) => {
+      expect(await brokenRules(`${folder}/x.ts`, USES_THEM)).toEqual([
+        '@nx/enforce-module-boundaries',
+      ]);
+    },
+  );
 });

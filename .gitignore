@@ -3,6 +3,8 @@ dist/
 # Written by prisma generate
 libs/shared/infrastructure/src/generated/
 coverage/
+# Written by Playwright
+test-results/
 .nx/
 .angular/
 .env

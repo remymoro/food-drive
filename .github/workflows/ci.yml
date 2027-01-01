@@ -51,6 +51,9 @@ jobs:
       - run: npx prisma migrate diff --from-config-datasource --to-schema libs/shared/infrastructure/prisma/schema.prisma --exit-code
       - run: npm run db:demo
       - run: npm run test:database
+      # A real browser, the real API and its own database.
+      - run: npx playwright install --with-deps --only-shell chromium
+      - run: npm run test:browser
 
   audit:
     name: Production dependencies

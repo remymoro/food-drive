@@ -36,7 +36,7 @@
     "serve": {
       "executor": "@angular/build:dev-server",
       "continuous": true,
-      "options": { "buildTarget": "web:build" }
+      "options": { "buildTarget": "web:build", "proxyConfig": "apps/web/proxy.conf.mjs" }
     }
   }
 }
