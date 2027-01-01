@@ -3,6 +3,8 @@ export interface Settings {
   /** The network address that the API listens on. */
   host: string;
   port: number;
+  /** The address of our own pages, exactly as browsers show it. */
+  publicOrigin: string;
   /** How many proxies of ours stand between the browsers and the API. */
   trustedProxyHops: number;
 }
@@ -18,6 +20,7 @@ export function readSettings(environment: Record<string, string | undefined>): S
     DATABASE_URL = '',
     HOST = '127.0.0.1',
     PORT = '3000',
+    PUBLIC_ORIGIN = '',
     TRUSTED_PROXY_HOPS = '0',
   } = environment;
   const problems: string[] = [];
@@ -31,6 +34,9 @@ export function readSettings(environment: Record<string, string | undefined>): S
   if (port < 1 || port > 65_535) {
     problems.push('PORT must be a whole number from 1 to 65535.');
   }
+  if (!isPublicOrigin(PUBLIC_ORIGIN)) {
+    problems.push('PUBLIC_ORIGIN must look like https://food-drive.example, without a final slash.');
+  }
   if (!/^[0-5]$/.test(TRUSTED_PROXY_HOPS)) {
     problems.push('TRUSTED_PROXY_HOPS must be a whole number from 0 to 5.');
   }
@@ -41,6 +47,7 @@ export function readSettings(environment: Record<string, string | undefined>): S
     databaseUrl: DATABASE_URL,
     host: HOST,
     port,
+    publicOrigin: PUBLIC_ORIGIN,
     trustedProxyHops: Number(TRUSTED_PROXY_HOPS),
   };
 }
@@ -58,4 +65,14 @@ function isPostgresAddress(value: string): boolean {
     port !== '0' &&
     /^\/[^/]+$/.test(pathname)
   );
+}
+
+/** Without encryption, only for this machine: the session cookie needs HTTPS elsewhere. */
+function isPublicOrigin(value: string): boolean {
+  if (!URL.canParse(value)) {
+    return false;
+  }
+  const { origin, protocol, hostname } = new URL(value);
+  const isLocal = protocol === 'http:' && ['localhost', '127.0.0.1'].includes(hostname);
+  return origin === value && (protocol === 'https:' || isLocal);
 }

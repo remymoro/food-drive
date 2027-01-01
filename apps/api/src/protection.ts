@@ -18,13 +18,13 @@ const HEADERS = {
 };
 
 /** What protects every route. The headers come first: a refusal carries them too. */
-export function protect(api: NestExpressApplication): void {
+export function protect(api: NestExpressApplication, publicOrigin: string): void {
   api.disable('x-powered-by');
   api.use((_request: Request, response: Response, next: NextFunction) => {
     response.set(HEADERS);
     next();
   });
-  api.use(refuseForgedRequest);
+  api.use(refuseForgedRequest(publicOrigin));
   api.use(refuseUnreadableBody);
   api.useBodyParser('json', { limit: LARGEST_REQUEST });
 }

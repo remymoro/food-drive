@@ -5,14 +5,14 @@ import { describeCrash } from './errors/describe-crash.js';
 import { readSettings, SettingsError } from './settings.js';
 
 try {
-  const { databaseUrl, host, port, trustedProxyHops } = readSettings(process.env);
+  const { databaseUrl, host, port, ...options } = readSettings(process.env);
   const database = openDatabase(databaseUrl);
   if (!(await isReachable(database, 10_000))) {
     throw new SettingsError(
       'The database of DATABASE_URL does not answer, or does not let the API in.',
     );
   }
-  const api = await createApi({ database, trustedProxyHops });
+  const api = await createApi({ database, ...options });
   await api.listen(port, host);
   const { address } = api.getHttpServer().address() as AddressInfo;
   console.log(`Listening on ${address}, port ${port}`);
