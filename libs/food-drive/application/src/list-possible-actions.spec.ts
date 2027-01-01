@@ -209,6 +209,21 @@ describe.each(Object.keys(SITUATIONS))('the possible actions of a food drive %s'
     }
   });
 
+  it('say why it cannot start, in the words of the start itself', async () => {
+    const { app, foodDriveId, onFoodDrive } = await reach(situation);
+    const isPreparing = situation.match(/created|waiting for its first|ready|without any store/);
+
+    const { startRefusal } = await app.possible.execute(ADMINISTRATOR, foodDriveId);
+    const north = await app.possible.execute({ role: 'center', centerId: 'north' }, foodDriveId);
+
+    const answer = await onFoodDrive.start().then(
+      () => undefined,
+      (error: DomainError) => error.code,
+    );
+    expect(startRefusal).toBe(isPreparing ? answer : undefined);
+    expect(north).not.toHaveProperty('startRefusal');
+  });
+
   it.each(['north', 'south'])('are the ones that %s can really do', async (centerId) => {
     const { app, foodDriveId } = await reach(situation);
 
@@ -223,6 +238,17 @@ describe.each(Object.keys(SITUATIONS))('the possible actions of a food drive %s'
 });
 
 describe('the possible actions', () => {
+  it.each([
+    ['just created', 'food-drive-start-too-early'],
+    ['on its first day without any store', 'food-drive-without-store'],
+    ['ready to start, without any product', 'food-drive-without-product'],
+    ['ready to start', undefined],
+  ])('tell the administrator of a food drive %s: %s', async (situation, refusal) => {
+    const { app, foodDriveId } = await reach(situation);
+
+    expect((await app.possible.execute(ADMINISTRATOR, foodDriveId)).startRefusal).toBe(refusal);
+  });
+
   /** The comparisons above would also pass on two empty lists. */
   it('are all met at least once', async () => {
     const met = new Set<string>();
