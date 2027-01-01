@@ -6,6 +6,8 @@ import type { Database } from '@food-drive/shared-infrastructure';
 import { ClosedByDefaultGuard } from './access/closed-by-default.guard.js';
 import { DATABASE, DatabaseShutdown } from './database.js';
 import { ErrorFilter } from './errors/error.filter.js';
+import { FoodDrivesController } from './food-drives/food-drives.controller.js';
+import { foodDrivesProviders } from './food-drives/food-drives.providers.js';
 import { HealthController } from './health.controller.js';
 import { protect } from './protection.js';
 import { SessionController } from './session/session.controller.js';
@@ -34,13 +36,14 @@ export async function createApi({
 }: ApiOptions): Promise<NestExpressApplication> {
   const root: DynamicModule = {
     module: ApiModule,
-    controllers: [HealthController, SessionController, ...controllers],
+    controllers: [HealthController, SessionController, FoodDrivesController, ...controllers],
     providers: [
       { provide: DATABASE, useValue: database },
       { provide: APP_FILTER, useClass: ErrorFilter },
       { provide: APP_GUARD, useClass: ClosedByDefaultGuard },
       DatabaseShutdown,
       ...sessionProviders,
+      ...foodDrivesProviders,
     ],
   };
   // No global prefix: outside of it, Express would answer with its own error page.

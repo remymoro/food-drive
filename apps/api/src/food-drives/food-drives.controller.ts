@@ -1,0 +1,59 @@
+import { Controller, Get, Inject, Param } from '@nestjs/common';
+import type {
+  CenterView,
+  FoodDriveReader,
+  FoodDriveView,
+  ProductFamilyView,
+  StoreView,
+  Viewer,
+  WeighingView,
+} from '@food-drive/food-drive-application';
+import { SignedIn } from '../access/access.js';
+import { CurrentViewer } from './current-viewer.js';
+import { FOOD_DRIVE_READER } from './food-drives.providers.js';
+
+/** Every list is already reduced to what the viewer may see. */
+@Controller('api')
+export class FoodDrivesController {
+  constructor(@Inject(FOOD_DRIVE_READER) private readonly reader: FoodDriveReader) {}
+
+  @SignedIn()
+  @Get('food-drives')
+  foodDrives(): Promise<FoodDriveView[]> {
+    return this.reader.foodDrives();
+  }
+
+  @SignedIn()
+  @Get('food-drives/:foodDriveId/centers')
+  centers(
+    @CurrentViewer() viewer: Viewer,
+    @Param('foodDriveId') foodDriveId: string,
+  ): Promise<CenterView[]> {
+    return this.reader.centers(viewer, foodDriveId);
+  }
+
+  @SignedIn()
+  @Get('food-drives/:foodDriveId/stores')
+  stores(
+    @CurrentViewer() viewer: Viewer,
+    @Param('foodDriveId') foodDriveId: string,
+  ): Promise<StoreView[]> {
+    return this.reader.stores(viewer, foodDriveId);
+  }
+
+  @SignedIn()
+  @Get('food-drives/:foodDriveId/stores/:storeId/weighings')
+  weighings(
+    @CurrentViewer() viewer: Viewer,
+    @Param('foodDriveId') foodDriveId: string,
+    @Param('storeId') storeId: string,
+  ): Promise<WeighingView[]> {
+    return this.reader.weighings(viewer, foodDriveId, storeId);
+  }
+
+  @SignedIn()
+  @Get('product-families')
+  productFamilies(): Promise<ProductFamilyView[]> {
+    return this.reader.productFamilies();
+  }
+}
