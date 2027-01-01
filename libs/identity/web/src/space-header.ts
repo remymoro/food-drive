@@ -7,13 +7,40 @@ import { CurrentSession } from './current-session.js';
   selector: 'fd-space-header',
   imports: [RouterLink],
   template: `
-    <header class="bg-primary text-lg text-primary-content">
-      <div class="flex flex-wrap items-center justify-between gap-4 p-4">
-        <p>Connecté : <strong>{{ session.account()?.login }}</strong></p>
-        <div class="flex flex-wrap items-center gap-6">
-          <a class="link py-2" routerLink="/donnees-conservees">Données conservées</a>
+    <a
+      class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-lg focus:bg-primary focus:px-4 focus:py-3 focus:font-bold focus:text-primary-content"
+      href="#main-content"
+    >
+      Aller au contenu principal
+    </a>
+    <header class="border-b border-base-300 bg-base-100 text-base text-base-content">
+      <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-4 py-3 sm:px-6">
+        <div class="flex items-center gap-3">
+          <span
+            class="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-primary text-sm font-extrabold text-primary-content"
+            aria-hidden="true"
+          >
+            FD
+          </span>
+          <div class="flex flex-wrap items-baseline gap-x-2">
+            <span class="text-lg font-extrabold text-primary">Food Drive</span>
+            <span class="hidden text-sm font-medium text-slate-700 sm:inline">
+              · Collecte alimentaire
+            </span>
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center gap-3 sm:gap-5">
+          <p class="rounded-full bg-base-200 px-3 py-1.5 text-base text-base-content">
+            Connecté : <strong>{{ session.account()?.login }}</strong>
+          </p>
+          <a
+            class="link inline-flex min-h-[2.75rem] items-center px-2 font-semibold text-primary"
+            routerLink="/donnees-conservees"
+          >
+            Données conservées
+          </a>
           <button
-            class="btn btn-lg border-primary-content bg-transparent text-primary-content"
+            class="btn fd-btn border-slate-300 bg-base-100 text-primary hover:border-primary hover:bg-base-200"
             type="button"
             [attr.aria-disabled]="isLeaving()"
             (click)="signOut()"
@@ -25,7 +52,7 @@ import { CurrentSession } from './current-session.js';
     </header>
     <div role="alert">
       @if (hasFailed()) {
-        <p class="border-b-2 border-error p-4 text-lg font-bold text-error">
+        <p class="fd-alert-error mx-auto mt-3 max-w-7xl px-4 text-base sm:px-6">
           Vous êtes encore connecté : le serveur ne répond pas. Réessayez avant de quitter cet
           ordinateur.
         </p>
