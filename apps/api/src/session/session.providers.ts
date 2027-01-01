@@ -12,6 +12,7 @@ import {
   PrismaSecurityLog,
   PrismaSessionRepository,
   PrismaSignInAttemptRepository,
+  PrismaTransaction,
   RandomTokens,
 } from '@food-drive/identity-infrastructure';
 import { type Database, RandomIds, SystemClock } from '@food-drive/shared-infrastructure';
@@ -36,6 +37,7 @@ export const sessionProviders: Provider[] = [
         clock,
         new OpenSession(new PrismaSessionRepository(database), new RandomTokens(), clock),
         recorderOn(database),
+        new PrismaTransaction(database),
       ),
   },
   {

@@ -5,3 +5,4 @@ export { PrismaSessionRepository } from './prisma-session.repository.js';
 export { RandomTokens } from './random-tokens.js';
 export { PrismaCenters } from './prisma-centers.js';
 export { PrismaSecurityLog } from './prisma-security-log.js';
+export { PrismaTransaction } from './prisma-transaction.js';
