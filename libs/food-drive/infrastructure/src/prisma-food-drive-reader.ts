@@ -66,11 +66,12 @@ export class PrismaFoodDriveReader implements FoodDriveReader {
     });
     const details = new Map(rows.map((row) => [row.id, row]));
     return visible
-      .map(({ storeId, managingCenterId, status }) => ({
+      .map(({ storeId, managingCenterId, status, answeredAt }) => ({
         id: storeId,
         ...nameAndAddress(details.get(storeId) ?? { ...NO_ADDRESS, name: storeId }),
         centerId: managingCenterId,
         status,
+        ...(answeredAt !== undefined && { answeredAt }),
         ...(totals.get(storeId) ?? NOTHING),
       }))
       .sort(byNameThenAddress);
