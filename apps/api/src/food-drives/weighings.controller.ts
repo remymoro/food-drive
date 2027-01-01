@@ -12,7 +12,7 @@ import type { Viewer } from '@food-drive/food-drive-application';
 import type { SignedInAccount } from '@food-drive/identity-application';
 import { CurrentAccount, ForCenter, SignedIn } from '../access/access.js';
 import { isId } from '../id.js';
-import { readTexts } from '../read-texts.js';
+import { hasExactly, readTexts } from '../read-texts.js';
 import { CurrentCenter, type SignedInCenter } from './current-center.js';
 import { CurrentViewer } from './current-viewer.js';
 import { type Actions, FOOD_DRIVE_ACTIONS } from './food-drives.providers.js';
@@ -67,9 +67,9 @@ export class WeighingsController {
   complete(
     @CurrentCenter() { centerId, accountId }: SignedInCenter,
     @Param('foodDriveId') foodDriveId: string,
-    @Body() body: object = {},
+    @Body() body: unknown = {},
   ): Promise<void> {
-    const reason = Object.keys(body).length === 0 ? {} : readTexts(body, 'reason');
+    const reason = hasExactly(body) ? {} : readTexts(body, 'reason');
     return this.actions.complete.execute({
       foodDriveId,
       centerId,
