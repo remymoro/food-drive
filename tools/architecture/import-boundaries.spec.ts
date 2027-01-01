@@ -214,3 +214,40 @@ it.each(['apps/api/src/x.ts', 'libs/food-drive/infrastructure/src/x.ts'])(
     ]);
   },
 );
+
+describe('a contract is shared by the API and the website, and knows neither', () => {
+  const CONTRACT = 'libs/identity/contract/src/x.ts';
+  const USES_IT = `export * from '@food-drive/identity-contract';`;
+
+  it.each(['apps/api/src/x.ts', 'apps/web/src/app/x.ts'])('can be used by %s', async (file) => {
+    expect(await brokenRules(file, USES_IT)).toEqual([]);
+  });
+
+  it.each(['domain', 'application', 'infrastructure'])('cannot be used by the %s', async (zone) => {
+    expect(await brokenRules(`libs/identity/${zone}/src/x.ts`, USES_IT)).toEqual([
+      '@nx/enforce-module-boundaries',
+    ]);
+  });
+
+  it.each(['domain', 'application', 'infrastructure'])('cannot use the %s', async (zone) => {
+    expect(await brokenRules(CONTRACT, `export * from '@food-drive/identity-${zone}';`)).toEqual([
+      '@nx/enforce-module-boundaries',
+    ]);
+  });
+
+  it('uses Zod, which the domain and the application never do', async () => {
+    const code = `import { z } from 'zod';`;
+    expect(await brokenRules(CONTRACT, code)).toEqual([]);
+    for (const zone of ['domain', 'application']) {
+      expect(await brokenRules(`libs/identity/${zone}/src/x.ts`, code)).toEqual([
+        'no-restricted-imports',
+      ]);
+    }
+  });
+
+  it.each(['@angular/core', '@nestjs/common', 'node:fs'])('refuses %s', async (source) => {
+    expect(await brokenRules(CONTRACT, `import * as x from '${source}';`)).toEqual([
+      'no-restricted-imports',
+    ]);
+  });
+});

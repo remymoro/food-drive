@@ -11,18 +11,12 @@ import {
   Res,
 } from '@nestjs/common';
 import { type SignedInAccount, SignIn, SignOut } from '@food-drive/identity-application';
+import type { SessionBody } from '@food-drive/identity-contract';
 import type { Response } from 'express';
 import { CurrentAccount, Public, SignedIn } from '../access/access.js';
 import { readTexts } from '../read-texts.js';
 import { networkOf } from './network-of.js';
 import { COOKIE_OPTIONS, readSessionToken, SESSION_COOKIE } from './session-cookie.js';
-
-/** What the screens need to open the right space. */
-interface SessionBody {
-  login: string;
-  role: 'administrator' | 'center';
-  centerId?: string;
-}
 
 @Controller('api/session')
 export class SessionController {
