@@ -41,6 +41,8 @@ const toldCenters = async () => {
   );
   return rows.map(({ center_id }) => center_id);
 };
+const catalogOf = async (server: 'here' | 'there' = 'here') =>
+  (await servers[server].catalogs.find(foodDriveId))?.toSnapshot();
 const market = async () => (await servers.here.stores.find(foodDriveId, 'market'))?.toSnapshot();
 
 describe('two answers for the same store', () => {
@@ -121,6 +123,8 @@ describe('the start', () => {
     expect(await together(start, again)).toEqual(['done', 'food-drive-not-in-preparation']);
 
     expect(await toldCenters()).toEqual(['east', 'north', 'south']);
+    const catalog = await catalogOf('there');
+    expect(catalog?.products.map(({ id }) => id)).toEqual(['rice']);
   });
 
   it('is undone when a center cannot be told, then tells every center once', async () => {
@@ -132,9 +136,23 @@ describe('the start', () => {
     await expect(broken.start.execute(foodDriveId)).rejects.toThrow('Power cut');
     expect(await status()).toBe('preparation');
     expect(await toldCenters()).toEqual([]);
+    expect(await catalogOf()).toBeUndefined();
 
     await start();
     expect(await status()).toBe('running');
     expect(await toldCenters()).toEqual(['east', 'north', 'south']);
+    expect(await catalogOf()).toBeDefined();
+  });
+
+  it('is undone when its products cannot be kept', async () => {
+    const broken = serverOn(test.current.database, new FixedClock(now), {
+      add: () => Promise.reject(new Error('Power cut')),
+      find: async () => undefined,
+    });
+
+    await expect(broken.start.execute(foodDriveId)).rejects.toThrow('Power cut');
+
+    expect(await status()).toBe('preparation');
+    expect(await toldCenters()).toEqual([]);
   });
 });

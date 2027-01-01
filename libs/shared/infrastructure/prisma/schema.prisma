@@ -61,8 +61,37 @@ model FoodDrive {
   notifications    Notification[]
   participations   StoreParticipation[]
   validations      StoreListValidation[]
+  catalog          FoodDriveCatalog?
 
   @@map("food_drive")
+  @@schema("food_drive")
+}
+
+/// The products of one food drive, taken from the directory when it starts. Rows are only
+/// ever added: a food drive keeps its products, whatever the directory becomes.
+model FoodDriveCatalog {
+  foodDriveId String           @id @map("food_drive_id")
+  frozenAt    DateTime         @map("frozen_at") @db.Timestamptz(3)
+  foodDrive   FoodDrive        @relation(fields: [foodDriveId], references: [id], onDelete: Restrict)
+  products    CatalogProduct[]
+
+  @@map("food_drive_catalog")
+  @@schema("food_drive")
+}
+
+model CatalogProduct {
+  foodDriveId     String           @map("food_drive_id")
+  productId       String           @map("product_id")
+  code            String
+  productFamilyId String           @map("product_family_id")
+  catalog         FoodDriveCatalog @relation(fields: [foodDriveId], references: [foodDriveId], onDelete: Restrict)
+  product         Product          @relation(fields: [productId], references: [id], onDelete: Restrict)
+  productFamily   ProductFamily    @relation(fields: [productFamilyId], references: [id], onDelete: Restrict)
+
+  @@id([foodDriveId, productId])
+  /// What is scanned names one product only.
+  @@unique([foodDriveId, code])
+  @@map("catalog_product")
   @@schema("food_drive")
 }
 
@@ -224,6 +253,7 @@ model ProductFamily {
   products Product[]
   /// A family that was weighed once can never be removed.
   weighingLines WeighingLine[]
+  catalogProducts CatalogProduct[]
 
   @@map("product_family")
   @@schema("directory")
@@ -239,6 +269,7 @@ model Product {
   productFamily   ProductFamily @relation(fields: [productFamilyId], references: [id], onDelete: Restrict)
   /// A product that was weighed once can never be removed.
   weighingLines   WeighingLine[]
+  catalogProducts CatalogProduct[]
 
   @@map("product")
   @@schema("directory")

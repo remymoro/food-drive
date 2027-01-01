@@ -1,4 +1,4 @@
-import { wireApplication } from '@food-drive/food-drive-application';
+import { type FoodDriveCatalogRepository, wireApplication } from '@food-drive/food-drive-application';
 import type { Clock } from '@food-drive/shared-application';
 import { FixedClock, SequentialIds } from '@food-drive/shared-application/testing';
 import { type Database, openDatabase } from '@food-drive/shared-infrastructure';
@@ -7,8 +7,11 @@ import { prismaAdapters, PrismaFoodDriveTransaction } from '../index.js';
 import { useFoodDriveDatabase } from './food-drive-database.js';
 
 /** The application on PostgreSQL. */
-export function serverOn(database: Database, clock: Clock) {
-  const adapters = prismaAdapters(database, new SequentialIds('drive'), clock);
+export function serverOn(database: Database, clock: Clock, catalogs?: FoodDriveCatalogRepository) {
+  const adapters = {
+    ...prismaAdapters(database, new SequentialIds('drive'), clock),
+    ...(catalogs && { catalogs }),
+  };
   return { ...adapters, ...wireApplication(adapters) };
 }
 

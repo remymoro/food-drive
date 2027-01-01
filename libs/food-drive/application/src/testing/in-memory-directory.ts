@@ -1,11 +1,11 @@
-import type { WeighedProduct } from '@food-drive/food-drive-domain';
+import type { CatalogProduct } from '@food-drive/food-drive-domain';
 import type { Directory } from '../ports/directory.js';
 
 /** Centers and stores chosen by the test. A center may have no store. */
 export class InMemoryDirectory implements Directory {
   readonly #centers: string[];
   readonly #centerByStore = new Map<string, string>();
-  readonly #products = new Map<string, WeighedProduct>([
+  readonly #products = new Map<string, CatalogProduct>([
     ['beans', { id: 'beans', code: 'B1', familyId: 'canned' }],
     ['pasta', { id: 'pasta', code: 'P1', familyId: 'starches' }],
   ]);
@@ -19,12 +19,16 @@ export class InMemoryDirectory implements Directory {
     return this;
   }
 
-  /** The directory changes: another code, or another family. */
-  changeProduct(product: WeighedProduct): void {
+  /** The directory changes: another code, another family, or one more product. */
+  changeProduct(product: CatalogProduct): void {
     this.#products.set(product.id, product);
   }
 
-  async product(productId: string): Promise<WeighedProduct | undefined> {
+  async products(): Promise<CatalogProduct[]> {
+    return [...this.#products.values()];
+  }
+
+  async product(productId: string): Promise<CatalogProduct | undefined> {
     return this.#products.get(productId);
   }
 

@@ -11,6 +11,7 @@ async function setup({ participating }: { participating: boolean }) {
     foodDrives,
     participations,
     directory,
+    catalogs,
     clock,
   } = await surveySetup({ now: FIRST_DAY });
   if (participating) {
@@ -25,7 +26,15 @@ async function setup({ participating }: { participating: boolean }) {
   const notifications = new InMemoryNotificationRepository();
   const events = new InMemoryEventBus();
   events.subscribe('food-drive-started', new NotifyCentersOfStart(directory, notifications));
-  const start = new StartFoodDrive(transaction, foodDrives, participations, clock, events);
+  const start = new StartFoodDrive(
+    transaction,
+    foodDrives,
+    participations,
+    catalogs,
+    directory,
+    clock,
+    events,
+  );
   return { start, events, notifications };
 }
 
