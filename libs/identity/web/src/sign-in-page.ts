@@ -1,12 +1,12 @@
 import { Component, inject, signal } from '@angular/core';
 import { form, FormField, FormRoot, required } from '@angular/forms/signals';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { CurrentSession } from './current-session.js';
 import { explainRefusal, NOT_KEPT } from './explain-refusal.js';
 
 @Component({
   selector: 'fd-sign-in-page',
-  imports: [FormField, FormRoot],
+  imports: [FormField, FormRoot, RouterLink],
   template: `
     <main class="grid min-h-dvh place-items-center bg-base-200 p-4">
       <form
@@ -64,6 +64,8 @@ import { explainRefusal, NOT_KEPT } from './explain-refusal.js';
         <button class="btn btn-primary btn-xl" type="submit">
           {{ signInForm().submitting() ? 'Connexion en cours…' : 'Se connecter' }}
         </button>
+
+        <a class="link py-2" routerLink="/donnees-conservees">Quelles données sont conservées ?</a>
       </form>
     </main>
   `,

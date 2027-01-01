@@ -32,5 +32,10 @@ export const routes: Routes = [
     title: 'Serveur injoignable — Collecte alimentaire',
     component: ServerUnreachablePage,
   },
+  {
+    path: 'donnees-conservees',
+    title: 'Les données conservées — Collecte alimentaire',
+    loadComponent: async () => (await import('./kept-data-page.js')).KeptDataPage,
+  },
   { path: '**', canActivate: [toOwnSpace], children: [] },
 ];

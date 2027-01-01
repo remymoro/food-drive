@@ -17,6 +17,8 @@ describe('the addresses of the website', () => {
     [OFFICE, '/centre', '/admin', 'Administration'],
     [AGEN, '/', '/centre', 'Mon centre'],
     [AGEN, '/admin', '/centre', 'Mon centre'],
+    [NOBODY, '/donnees-conservees', '/donnees-conservees', 'Les données conservées'],
+    [AGEN, '/donnees-conservees', '/donnees-conservees', 'Les données conservées'],
     [AGEN, '/nowhere', '/centre', 'Mon centre'],
   ])('%j asks for %s and gets %s', async (account, asked, url, title) => {
     TestBed.configureTestingModule({
