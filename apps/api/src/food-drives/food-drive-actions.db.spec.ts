@@ -49,12 +49,40 @@ async function as(login: string, method: string, path: string): Promise<[number,
 }
 const drive = () => test.query('SELECT status, closure_requested FROM food_drive.food_drive');
 
+/** Everything the business keeps: a refused action leaves all of it as it was. */
+async function business(): Promise<unknown[]> {
+  const tables = await test.query<{ name: string }>(
+    `SELECT tablename AS name FROM pg_tables WHERE schemaname = 'food_drive' ORDER BY 1`,
+  );
+  return Promise.all(
+    tables.map(async ({ name }) => [
+      name,
+      await test.query(`SELECT * FROM food_drive.${name} AS t ORDER BY t::text`),
+    ]),
+  );
+}
+
+/** A second POST is refused with this code, and changes nothing. */
+async function refusedAgain(path: string, code: string): Promise<void> {
+  const before = await business();
+  expect(await as('admin', 'POST', path)).toEqual([422, { code }]);
+  expect(await business()).toEqual(before);
+}
+
 /** One story: each step starts where the one before it ended. */
 describe('the administrator', () => {
   it('sees which centers have not validated their list', async () => {
     expect(await as('admin', 'GET', '/api/food-drives/drive/pending-centers')).toEqual([
       200,
       ['north', 'south'],
+    ]);
+
+    await test.query(`
+      INSERT INTO food_drive.store_list_validation VALUES ('drive', 'north', 'north', ${AT})`);
+
+    expect(await as('admin', 'GET', '/api/food-drives/drive/pending-centers')).toEqual([
+      200,
+      ['south'],
     ]);
   });
 
@@ -78,6 +106,7 @@ describe('the administrator', () => {
     expect(
       await test.query('SELECT center_id FROM food_drive.notification ORDER BY center_id'),
     ).toEqual([{ center_id: 'north' }, { center_id: 'south' }]);
+    await refusedAgain('/api/food-drives/drive/start', 'food-drive-not-in-preparation');
   });
 
   it('forces the end of a center, which asks for the closure', async () => {
@@ -90,6 +119,7 @@ describe('the administrator', () => {
     expect(
       await test.query('SELECT type, by FROM food_drive.center_progress_event'),
     ).toEqual([{ type: expect.stringMatching(/forced/), by: 'account-1' }]);
+    await refusedAgain(path, 'center-already-completed');
   });
 
   it('is the only one who approves the closure', async () => {
@@ -99,6 +129,36 @@ describe('the administrator', () => {
     expect(await as('admin', 'POST', path)).toEqual([204, undefined]);
 
     expect(await drive()).toEqual([{ status: 'finished', closure_requested: false }]);
+    expect(await test.query('SELECT type, by FROM food_drive.closure_event')).toEqual([
+      { type: 'closed', by: 'account-1' },
+    ]);
+    await refusedAgain(path, 'food-drive-not-running');
+  });
+
+  it('has each request written in the security log, refused ones included', async () => {
+    await test.query('TRUNCATE identity.security_event');
+    const paths = [
+      '/api/food-drives/drive/start',
+      '/api/food-drives/drive/centers/north/force-completion',
+      '/api/food-drives/drive/approve-closure',
+    ];
+
+    for (const path of paths) {
+      await as('admin', 'POST', path);
+      await as('north', 'POST', path);
+    }
+
+    const written = await test.query(`
+      SELECT account_id, action FROM identity.security_event
+        WHERE type = 'administrator_acted' ORDER BY id`);
+    // These ids were typed by the test: only those the program makes are kept.
+    expect(written).toEqual(
+      [
+        'POST /api/food-drives/:foodDriveId/start',
+        'POST /api/food-drives/:foodDriveId/centers/:centerId/force-completion',
+        'POST /api/food-drives/:foodDriveId/approve-closure',
+      ].map((action) => ({ account_id: 'account-1', action })),
+    );
   });
 
   it('learns that a food drive does not exist', async () => {

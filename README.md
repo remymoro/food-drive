@@ -7,8 +7,10 @@ It is built from scratch to practise Domain-Driven Design and hexagonal
 architecture, one business rule per commit.
 
 **Status:** the rules of the food drive are written and tested, and everything is
-kept in PostgreSQL. The API lets people sign in and read the food drives.
-It does not change anything yet.
+kept in PostgreSQL. The API lets people sign in and read the food drives. The administrator can also
+see which centers have not validated their list, start a food drive, force the end
+of a center and approve the closure. No route creates a food drive or records a
+weighing yet.
 
 To see how a food drive goes, from its creation to a corrected closure, read
 [`whole-food-drive.ts`](libs/food-drive/application/src/testing/whole-food-drive.ts). The
