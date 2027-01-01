@@ -1,5 +1,16 @@
 {
   "extends": "./tsconfig.json",
   "files": [],
-  "include": ["src/**/*.spec.ts"]
+  "include": [
+    "src/**/*.spec.ts",
+    "../../libs/*/contract/src/**/*.ts",
+    "../../libs/*/web/src/**/*.ts"
+  ],
+  "exclude": ["../../libs/**/*.spec.ts"],
+  "compilerOptions": {
+    // Compile the workspace's Signal inputs instead of loading its raw source as an external package.
+    "paths": {
+      "@food-drive/food-drive-web": ["../../libs/food-drive/web/src/index.ts"]
+    }
+  }
 }
