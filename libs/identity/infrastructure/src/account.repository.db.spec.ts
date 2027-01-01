@@ -3,7 +3,7 @@ import { InMemoryAccountRepository } from '@food-drive/identity-application/test
 import { Account, type AccountSnapshot, Login } from '@food-drive/identity-domain';
 import { createTestDatabase, type TestDatabase } from '@food-drive/shared-infrastructure/testing';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { PrismaAccountRepository } from './index.js';
+import { PrismaAccountRepository, PrismaCenters } from './index.js';
 
 let test: TestDatabase;
 beforeAll(async () => {
@@ -43,7 +43,12 @@ describe.each([
   });
 
   it('keep their changes, and the others stay as they are', async () => {
-    const tonneins = { ...agen, id: 'account-2', login: 'tonneins' };
+    const tonneins: AccountSnapshot = {
+      ...agen,
+      id: 'account-2',
+      login: 'tonneins',
+      role: { kind: 'center', centerId: 'center-2' },
+    };
     await accounts.add(Account.restore(agen));
     await accounts.add(Account.restore(tonneins));
     const account = Account.restore(agen);
@@ -66,6 +71,15 @@ describe.each([
       accounts.add(Account.restore({ ...agen, id: 'account-2', passwordHash: 'other' })),
     ).rejects.toMatchObject({ code: 'login-taken' });
     expect((await accounts.findByLogin(Login.create('agen')))?.toSnapshot()).toEqual(agen);
+  });
+
+  it('are one for each center, even once deactivated', async () => {
+    await accounts.add(Account.restore({ ...agen, active: false }));
+
+    await expect(
+      accounts.add(Account.restore({ ...agen, id: 'account-2', login: 'agen-2' })),
+    ).rejects.toMatchObject({ code: 'center-has-account' });
+    expect(await accounts.findById('account-2')).toBeUndefined();
   });
 
   it('have one administrator, and say why a second one is refused', async () => {
@@ -108,4 +122,14 @@ it.each([
     test.query(`INSERT INTO identity.account (id, login, password_hash, role, center_id)
       VALUES ('account-1', 'agen', 'hash', ${values})`),
   ).rejects.toThrow('account_center_check');
+});
+
+it('only knows the centers of the directory', async () => {
+  await test.query("INSERT INTO directory.center (id, name) VALUES ('center-1', 'Center 1')");
+  const centers = new PrismaCenters(test.database);
+
+  expect([await centers.exists('center-1'), await centers.exists('center-2')]).toEqual([
+    true,
+    false,
+  ]);
 });

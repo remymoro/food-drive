@@ -21,10 +21,12 @@ export class PrismaAccountRepository implements AccountRepository {
       if (!isUniqueViolation(error)) {
         throw error;
       }
-      if (row.role === 'administrator' && !(await this.findByLogin(account.login))) {
-        throw new DomainError('administrator-exists', 'There is already an administrator.');
+      if (await this.findByLogin(account.login)) {
+        throw new DomainError('login-taken', 'Another account has this login.');
       }
-      throw new DomainError('login-taken', 'Another account has this login.');
+      throw row.role === 'administrator'
+        ? new DomainError('administrator-exists', 'There is already an administrator.')
+        : new DomainError('center-has-account', 'This center already has its account.');
     }
   }
 

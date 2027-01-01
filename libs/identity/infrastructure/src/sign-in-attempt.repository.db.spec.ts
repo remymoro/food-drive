@@ -7,6 +7,7 @@ import {
   type SignInAttemptRepository,
 } from '@food-drive/identity-application';
 import {
+  InMemoryCenters,
   InMemorySessionRepository,
   InMemorySignInAttemptRepository,
   ReversibleHasher,
@@ -191,7 +192,12 @@ describe('two API servers on the same database', () => {
     const wrong = { ...right, password: 'battery staple' };
     const hasher = new ReversibleHasher();
     const accounts = new PrismaAccountRepository(test.database);
-    await new CreateAccount(accounts, hasher, new SequentialIds('account')).execute({
+    await new CreateAccount(
+      accounts,
+      hasher,
+      new SequentialIds('account'),
+      new InMemoryCenters(['center-1']),
+    ).execute({
       ...right,
       role: { kind: 'center', centerId: 'center-1' },
     });

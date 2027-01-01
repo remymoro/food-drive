@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { CreateAccount, DeactivateAccount, Identify, OpenSession, SignIn } from './index.js';
 import {
   InMemoryAccountRepository,
+  InMemoryCenters,
   InMemorySessionRepository,
   InMemorySignInAttemptRepository,
   ReversibleHasher,
@@ -15,7 +16,12 @@ const WRONG = { ...RIGHT, password: 'battery staple' };
 async function setup() {
   const accounts = new InMemoryAccountRepository();
   const hasher = new ReversibleHasher();
-  await new CreateAccount(accounts, hasher, new SequentialIds('account')).execute({
+  await new CreateAccount(
+    accounts,
+    hasher,
+    new SequentialIds('account'),
+    new InMemoryCenters(['center-1']),
+  ).execute({
     ...RIGHT,
     role: { kind: 'center', centerId: 'center-1' },
   });

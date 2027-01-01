@@ -52,8 +52,13 @@ npm run account -- administrator YOUR-LOGIN
 npm start
 ```
 
-The second command asks for a password of at least 12 characters. It creates the
-administrator, once: no route of the API can do it.
+The `account` command asks for a password of at least 12 characters. It creates the
+administrator, once: no route of the API can do it. With the invented data, each center can
+have its own account too, and only one:
+
+```sh
+npm run account -- center YOUR-LOGIN demo-north
+```
 
 The backup test needs `pg_dump` and `pg_restore` in version 16, like the server.
 

@@ -259,8 +259,9 @@ model Account {
   passwordHash String      @map("password_hash")
   /// One administrator at most: the database checks it.
   role         AccountRole
-  /// Only for the account of a center, and always then: the database checks it.
-  centerId     String?     @map("center_id")
+  /// Only for the account of a center, and always then: the database checks it. One
+  /// account for each center.
+  centerId     String?     @unique @map("center_id")
   /// An account is deactivated, never deleted: past actions are signed with its id.
   active       Boolean     @default(true)
   sessions     Session[]
