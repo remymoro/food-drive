@@ -15,6 +15,7 @@
     "prepare": "prisma generate",
     "build": "rolldown -c",
     "start": "node --enable-source-maps --env-file-if-exists=.env dist/api/main.js",
+    "account": "node --enable-source-maps --env-file-if-exists=.env dist/api/create-account.js",
     "test": "nx run-many -t test",
     "test:database": "vitest run --config vitest.database.config.mts",
     "typecheck": "tsc -p tsconfig.json",

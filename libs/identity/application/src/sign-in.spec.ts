@@ -15,7 +15,10 @@ const WRONG = { ...RIGHT, password: 'battery staple' };
 async function setup() {
   const accounts = new InMemoryAccountRepository();
   const hasher = new ReversibleHasher();
-  await new CreateAccount(accounts, hasher, new SequentialIds('account')).execute(RIGHT);
+  await new CreateAccount(accounts, hasher, new SequentialIds('account')).execute({
+    ...RIGHT,
+    role: { kind: 'center', centerId: 'center-1' },
+  });
   const sessions = new InMemorySessionRepository();
   const attempts = new InMemorySignInAttemptRepository();
   let now = new Date('2027-02-06T10:00:00Z');

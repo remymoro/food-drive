@@ -1,10 +1,12 @@
 import { Login } from './login.js';
+import type { Role } from './role.js';
 
 export interface AccountSnapshot {
   id: string;
   login: string;
   /** What is left of the password: enough to check it, not to find it again. */
   passwordHash: string;
+  role: Role;
   active: boolean;
 }
 
@@ -14,16 +16,17 @@ export class Account {
     readonly id: string,
     readonly login: Login,
     readonly passwordHash: string,
+    readonly role: Role,
     private active: boolean,
   ) {}
 
-  static open({ id, login, passwordHash }: { id: string; login: Login; passwordHash: string }) {
-    return new Account(id, login, passwordHash, true);
+  static open(account: { id: string; login: Login; passwordHash: string; role: Role }): Account {
+    return new Account(account.id, account.login, account.passwordHash, account.role, true);
   }
 
   /** Rebuilds an account that was already accepted. */
-  static restore({ id, login, passwordHash, active }: AccountSnapshot): Account {
-    return new Account(id, Login.restore(login), passwordHash, active);
+  static restore({ id, login, passwordHash, role, active }: AccountSnapshot): Account {
+    return new Account(id, Login.restore(login), passwordHash, role, active);
   }
 
   get isActive(): boolean {
@@ -40,6 +43,7 @@ export class Account {
       id: this.id,
       login: this.login.value,
       passwordHash: this.passwordHash,
+      role: this.role,
       active: this.active,
     };
   }

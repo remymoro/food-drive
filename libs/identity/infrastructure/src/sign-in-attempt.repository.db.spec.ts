@@ -191,7 +191,10 @@ describe('two API servers on the same database', () => {
     const wrong = { ...right, password: 'battery staple' };
     const hasher = new ReversibleHasher();
     const accounts = new PrismaAccountRepository(test.database);
-    await new CreateAccount(accounts, hasher, new SequentialIds('account')).execute(right);
+    await new CreateAccount(accounts, hasher, new SequentialIds('account')).execute({
+      ...right,
+      role: { kind: 'center', centerId: 'center-1' },
+    });
     const clock = new FixedClock('2027-02-06T10:00:00Z');
     const openSession = new OpenSession(
       new InMemorySessionRepository(),

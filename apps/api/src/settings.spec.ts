@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { readSettings } from './settings.js';
+import { readDatabaseUrl, readSettings } from './settings.js';
 
 const DATABASE_URL = 'postgresql://someone:s3cret@database:5432/food_drive';
 const PUBLIC_ORIGIN = 'https://food-drive.example';
@@ -92,4 +92,9 @@ describe('the settings', () => {
     expect(read).toThrow(/DATABASE_URL.*\n.*HOST.*\n.*PORT.*\n.*PUBLIC_ORIGIN/);
     expect(read).not.toThrow(/s3cret/);
   });
+});
+
+it('a program that only needs the database asks for nothing else', () => {
+  expect(readDatabaseUrl({ DATABASE_URL })).toBe(DATABASE_URL);
+  expect(() => readDatabaseUrl({})).toThrow(/^DATABASE_URL/);
 });

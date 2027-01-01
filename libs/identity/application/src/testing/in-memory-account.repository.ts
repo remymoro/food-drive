@@ -10,6 +10,9 @@ export class InMemoryAccountRepository implements AccountRepository {
     if (this.#rows.some(({ login }) => login === row.login)) {
       throw new DomainError('login-taken', 'Another account has this login.');
     }
+    if (row.role.kind === 'administrator' && this.#rows.some(isAdministrator)) {
+      throw new DomainError('administrator-exists', 'There is already an administrator.');
+    }
     this.#rows.push(row);
   }
 
@@ -33,4 +36,8 @@ export class InMemoryAccountRepository implements AccountRepository {
   all(): AccountSnapshot[] {
     return this.#rows;
   }
+}
+
+function isAdministrator({ role }: AccountSnapshot): boolean {
+  return role.kind === 'administrator';
 }

@@ -1,6 +1,6 @@
 import type { AccountRepository } from '@food-drive/identity-application';
 import { InMemoryAccountRepository } from '@food-drive/identity-application/testing';
-import { Account, Login } from '@food-drive/identity-domain';
+import { Account, type AccountSnapshot, Login } from '@food-drive/identity-domain';
 import { createTestDatabase, type TestDatabase } from '@food-drive/shared-infrastructure/testing';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { PrismaAccountRepository } from './index.js';
@@ -12,7 +12,19 @@ beforeAll(async () => {
 beforeEach(() => test.query('TRUNCATE identity.account CASCADE'));
 afterAll(() => test.drop());
 
-const agen = { id: 'account-1', login: 'agen', passwordHash: '$argon2id$one', active: true };
+const agen: AccountSnapshot = {
+  id: 'account-1',
+  login: 'agen',
+  passwordHash: '$argon2id$one',
+  role: { kind: 'center', centerId: 'center-1' },
+  active: true,
+};
+const first: AccountSnapshot = {
+  ...agen,
+  id: 'account-9',
+  login: 'first',
+  role: { kind: 'administrator' },
+};
 
 describe.each([
   ['in memory', () => new InMemoryAccountRepository()],
@@ -55,4 +67,45 @@ describe.each([
     ).rejects.toMatchObject({ code: 'login-taken' });
     expect((await accounts.findByLogin(Login.create('agen')))?.toSnapshot()).toEqual(agen);
   });
+
+  it('have one administrator, and say why a second one is refused', async () => {
+    await accounts.add(Account.restore(agen));
+    await accounts.add(Account.restore({ ...first, active: false }));
+
+    await expect(
+      accounts.add(Account.restore({ ...first, id: 'account-8', login: 'second' })),
+    ).rejects.toMatchObject({ code: 'administrator-exists' });
+    await expect(
+      accounts.add(Account.restore({ ...first, id: 'account-8', login: 'agen' })),
+    ).rejects.toMatchObject({ code: 'login-taken' });
+    expect(await accounts.findById('account-8')).toBeUndefined();
+  });
+});
+
+it('keeps one administrator when several are added at the same instant', async () => {
+  const accounts = new PrismaAccountRepository(test.database);
+
+  const outcomes = await Promise.all(
+    Array.from({ length: 6 }, (_, turn) =>
+      accounts
+        .add(Account.restore({ ...first, id: `account-${turn}`, login: `login-${turn}` }))
+        .then(
+          () => 'done',
+          (error: { code?: string }) => error.code,
+        ),
+    ),
+  );
+
+  expect(outcomes.filter((outcome) => outcome === 'done')).toHaveLength(1);
+  expect(outcomes.filter((outcome) => outcome === 'administrator-exists')).toHaveLength(5);
+});
+
+it.each([
+  ['a center without its id', "'center', NULL"],
+  ['an administrator of one center', "'administrator', 'center-1'"],
+])('the database refuses %s', async (_, values) => {
+  await expect(
+    test.query(`INSERT INTO identity.account (id, login, password_hash, role, center_id)
+      VALUES ('account-1', 'agen', 'hash', ${values})`),
+  ).rejects.toThrow('account_center_check');
 });

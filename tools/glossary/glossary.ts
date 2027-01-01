@@ -47,6 +47,7 @@ export const GLOSSARY: readonly Term[] = [
 
   // Accounts
   { french: 'compte', code: 'Account', definition: 'Who may sign in: an administrator in person, or one shared account for each center.' },
+  { french: 'rôle', code: 'Role', definition: 'What an account is for: the administrator, or one center.' },
   { french: 'identifiant', code: 'Login', definition: 'The name typed to sign in.' },
   { french: 'mot de passe', code: 'Password', definition: 'At least 12 characters. It is never kept, not even in a log.' },
   { french: 'connexion', code: 'SignIn', definition: 'Proving with a login and a password that an account is yours.' },
