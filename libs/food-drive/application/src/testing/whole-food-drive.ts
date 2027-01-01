@@ -1,5 +1,5 @@
 import type { WeighingSnapshot } from '@food-drive/food-drive-domain';
-import type { Adapters, wireApplication } from './wire-application.js';
+import type { Adapters, wireApplication } from '../wire-application.js';
 
 const ADMIN = 'admin-1';
 

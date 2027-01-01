@@ -8,5 +8,4 @@ export { InMemoryStoreListValidationRepository } from './in-memory-store-list-va
 export { InMemoryStoreParticipationRepository } from './in-memory-store-participation.repository.js';
 export { InMemoryWeighingRepository } from './in-memory-weighing.repository.js';
 export { surveySetup } from './survey-setup.js';
-export { type Adapters, wireApplication } from './wire-application.js';
 export { playWholeFoodDrive, type Stage } from './whole-food-drive.js';
