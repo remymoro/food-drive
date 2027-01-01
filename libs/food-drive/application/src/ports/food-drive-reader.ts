@@ -22,9 +22,17 @@ export interface Totals {
   kilograms: number;
 }
 
+/** Tells two stores with the same name apart. */
+export interface AddressView {
+  street: string;
+  postalCode: string;
+  city: string;
+}
+
 export interface StoreView extends Totals {
   id: string;
   name: string;
+  address: AddressView;
   centerId: string;
   status: ParticipationStatus;
 }
@@ -32,6 +40,7 @@ export interface StoreView extends Totals {
 export interface UnansweredStoreView {
   id: string;
   name: string;
+  address: AddressView;
   centerId: string;
 }
 

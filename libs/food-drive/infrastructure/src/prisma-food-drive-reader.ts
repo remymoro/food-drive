@@ -1,4 +1,5 @@
 import type {
+  AddressView,
   CenterView,
   FoodDriveReader,
   FoodDriveView,
@@ -17,6 +18,8 @@ import { PrismaCenterProgressRepository } from './prisma-center-progress.reposit
 import { PrismaStoreParticipationRepository } from './prisma-store-participation.repository.js';
 
 const NOTHING: Totals = { weighings: 0, kilograms: 0 };
+/** For a store that left the directory, which nothing allows today. */
+const NO_ADDRESS: AddressView = { street: '', postalCode: '', city: '' };
 
 export class PrismaFoodDriveReader implements FoodDriveReader {
   private readonly participations: PrismaStoreParticipationRepository;
@@ -46,20 +49,19 @@ export class PrismaFoodDriveReader implements FoodDriveReader {
     const participations = await this.participations.findByFoodDrive(foodDriveId);
     const visible = participations.filter(({ managingCenterId }) => sees(viewer, managingCenterId));
     const totals = await this.totalsByStore(foodDriveId);
-    const names = namesOf(
-      await connectionOf(this.database).store.findMany({
-        where: { id: { in: visible.map(({ storeId }) => storeId) } },
-      }),
-    );
+    const rows = await connectionOf(this.database).store.findMany({
+      where: { id: { in: visible.map(({ storeId }) => storeId) } },
+    });
+    const details = new Map(rows.map((row) => [row.id, row]));
     return visible
       .map(({ storeId, managingCenterId, status }) => ({
         id: storeId,
-        name: names.get(storeId) ?? storeId,
+        ...nameAndAddress(details.get(storeId) ?? { ...NO_ADDRESS, name: storeId }),
         centerId: managingCenterId,
         status,
         ...(totals.get(storeId) ?? NOTHING),
       }))
-      .sort(byName);
+      .sort(byNameThenAddress);
   }
 
   async unansweredStores(viewer: Viewer, foodDriveId: string): Promise<UnansweredStoreView[]> {
@@ -71,13 +73,13 @@ export class PrismaFoodDriveReader implements FoodDriveReader {
     // A reassigned store has a participation, and may still not have answered.
     return rows
       .filter(({ id }) => (participations.get(id)?.status ?? 'unanswered') === 'unanswered')
-      .map(({ id, name, centerId }) => ({
+      .map(({ id, centerId, ...store }) => ({
         id,
-        name,
+        ...nameAndAddress(store),
         centerId: participations.get(id)?.managingCenterId ?? centerId,
       }))
       .filter(({ centerId }) => sees(viewer, centerId))
-      .sort(byName);
+      .sort(byNameThenAddress);
   }
 
   async centers(viewer: Viewer, foodDriveId: string): Promise<CenterView[]> {
@@ -182,6 +184,21 @@ function sum(all: Totals[]): Totals {
 
 function namesOf(rows: { id: string; name: string }[]): Map<string, string> {
   return new Map(rows.map(({ id, name }) => [id, name]));
+}
+
+function nameAndAddress({ name, street, postalCode, city }: AddressView & { name: string }): {
+  name: string;
+  address: AddressView;
+} {
+  return { name, address: { street, postalCode, city } };
+}
+
+function byNameThenAddress(
+  one: { name: string; address: AddressView },
+  other: { name: string; address: AddressView },
+): number {
+  const text = ({ city, street }: AddressView) => ({ name: `${city} ${street}` });
+  return byName(one, other) || byName(text(one.address), text(other.address));
 }
 
 /** As a French reader expects: accents and capitals do not count first. */

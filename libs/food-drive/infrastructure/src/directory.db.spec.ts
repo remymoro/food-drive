@@ -41,6 +41,16 @@ describe('the directory, with the invented data', () => {
     expect(names.filter(({ name }) => !name.endsWith('(démo)'))).toEqual([]);
   });
 
+  it('gives each store an address, different even when the name is not', async () => {
+    const stores = await test.query<{ name: string; address: string }>(
+      `SELECT name, concat_ws(', ', street, postal_code, city) AS address FROM directory.store`,
+    );
+
+    const names = new Set(stores.map(({ name }) => name));
+    expect(names.size).toBeLessThan(stores.length);
+    expect(new Set(stores.map(({ address }) => address)).size).toBe(stores.length);
+  });
+
   it('has products, each one in a family', async () => {
     const products = await test.query(`SELECT code, product_family_id FROM directory.product
       WHERE code IN ('D000123', 'D000214') ORDER BY code`);
