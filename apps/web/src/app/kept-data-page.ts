@@ -51,47 +51,59 @@ const KEPT: readonly KeptData[] = [
   selector: 'fd-kept-data-page',
   imports: [RouterLink],
   template: `
-    <main class="mx-auto grid max-w-3xl gap-8 p-4 py-8 text-lg">
-      <header class="grid gap-4">
-        <h1 class="text-3xl font-bold text-primary">Les données conservées</h1>
-        <p>
-          Ce site sert à peser les dons d’une collecte alimentaire. Il ne demande le nom d’aucun
-          bénévole.
-        </p>
-        <p class="font-bold">
-          Quand le site vous demande une raison, n’écrivez le nom de personne.
-        </p>
-      </header>
+    <main class="min-h-dvh bg-base-200 px-4 py-8 sm:px-6">
+      <div class="mx-auto grid max-w-3xl gap-6 text-lg">
+        <header class="fd-card grid gap-4 p-6 sm:p-8">
+          <div class="flex items-center gap-3">
+            <span
+              class="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-primary text-sm font-extrabold text-primary-content"
+              aria-hidden="true"
+            >
+              FD
+            </span>
+            <h1 class="text-2xl font-extrabold text-primary sm:text-3xl">Les données conservées</h1>
+          </div>
+          <p class="text-base text-slate-700 sm:text-lg">
+            Ce site sert à peser les dons d’une collecte alimentaire. Il ne demande le nom d’aucun
+            bénévole.
+          </p>
+          <p class="rounded-lg border border-amber-300 bg-amber-50 p-3 text-base font-bold text-warning">
+            Quand le site vous demande une raison, n’écrivez le nom de personne.
+          </p>
+        </header>
 
-      @for (data of kept; track data.title) {
-        <section class="grid gap-3 border-t-2 border-base-300 pt-6">
-          <h2 class="text-2xl font-bold">{{ data.title }}</h2>
-          <dl class="grid gap-3">
-            <div>
-              <dt class="font-bold">Ce qui est gardé</dt>
-              <dd>{{ data.what }}</dd>
-            </div>
-            <div>
-              <dt class="font-bold">Pourquoi</dt>
-              <dd>{{ data.why }}</dd>
-            </div>
-            <div>
-              <dt class="font-bold">Combien de temps</dt>
-              <dd>{{ data.howLong }}</dd>
-            </div>
-          </dl>
+        @for (data of kept; track data.title) {
+          <section class="fd-card grid gap-4 p-6">
+            <h2 class="text-xl font-extrabold text-base-content sm:text-2xl">{{ data.title }}</h2>
+            <dl class="grid gap-3 text-base sm:text-lg">
+              <div>
+                <dt class="font-bold text-base-content">Ce qui est gardé</dt>
+                <dd class="text-slate-700">{{ data.what }}</dd>
+              </div>
+              <div>
+                <dt class="font-bold text-base-content">Pourquoi</dt>
+                <dd class="text-slate-700">{{ data.why }}</dd>
+              </div>
+              <div>
+                <dt class="font-bold text-base-content">Combien de temps</dt>
+                <dd class="text-slate-700">{{ data.howLong }}</dd>
+              </div>
+            </dl>
+          </section>
+        }
+
+        <section class="fd-card grid gap-3 p-6">
+          <h2 class="text-xl font-extrabold text-base-content sm:text-2xl">Vos droits</h2>
+          <p class="text-base text-slate-700 sm:text-lg">
+            Pour une question, ou pour voir, corriger ou effacer ce qui vous concerne,
+            adressez-vous à l’association qui organise la collecte.
+          </p>
         </section>
-      }
 
-      <section class="grid gap-3 border-t-2 border-base-300 pt-6">
-        <h2 class="text-2xl font-bold">Vos droits</h2>
-        <p>
-          Pour une question, ou pour voir, corriger ou effacer ce qui vous concerne, adressez-vous à
-          l’association qui organise la collecte.
-        </p>
-      </section>
-
-      <a class="btn btn-primary btn-xl justify-self-start" routerLink="/">Retour</a>
+        <div>
+          <a class="btn btn-primary fd-btn justify-self-start" routerLink="/">Retour</a>
+        </div>
+      </div>
     </main>
   `,
 })
