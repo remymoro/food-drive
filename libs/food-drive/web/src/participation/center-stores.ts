@@ -16,6 +16,7 @@ import {
   PARTICIPATION_STATUS_BADGE,
   PARTICIPATION_STATUS_LABEL,
   PARTICIPATION_STATUS_SYMBOL,
+  type ParticipatingStoreRow,
 } from './merge-stores.js';
 import { StoreIdentity } from './store-identity.js';
 
@@ -173,11 +174,12 @@ import { StoreIdentity } from './store-identity.js';
             </div>
           }
 
-          @if (stores.isLoading() || unanswered.isLoading()) {
+          @if (storeSnapshot() === undefined && (stores.isLoading() || unanswered.isLoading())) {
             <p class="text-base font-semibold text-slate-700" role="status">
               Chargement des magasins…
             </p>
-          } @else if (stores.error() || unanswered.error()) {
+          }
+          @if (stores.error() || unanswered.error()) {
             <div class="fd-alert-error grid gap-3 sm:flex sm:items-center sm:justify-between" role="alert">
               <p>Impossible de charger vos magasins.</p>
               <button
@@ -188,11 +190,12 @@ import { StoreIdentity } from './store-identity.js';
                 Réessayer les magasins
               </button>
             </div>
-          } @else if (mergedStores().length === 0) {
+          }
+          @if (storeSnapshot() !== undefined && mergedStores().length === 0) {
             <p class="rounded-xl border border-base-300 p-5 text-base text-slate-700">
               Aucun magasin rattaché à votre centre pour cette collecte.
             </p>
-          } @else {
+          } @else if (storeSnapshot() !== undefined) {
             <ul class="grid gap-4">
               @for (store of mergedStores(); track store.id) {
                 <li class="grid gap-4 rounded-xl border border-base-300 bg-base-100 p-4 sm:p-5">
@@ -222,7 +225,7 @@ import { StoreIdentity } from './store-identity.js';
                         "
                         type="button"
                         [attr.aria-pressed]="store.status === 'participates'"
-                        [disabled]="isStoreBusy(drive.id, store.id)"
+                        [attr.aria-disabled]="isStoreBusy(drive.id, store.id)"
                         (click)="answer(drive.id, store.id, true)"
                       >
                         Participe
@@ -236,12 +239,19 @@ import { StoreIdentity } from './store-identity.js';
                         "
                         type="button"
                         [attr.aria-pressed]="store.status === 'declines'"
-                        [disabled]="isStoreBusy(drive.id, store.id)"
+                        [attr.aria-disabled]="isStoreBusy(drive.id, store.id)"
                         (click)="answer(drive.id, store.id, false)"
                       >
                         Ne participe pas
                       </button>
                     </div>
+                  }
+                  @if (storeFeedback().get(store.id); as feedback) {
+                    @if (feedback.kind === 'success') {
+                      <p class="fd-alert-ok text-base" role="status">{{ feedback.text }}</p>
+                    } @else {
+                      <p class="fd-alert-error text-base" role="alert">{{ feedback.text }}</p>
+                    }
                   }
                 </li>
               }
@@ -291,12 +301,22 @@ export class CenterStores {
       !this.unanswered.error() &&
       this.unanswered.hasValue(),
   );
-  protected readonly mergedStores = computed(() => {
-    if (!this.storesReady() || !this.stores.hasValue() || !this.unanswered.hasValue()) {
-      return [];
-    }
-    return mergeStores(this.stores.value(), this.unanswered.value());
+  // Keep the last complete pair of reads while either request is being refreshed.
+  // Never reuse a snapshot for a different food drive.
+  protected readonly storeSnapshot = linkedSignal<
+    { id: string | undefined; rows: ParticipatingStoreRow[] | undefined },
+    ParticipatingStoreRow[] | undefined
+  >({
+    source: () => ({
+      id: this.selectedId(),
+      rows: this.storesReady() && this.stores.hasValue() && this.unanswered.hasValue()
+        ? mergeStores(this.stores.value(), this.unanswered.value())
+        : undefined,
+    }),
+    computation: (source, previous) =>
+      source.rows ?? (source.id === previous?.source.id ? previous?.value : undefined),
   });
+  protected readonly mergedStores = computed(() => this.storeSnapshot() ?? []);
   protected readonly unansweredCount = computed(
     () => this.mergedStores().filter((store) => store.status === 'unanswered').length,
   );
@@ -304,7 +324,7 @@ export class CenterStores {
     this.storeLists.hasValue() ? this.storeLists.value()[0] : undefined,
   );
   private readonly centerActions = computed(() => {
-    if (this.actions.isLoading() || !this.actions.hasValue()) {
+    if (!this.actions.hasValue()) {
       return [];
     }
     return this.actions.value().centers[0]?.actions ?? [];
@@ -318,6 +338,10 @@ export class CenterStores {
   private readonly validatingDriveIds = signal<ReadonlySet<string>>(new Set());
   protected readonly notice = signal('');
   protected readonly refusal = signal('');
+  protected readonly storeFeedback = linkedSignal(() => {
+    this.selectedId();
+    return new Map<string, { kind: 'success' | 'refusal'; text: string }>();
+  });
 
   protected readonly statusLabel = PARTICIPATION_STATUS_LABEL;
   protected readonly statusClass = PARTICIPATION_STATUS_BADGE;
@@ -387,22 +411,31 @@ export class CenterStores {
     }
     this.notice.set('');
     this.refusal.set('');
+    this.storeFeedback.update((feedback) => {
+      const next = new Map(feedback);
+      next.delete(storeId);
+      return next;
+    });
     toggleKey(this.busyStoreKeys, key, true);
     try {
       const url = `/api/food-drives/${encodeURIComponent(foodDriveId)}/stores/${encodeURIComponent(storeId)}/participation`;
       await firstValueFrom(this.http.put(url, { participates }, { timeout: 15_000 }));
       if (this.selectedId() === foodDriveId) {
-        this.notice.set('Réponse enregistrée.');
+        this.setStoreFeedback(storeId, 'success', 'Réponse enregistrée.');
         this.reloadDetails();
       }
     } catch (error) {
       if (this.selectedId() === foodDriveId) {
-        this.refusal.set(explainParticipationRefusal(error, 'L’enregistrement de la réponse'));
+        this.setStoreFeedback(storeId, 'refusal', explainParticipationRefusal(error, 'L’enregistrement de la réponse'));
         this.actions.reload();
       }
     } finally {
       toggleKey(this.busyStoreKeys, key, false);
     }
+  }
+
+  private setStoreFeedback(storeId: string, kind: 'success' | 'refusal', text: string): void {
+    this.storeFeedback.update((feedback) => new Map(feedback).set(storeId, { kind, text }));
   }
 
   protected async validateList(foodDriveId: string): Promise<void> {

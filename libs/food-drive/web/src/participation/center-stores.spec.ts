@@ -108,7 +108,8 @@ describe('CenterStores', () => {
     const declineButtons = [...page.querySelectorAll('button')].filter(
       (b) => b.textContent?.trim() === 'Ne participe pas',
     );
-    declineButtons[1]!.click();
+    const row = [...page.querySelectorAll('li')].find((item) => item.textContent?.includes('Épicerie du Coin'))!;
+    declineButtons.find((button) => row.contains(button))!.click();
     await tick();
 
     const put = api.expectOne('/api/food-drives/drive/stores/store-2/participation');
@@ -121,8 +122,42 @@ describe('CenterStores', () => {
       foodDrive: [],
       centers: [{ id: 'north', actions: [] }],
     });
-    expect(page.textContent).toContain('collecte n’est plus en préparation');
+    expect(row.textContent).toContain('collecte n’est plus en préparation');
+    expect(page.querySelector('section > [role=alert]')).toBeNull();
     expect(button('Participe')).toBeUndefined();
+  });
+
+  it('keeps the last store and its focused button during staggered list and action reloads', async () => {
+    await openDrive();
+    const rows = [...page.querySelectorAll('fd-store-identity')];
+    const row = rows.at(-1)!.closest('li')!;
+    const control = [...row.querySelectorAll('button')].find((item) => item.textContent?.trim() === 'Ne participe pas')!;
+    control.focus();
+    control.click();
+    await tick();
+    const put = api.expectOne('/api/food-drives/drive/stores/store-1/participation');
+    put.flush(null, { status: 204, statusText: 'ok' });
+    await tick();
+
+    expect(page.contains(control)).toBe(true);
+    expect(document.activeElement).toBe(control);
+    expect(page.textContent).not.toContain('Chargement des magasins…');
+    expect(row.textContent).toContain('Réponse enregistrée.');
+    await answer('/api/food-drives/drive/unanswered-stores', [
+      { id: 'store-2', name: 'Épicerie du Coin', address, centerId: 'north' },
+    ]);
+    expect(page.contains(control)).toBe(true);
+    await answer('/api/food-drives/drive/stores', [
+      { id: 'store-1', name: 'Marché du Centre', address, centerId: 'north', status: 'declines',
+        answeredAt: '2027-09-01T10:00:00Z', weighings: 0, kilograms: 0 },
+    ]);
+    await answer('/api/food-drives/drive/possible-actions', {
+      foodDrive: [], centers: [{ id: 'north', actions: ['answer-for-store', 'validate-store-list'] }],
+    });
+    await answer('/api/food-drives/drive/store-lists', [{ centerId: 'north', name: 'Centre Nord' }]);
+    expect(document.activeElement).toBe(control);
+    expect(row.textContent).toContain('Réponse enregistrée.');
+    expect(control.getAttribute('aria-pressed')).toBe('true');
   });
 
   it('never claims all stores answered or allows validation while lists are loading or errored', async () => {

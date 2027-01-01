@@ -343,7 +343,7 @@ export class AdminFoodDrives {
   // Local selection changes reset forms too; the route acknowledging the same id does not.
   protected readonly editing = linkedSignal(() => { this.selectedId(); return false; });
   protected readonly creating = linkedSignal(() => { this.selectedId(); return false; });
-  protected readonly correcting = signal(false);
+  protected readonly correcting = linkedSignal(() => { this.selectedId(); return false; });
   private readonly adminStores = viewChild(AdminStores);
   private readonly syncFormActive = effect(() =>
     this.formActive.emit(this.editing() || this.creating() || this.correcting()),

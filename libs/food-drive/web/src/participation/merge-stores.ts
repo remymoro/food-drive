@@ -40,7 +40,13 @@ export function mergeStores(
       });
     }
   }
-  return [...byId.values()];
+  return [...byId.values()].sort((one, other) =>
+    one.name.localeCompare(other.name, 'fr') ||
+    one.address.city.localeCompare(other.address.city, 'fr') ||
+    one.address.postalCode.localeCompare(other.address.postalCode, 'fr') ||
+    one.address.street.localeCompare(other.address.street, 'fr') ||
+    (one.id < other.id ? -1 : Number(one.id > other.id)),
+  );
 }
 
 export function formatAddress({ street, postalCode, city }: StoreView['address']): string {

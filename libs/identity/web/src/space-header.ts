@@ -14,33 +14,33 @@ import { CurrentSession } from './current-session.js';
       Aller au contenu principal
     </a>
     <header class="border-b border-base-300 bg-base-100 text-base text-base-content">
-      <div class="flex w-full flex-wrap items-center justify-between gap-4 px-4 py-3 sm:px-6">
-        <div class="flex items-center gap-3">
+      <div class="grid w-full grid-cols-2 items-center gap-x-2 gap-y-2 px-3 py-2 sm:flex sm:flex-wrap sm:justify-between sm:gap-4 sm:px-6 sm:py-3">
+        <div class="flex min-w-0 items-center gap-2 sm:gap-3">
           <span
             class="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-primary text-sm font-extrabold text-primary-content"
             aria-hidden="true"
           >
             FD
           </span>
-          <div class="flex flex-wrap items-baseline gap-x-2">
-            <span class="text-lg font-extrabold text-primary">Food Drive</span>
+          <div class="flex min-w-0 flex-wrap items-baseline gap-x-2">
+            <span class="whitespace-nowrap text-lg font-extrabold text-primary">Food Drive</span>
             <span class="hidden text-sm font-medium text-slate-700 sm:inline">
               · Collecte alimentaire
             </span>
           </div>
         </div>
-        <div class="flex flex-wrap items-center gap-3 sm:gap-5">
-          <p class="rounded-full bg-base-200 px-3 py-1.5 text-base text-base-content">
+        <div class="contents sm:flex sm:flex-wrap sm:items-center sm:gap-5">
+          <p class="min-w-0 truncate rounded-full bg-base-200 px-2 py-1.5 text-base text-base-content sm:px-3" [attr.title]="session.account()?.login">
             Connecté : <strong>{{ session.account()?.login }}</strong>
           </p>
           <a
-            class="link inline-flex min-h-[2.75rem] items-center px-2 font-semibold text-primary"
+            class="link inline-flex min-h-[3rem] items-center whitespace-nowrap font-semibold text-primary sm:px-2"
             routerLink="/donnees-conservees"
           >
             Données conservées
           </a>
           <button
-            class="btn fd-btn border-slate-300 bg-base-100 text-primary hover:border-primary hover:bg-base-200"
+            class="btn min-h-12 min-w-0 px-2 text-base font-bold whitespace-normal border-slate-300 bg-base-100 text-primary hover:border-primary hover:bg-base-200 sm:px-5"
             type="button"
             [attr.aria-disabled]="isLeaving()"
             (click)="signOut()"

@@ -274,6 +274,19 @@ describe('the administrator follows food drives', () => {
     await tick();
     expect(button('Spring')?.disabled).toBe(false);
     expect(button('Créer une collecte')).toBeDefined();
+
+    // The router acknowledges the selected food drive, then Back removes it.
+    fixture.componentRef.setInput('foodDriveId', 'drive');
+    await tick();
+    button('Corriger la réponse')!.click();
+    await tick();
+    expect(button('Créer une collecte')).toBeUndefined();
+
+    fixture.componentRef.setInput('foodDriveId', undefined);
+    await tick();
+    expect(button('Créer une collecte')).toBeDefined();
+    expect(button('Actualiser')).toBeDefined();
+    expect(button('Spring')?.disabled).toBe(false);
   });
 
 });
