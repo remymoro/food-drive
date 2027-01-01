@@ -1,6 +1,6 @@
 import { DatePipe } from '@angular/common';
 import { httpResource } from '@angular/common/http';
-import { Component, computed, input, linkedSignal, output, signal } from '@angular/core';
+import { Component, computed, effect, input, linkedSignal, output, signal } from '@angular/core';
 import {
   centersSchema,
   foodDrivesSchema,
@@ -118,11 +118,13 @@ export class AdminFoodDrives {
   readonly canCreate = input(false);
   readonly foodDriveId = input<string>();
   readonly selectionChanged = output<string | undefined>();
+  readonly formActive = output<boolean>();
   protected readonly foodDrives = httpResource(() => ({ url: '/api/food-drives', timeout: 15_000 }), { parse: foodDrivesSchema.parse });
   protected readonly selectedId = linkedSignal(() => this.foodDriveId());
   // Local selection changes reset forms too; the route acknowledging the same id does not.
   protected readonly editing = linkedSignal(() => { this.selectedId(); return false; });
   protected readonly creating = linkedSignal(() => { this.selectedId(); return false; });
+  private readonly syncFormActive = effect(() => this.formActive.emit(this.editing() || this.creating()));
   protected readonly message = signal('');
   protected readonly selected = computed(() => this.foodDrives.hasValue()
     ? this.foodDrives.value().find(drive => drive.id === this.selectedId()) : undefined);
