@@ -39,6 +39,22 @@ const account = () => TestBed.inject(CurrentSession).account();
 const alert = () => header.querySelector('[role=alert]')?.textContent?.trim();
 
 describe('signing out', () => {
+  it('asks once, however many times the button is pressed', async () => {
+    const button = header.querySelector('button');
+    button?.click();
+    button?.click();
+    await whenStable();
+
+    expect(button?.getAttribute('aria-disabled')).toBe('true');
+    expect(button?.textContent).toContain('en cours');
+    button?.click();
+
+    // expectOne() fails when there are two.
+    api.expectOne({ method: 'DELETE', url: '/api/session' }).flush(null);
+    await new Promise((resolve) => setTimeout(resolve));
+    expect(goTo).toHaveBeenCalledTimes(1);
+  });
+
   it('forgets who was there, then asks who comes next', async () => {
     expect(header.textContent).toContain('agen');
 
