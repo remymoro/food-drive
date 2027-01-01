@@ -1,4 +1,8 @@
-import { PayloadTooLargeException, UnsupportedMediaTypeException } from '@nestjs/common';
+import {
+  BadRequestException,
+  PayloadTooLargeException,
+  UnsupportedMediaTypeException,
+} from '@nestjs/common';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import type { NextFunction, Request, Response } from 'express';
 import { refuseForgedRequest } from './forged-request.js';
@@ -25,8 +29,17 @@ export function protect(api: NestExpressApplication, publicOrigin: string): void
     next();
   });
   api.use(refuseForgedRequest(publicOrigin));
+  api.use(refuseCharacterZero);
   api.use(refuseUnreadableBody);
   api.useBodyParser('json', { limit: LARGEST_REQUEST });
+}
+
+/** PostgreSQL cannot keep this character: the answer would look like a crash. */
+function refuseCharacterZero(request: Request, _response: Response, next: NextFunction): void {
+  if (request.path.includes('%00')) {
+    throw new BadRequestException();
+  }
+  next();
 }
 
 /**

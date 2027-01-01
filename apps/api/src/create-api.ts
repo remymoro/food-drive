@@ -10,6 +10,7 @@ import { ErrorFilter } from './errors/error.filter.js';
 import { CollectionController } from './food-drives/collection.controller.js';
 import { FoodDrivesController } from './food-drives/food-drives.controller.js';
 import { foodDrivesProviders } from './food-drives/food-drives.providers.js';
+import { WeighingsController } from './food-drives/weighings.controller.js';
 import { HealthController } from './health.controller.js';
 import { protect } from './protection.js';
 import { SessionController } from './session/session.controller.js';
@@ -43,6 +44,7 @@ export async function createApi({
       SessionController,
       FoodDrivesController,
       CollectionController,
+      WeighingsController,
       ...controllers,
     ],
     providers: [
