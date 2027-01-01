@@ -71,7 +71,8 @@ model FoodDrive {
 /// ever added: a food drive keeps its products, whatever the directory becomes.
 model FoodDriveCatalog {
   foodDriveId String           @id @map("food_drive_id")
-  frozenAt    DateTime         @map("frozen_at") @db.Timestamptz(3)
+  /// Empty for a food drive that started before the catalogs: its own was put together later.
+  frozenAt    DateTime?        @map("frozen_at") @db.Timestamptz(3)
   foodDrive   FoodDrive        @relation(fields: [foodDriveId], references: [id], onDelete: Restrict)
   products    CatalogProduct[]
 

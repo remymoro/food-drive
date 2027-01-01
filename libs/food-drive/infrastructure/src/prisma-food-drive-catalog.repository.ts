@@ -14,7 +14,7 @@ export class PrismaFoodDriveCatalogRepository implements FoodDriveCatalogReposit
       await connectionOf(this.database).foodDriveCatalog.create({
         data: {
           foodDriveId,
-          frozenAt,
+          ...(frozenAt !== undefined && { frozenAt }),
           products: {
             createMany: {
               data: products.map(({ id, code, familyId }) => ({
@@ -45,7 +45,7 @@ export class PrismaFoodDriveCatalogRepository implements FoodDriveCatalogReposit
     return row
       ? FoodDriveCatalog.restore({
           foodDriveId,
-          frozenAt: row.frozenAt.toISOString(),
+          ...(row.frozenAt && { frozenAt: row.frozenAt.toISOString() }),
           products: row.products.map(({ productId, code, productFamilyId }) => ({
             id: productId,
             code,

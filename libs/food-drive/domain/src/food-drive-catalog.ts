@@ -10,7 +10,8 @@ export interface CatalogProduct {
 /** Plain data, the only shape that leaves the domain to be stored. */
 export interface FoodDriveCatalogSnapshot {
   foodDriveId: string;
-  frozenAt: string;
+  /** Absent when the food drive started before the catalogs: its own was put together later. */
+  frozenAt?: string;
   products: CatalogProduct[];
 }
 
