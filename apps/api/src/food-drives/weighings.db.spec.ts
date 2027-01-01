@@ -126,6 +126,7 @@ describe('a weighing that cannot be read', () => {
     ['a line that is null', { lines: [null] }],
     ['one field too many in a line', { lines: [{ ...line, note: 'Dupont' }] }],
     ['the name of a center', { lines: RICE, centerId: 'north' }],
+    ['the character zero in a product', { lines: [{ ...line, productFamilyId: 'ri\0ce' }] }],
   ])('is refused: %s', async (_, body) => {
     expect(await weigh(randomUUID(), body)).toEqual(refused(400, 'request-invalid'));
   });

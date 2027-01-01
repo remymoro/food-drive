@@ -24,6 +24,6 @@ export function readTexts<Name extends string>(
 }
 
 /** PostgreSQL cannot keep the character zero. */
-function isText(value: unknown): boolean {
+export function isText(value: unknown): value is string {
   return typeof value === 'string' && !value.includes('\0');
 }
