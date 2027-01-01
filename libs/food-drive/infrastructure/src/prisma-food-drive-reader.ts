@@ -6,6 +6,7 @@ import type {
   FoodDriveView,
   ProductFamilyView,
   ProductView,
+  StoreListView,
   StoreView,
   UnansweredStoreView,
   Totals,
@@ -16,6 +17,7 @@ import { ProductCode } from '@food-drive/food-drive-domain';
 import { DomainError } from '@food-drive/shared-domain';
 import { connectionOf, type Database } from '@food-drive/shared-infrastructure';
 import { PrismaCenterProgressRepository } from './prisma-center-progress.repository.js';
+import { PrismaStoreListValidationRepository } from './prisma-store-list-validation.repository.js';
 import { PrismaStoreParticipationRepository } from './prisma-store-participation.repository.js';
 
 interface Named {
@@ -32,10 +34,12 @@ const NO_ADDRESS: AddressView = { street: '', postalCode: '', city: '' };
 export class PrismaFoodDriveReader implements FoodDriveReader {
   private readonly participations: PrismaStoreParticipationRepository;
   private readonly progresses: PrismaCenterProgressRepository;
+  private readonly validations: PrismaStoreListValidationRepository;
 
   constructor(private readonly database: Database) {
     this.participations = new PrismaStoreParticipationRepository(database);
     this.progresses = new PrismaCenterProgressRepository(database);
+    this.validations = new PrismaStoreListValidationRepository(database);
   }
 
   async foodDrives(): Promise<FoodDriveView[]> {
@@ -96,6 +100,20 @@ export class PrismaFoodDriveReader implements FoodDriveReader {
       .filter(({ id }) => sees(viewer, id))
       .map(({ id, name }) => ({ id, name }))
       .sort(byName);
+  }
+
+  async storeLists(viewer: Viewer, foodDriveId: string): Promise<StoreListView[]> {
+    await this.assertFoodDrive(foodDriveId);
+    const validations = new Map(
+      (await this.validations.findByFoodDrive(foodDriveId)).map(({ centerId, signature }) => [
+        centerId,
+        signature.at,
+      ]),
+    );
+    return (await this.centerNames(viewer)).map(({ id, name }) => {
+      const validatedAt = validations.get(id);
+      return { centerId: id, name, ...(validatedAt !== undefined && { validatedAt }) };
+    });
   }
 
   async centers(viewer: Viewer, foodDriveId: string): Promise<CenterView[]> {

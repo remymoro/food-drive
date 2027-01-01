@@ -50,6 +50,14 @@ export interface CenterNameView {
   name: string;
 }
 
+/** Where a center stands with its list of stores, in one food drive. */
+export interface StoreListView {
+  centerId: string;
+  name: string;
+  /** Absent as long as the center has not validated its list. */
+  validatedAt?: string;
+}
+
 export interface CenterView extends Totals {
   id: string;
   name: string;
@@ -99,6 +107,8 @@ export interface FoodDriveReader {
   unansweredStores(viewer: Viewer, foodDriveId: string): Promise<UnansweredStoreView[]>;
   /** Every center of the directory for the administrator, only itself for a center. */
   centerNames(viewer: Viewer): Promise<CenterNameView[]>;
+  /** One for each center of the directory; only its own for a center. */
+  storeLists(viewer: Viewer, foodDriveId: string): Promise<StoreListView[]>;
   /** The centers with a participating store. */
   centers(viewer: Viewer, foodDriveId: string): Promise<CenterView[]>;
   /** In the order of their numbers, cancelled ones included. */

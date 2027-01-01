@@ -116,6 +116,7 @@ describe('a route', () => {
     'GET /api/food-drives/:foodDriveId/products': [401, 404, 404],
     'GET /api/food-drives/:foodDriveId/products/:code': [401, 404, 404],
     'GET /api/food-drives/:foodDriveId/centers': [401, 404, 404],
+    'GET /api/food-drives/:foodDriveId/store-lists': [401, 404, 404],
     'GET /api/food-drives/:foodDriveId/stores': [401, 404, 404],
     'GET /api/food-drives/:foodDriveId/stores/:storeId/weighings': [401, 404, 404],
     'GET /api/food-drives/:foodDriveId/unanswered-stores': [401, 404, 404],
