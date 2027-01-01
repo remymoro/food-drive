@@ -28,7 +28,9 @@ export function useTwoCenters() {
         ('store-north', 'Store north', 'north', '1 Main Street', '00100', 'Lowtown'),
         ('store-south', 'Store south', 'south', '2 Main Street', '00100', 'Lowtown'),
         ('silent-north', 'Silent north', 'north', '3 Main Street', '00100', 'Lowtown');
-      INSERT INTO directory.product_family VALUES ('rice', 'Rice');
+      INSERT INTO directory.product_family VALUES ('starches', 'Starches');
+      INSERT INTO directory.product (id, code, name, product_family_id)
+        VALUES ('rice', 'D000214', 'Long rice', 'starches');
       INSERT INTO food_drive.food_drive
         (id, name, year, start_day, end_day, status, closure_requested)
         VALUES ('drive', 'Drive', 2027, current_date - 2, current_date + 2, 'running', false);`);
@@ -46,7 +48,9 @@ export function useTwoCenters() {
           (id, food_drive_id, store_id, center_id, number, recorded_by, recorded_at)
           VALUES ('weighing-${center}', 'drive', 'store-${center}', '${center}', 1,
             'by-${center}', ${AT});
-        INSERT INTO food_drive.weighing_line VALUES ('weighing-${center}', 0, 'rice', 5);`);
+        INSERT INTO food_drive.weighing_line
+          (weighing_id, position, product_id, product_code, product_family_id, kilograms)
+          VALUES ('weighing-${center}', 0, 'rice', 'D000214', 'starches', 5);`);
     }
     const create = new CreateAccount(
       new PrismaAccountRepository(test.database),

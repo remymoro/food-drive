@@ -26,6 +26,6 @@ export {
   type StoreParticipationSnapshot,
 } from './store-participation.js';
 export { Weighing, type WeighingSnapshot } from './weighing.js';
-export { WeighingLines, type WeighingLineSnapshot } from './weighing-lines.js';
+export { type WeighedProduct, WeighingLines, type WeighingLineSnapshot } from './weighing-lines.js';
 export { Weight } from './weight.js';
 export type { StoreRemoved } from './store-removed.js';

@@ -55,7 +55,7 @@ async function setup(now: string, status: 'preparation' | 'running' | 'finished'
     foodDriveId: 'drive-2027',
     centerId: 'center-1',
     storeId: 'store-1',
-    lines: [{ productFamilyId: 'canned', kilograms: 12.5 }],
+    lines: [{ productId: 'beans', kilograms: 12.5 }],
     recordedBy: 'center-1-account',
   };
   const complete = new CompleteCenter(

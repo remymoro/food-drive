@@ -86,7 +86,7 @@ const CHANGING_ANOTHER_CENTER: Record<string, { body?: unknown; status?: number;
     answer: 'not-allowed',
   },
   'PUT /api/food-drives/:foodDriveId/stores/:storeId/weighings/:weighingId': {
-    body: { lines: [{ productFamilyId: 'rice', kilograms: 1 }] },
+    body: { lines: [{ productId: 'rice', kilograms: 1 }] },
     answer: 'store-managed-by-another-center',
   },
   'POST /api/weighings/:weighingId/cancel': {

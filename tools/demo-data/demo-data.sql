@@ -26,10 +26,12 @@ INSERT INTO directory.product_family (id, name) VALUES
 ON CONFLICT DO NOTHING;
 
 -- The codes of the mock-up of the weighing screen: its sheet of bar codes works here too.
-INSERT INTO directory.product (id, code, subfamily, product_family_id) VALUES
+INSERT INTO directory.product (id, code, name, product_family_id) VALUES
   ('demo-spaghetti', 'D000123', 'Spaghettis (démo)', 'demo-pasta'),
   ('demo-long-rice', 'D000214', 'Riz long (démo)', 'demo-rice'),
   ('demo-vegetables', 'D000305', 'Légumes en boîte (démo)', 'demo-canned'),
   ('demo-long-life-milk', 'D000418', 'Lait longue conservation (démo)', 'demo-milk'),
-  ('demo-baby-food', 'D000527', 'Petits pots de légumes (démo)', 'demo-baby')
+  ('demo-baby-food', 'D000527', 'Petits pots de légumes (démo)', 'demo-baby'),
+  -- For what nobody can put elsewhere: nothing is added while a food drive runs.
+  ('demo-other-canned', 'D000399', 'Autres conserves (démo)', 'demo-canned')
 ON CONFLICT DO NOTHING;

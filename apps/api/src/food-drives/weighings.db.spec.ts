@@ -5,7 +5,7 @@ import { useTwoCenters } from '../testing/two-centers.js';
 const { context, send } = useTwoCenters();
 const DONE = [204, ''];
 const refused = (status: number, code: string) => [status, JSON.stringify({ code })];
-const RICE = [{ productFamilyId: 'rice', kilograms: 12.3 }];
+const RICE = [{ productId: 'rice', kilograms: 12.3 }];
 
 /** Every test starts from one weighing of 5 kg in each store, and no center done. */
 beforeEach(async () => {
@@ -46,7 +46,7 @@ describe('a center', () => {
     const id = randomUUID();
     await weigh(id);
 
-    expect(await weigh(id, { lines: [{ productFamilyId: 'rice', kilograms: 1 }] })).toEqual(
+    expect(await weigh(id, { lines: [{ productId: 'rice', kilograms: 1 }] })).toEqual(
       refused(422, 'weighing-already-recorded'),
     );
     expect(await store()).toMatchObject({ kilograms: 18 });
@@ -122,11 +122,11 @@ describe('a weighing that cannot be read', () => {
     ['no line field', {}],
     ['lines that are not a list', { lines: line }],
     ['a weight that is a text', { lines: [{ ...line, kilograms: '12' }] }],
-    ['a line without a weight', { lines: [{ productFamilyId: 'rice' }] }],
+    ['a line without a weight', { lines: [{ productId: 'rice' }] }],
     ['a line that is null', { lines: [null] }],
     ['one field too many in a line', { lines: [{ ...line, note: 'Dupont' }] }],
     ['the name of a center', { lines: RICE, centerId: 'north' }],
-    ['the character zero in a product', { lines: [{ ...line, productFamilyId: 'ri\0ce' }] }],
+    ['the character zero in a product', { lines: [{ ...line, productId: 'ri\0ce' }] }],
   ])('is refused: %s', async (_, body) => {
     expect(await weigh(randomUUID(), body)).toEqual(refused(400, 'request-invalid'));
   });

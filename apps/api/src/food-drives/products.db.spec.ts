@@ -1,14 +1,10 @@
 import { randomUUID } from 'node:crypto';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { useTwoCenters } from '../testing/two-centers.js';
 
-const { context, send } = useTwoCenters();
-const RICE = { code: 'D000214', subfamily: 'Long rice', productFamilyId: 'rice' };
-
-beforeAll(() =>
-  context.test.query(`INSERT INTO directory.product (id, code, subfamily, product_family_id)
-    VALUES ('long-rice', 'D000214', 'Long rice', 'rice')`),
-);
+const { send } = useTwoCenters();
+const RICE = { id: 'rice', code: 'D000214', name: 'Long rice', productFamilyId: 'starches' };
+const WEIGHINGS = '/api/food-drives/drive/stores/store-north/weighings';
 
 describe('the products, for a center as for the administrator', () => {
   it.each(['north', 'admin'] as const)('are read by %s', async (login) => {
@@ -22,18 +18,35 @@ describe('the products, for a center as for the administrator', () => {
       '{"code":"product-not-found"}',
     ]);
   });
+});
 
-  it('give a family that a weighing accepts', async () => {
-    const [, body] = await send('north', 'GET', '/api/products/D000214');
-    const { productFamilyId } = JSON.parse(body) as typeof RICE;
+describe('a product that was scanned', () => {
+  const weigh = (line: object) =>
+    send('north', 'PUT', `${WEIGHINGS}/${randomUUID()}`, { lines: [line] });
 
-    const [status] = await send(
-      'north',
-      'PUT',
-      `/api/food-drives/drive/stores/store-north/weighings/${randomUUID()}`,
-      { lines: [{ productFamilyId, kilograms: 3 }] },
-    );
+  it('is enough for a weighing: the API finds its code and its family', async () => {
+    const [, found] = await send('north', 'GET', '/api/products/D000214');
+    const { id } = JSON.parse(found) as typeof RICE;
 
-    expect(status).toBe(200);
+    expect((await weigh({ productId: id, kilograms: 2.4 }))[0]).toBe(200);
+
+    const [, kept] = await send('north', 'GET', WEIGHINGS);
+    expect((JSON.parse(kept) as { lines: object[] }[]).at(-1)?.lines).toEqual([
+      { productId: 'rice', productCode: 'D000214', productFamilyId: 'starches', kilograms: 3 },
+    ]);
+  });
+
+  it('never brings its own family', async () => {
+    expect(await weigh({ productId: 'rice', productFamilyId: 'canned', kilograms: 3 })).toEqual([
+      400,
+      '{"code":"request-invalid"}',
+    ]);
+  });
+
+  it('must exist', async () => {
+    expect(await weigh({ productId: 'unknown', kilograms: 3 })).toEqual([
+      404,
+      '{"code":"product-not-found"}',
+    ]);
   });
 });

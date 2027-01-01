@@ -52,6 +52,15 @@ events are removed by the next one, so the last ones of a season stay longer: a 
 clean-up has to come before go-live. Attempts stopped by the limits are not written down, so
 that nobody can fill the disk with them: five refusals in a row already show them.
 
+## The products during a food drive
+
+The owner decided that no product is added or changed while a food drive runs. Nothing can
+change one yet: rule 56 brings the actions, and has to bring this refusal with them. What
+nobody can put elsewhere is weighed as an "other" product, ready before the start.
+
+A weighing keeps the code and the family that the product has when it arrives, not when it was
+scanned. Both are the same as long as the rule above holds.
+
 ## What the website says of the data
 
 The page `/donnees-conservees` says what the code keeps. The association still has to approve

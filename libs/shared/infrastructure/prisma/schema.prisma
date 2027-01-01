@@ -231,9 +231,12 @@ model Product {
   id              String        @id
   /// What the bar code holds. Always in capitals, without a space around.
   code            String        @unique
-  subfamily       String
+  /// What people call its subfamily.
+  name            String
   productFamilyId String        @map("product_family_id")
   productFamily   ProductFamily @relation(fields: [productFamilyId], references: [id], onDelete: Restrict)
+  /// A product that was weighed once can never be removed.
+  weighingLines   WeighingLine[]
 
   @@map("product")
   @@schema("directory")
@@ -264,11 +267,15 @@ model Weighing {
 model WeighingLine {
   weighingId      String   @map("weighing_id")
   position        Int
+  productId       String   @map("product_id")
+  /// Its code and its family on that day.
+  productCode     String   @map("product_code")
   productFamilyId String   @map("product_family_id")
   /// Whole kilograms: the domain has already rounded up. A check of the database
   /// keeps them between 1 and 2000.
   kilograms       Int
   weighing        Weighing @relation(fields: [weighingId], references: [id], onDelete: Restrict)
+  product         Product  @relation(fields: [productId], references: [id], onDelete: Restrict)
 
   @@id([weighingId, position])
   @@map("weighing_line")

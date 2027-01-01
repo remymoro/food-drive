@@ -84,7 +84,12 @@ function restore(row: Row): Weighing {
   const { lines, recordedAt, cancelReason, cancelledBy, cancelledAt, ...recorded } = row;
   return Weighing.restore({
     ...recorded,
-    lines: lines.map(({ productFamilyId, kilograms }) => ({ productFamilyId, kilograms })),
+    lines: lines.map(({ productId, productCode, productFamilyId, kilograms }) => ({
+      productId,
+      productCode,
+      productFamilyId,
+      kilograms,
+    })),
     recordedAt: recordedAt.toISOString(),
     ...(cancelledAt && {
       cancellation: {

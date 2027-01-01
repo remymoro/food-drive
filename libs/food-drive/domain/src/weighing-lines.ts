@@ -1,33 +1,43 @@
 import { DomainError } from '@food-drive/shared-domain';
 import { Weight } from './weight.js';
 
+/** A product as it is today, in the directory. */
+export interface WeighedProduct {
+  id: string;
+  code: string;
+  familyId: string;
+}
+
+/**
+ * One line, as it is kept. The product is a link: its name may be corrected later, for every
+ * year at once. Its code and its family are a picture of that day: what was counted in a
+ * family stays there, whatever becomes of the product.
+ */
 export interface WeighingLineSnapshot {
+  productId: string;
+  productCode: string;
   productFamilyId: string;
   kilograms: number;
 }
 
-/** Value object: what was weighed, by product family. */
+/** Value object: what was weighed, product by product. */
 export class WeighingLines {
   private constructor(
-    private readonly lines: readonly { productFamilyId: string; weight: Weight }[],
+    private readonly lines: readonly { product: WeighedProduct; weight: Weight }[],
   ) {}
 
-  static create(lines: readonly WeighingLineSnapshot[]): WeighingLines {
+  static create(
+    lines: readonly { product: WeighedProduct; kilograms: number }[],
+  ): WeighingLines {
     if (lines.length === 0) {
       throw new DomainError('weighing-without-line', 'A weighing has at least one line.');
     }
     return new WeighingLines(
-      lines.map(({ productFamilyId, kilograms }) => {
-        if (productFamilyId.trim() === '') {
-          throw new DomainError('product-family-required', 'Each line has a product family.');
-        }
-        return { productFamilyId, weight: Weight.fromKilograms(kilograms) };
-      }),
+      lines.map(({ product, kilograms }) => ({
+        product,
+        weight: Weight.fromKilograms(kilograms),
+      })),
     );
-  }
-
-  get productFamilyIds(): string[] {
-    return this.lines.map((line) => line.productFamilyId);
   }
 
   get totalKilograms(): number {
@@ -35,8 +45,10 @@ export class WeighingLines {
   }
 
   toSnapshot(): WeighingLineSnapshot[] {
-    return this.lines.map(({ productFamilyId, weight }) => ({
-      productFamilyId,
+    return this.lines.map(({ product, weight }) => ({
+      productId: product.id,
+      productCode: product.code,
+      productFamilyId: product.familyId,
       kilograms: weight.kilograms,
     }));
   }

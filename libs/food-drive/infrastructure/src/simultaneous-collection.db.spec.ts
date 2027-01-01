@@ -32,7 +32,7 @@ const weigh = (storeId = 'market', centerId = 'north') =>
     foodDriveId,
     centerId,
     storeId,
-    lines: [{ productFamilyId: 'rice', kilograms: 5 }],
+    lines: [{ productId: 'rice', kilograms: 5 }],
     recordedBy: centerId,
   });
 const remove = (storeId = 'market', server: 'here' | 'there' = 'there') =>

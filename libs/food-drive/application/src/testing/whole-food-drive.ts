@@ -46,7 +46,7 @@ export async function playWholeFoodDrive(stage: Stage): Promise<void> {
       foodDriveId,
       centerId,
       storeId,
-      lines: [{ productFamilyId: 'canned', kilograms }],
+      lines: [{ productId: 'beans', kilograms }],
       recordedBy: centerId,
     });
   /** Everything that was recorded: w-6 and w-8 are refused below. */

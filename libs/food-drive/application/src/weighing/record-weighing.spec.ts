@@ -50,10 +50,11 @@ async function setup(status: 'preparation' | 'running' | 'finished' = 'running')
     foodDriveId: 'drive-2027',
     centerId: 'center-1',
     storeId: 'store-1',
-    lines: [{ productFamilyId: 'canned', kilograms: 12.5 }],
+    lines: [{ productId: 'beans', kilograms: 12.5 }],
     recordedBy: 'center-1-account',
   };
   return {
+    directory,
     foodDrives,
     weighings,
     record,
@@ -72,6 +73,9 @@ async function setup(status: 'preparation' | 'running' | 'finished' = 'running')
   };
 }
 
+/** What is kept of the beans: the family comes from the directory, never from the screen. */
+const BEANS = { productId: 'beans', productCode: 'B1', productFamilyId: 'canned' };
+
 describe('RecordWeighing', () => {
   it('records a weighing with its lines, its center and its date', async () => {
     const { weighings, record, command } = await setup();
@@ -85,7 +89,7 @@ describe('RecordWeighing', () => {
         storeId: 'store-1',
         centerId: 'center-1',
         number: 1,
-        lines: [{ productFamilyId: 'canned', kilograms: 13 }],
+        lines: [{ ...BEANS, kilograms: 13 }],
         recordedBy: 'center-1-account',
         recordedAt: '2027-02-06T10:00:00.000Z',
       },
@@ -125,12 +129,15 @@ describe('RecordWeighing', () => {
     expect(weighings.all()).toEqual([]);
   });
 
-  it('refuses an unknown product family', async () => {
+  it('refuses an unknown product', async () => {
     const { weighings, record, command } = await setup();
-    const lines = [{ productFamilyId: 'unknown', kilograms: 1 }];
+    const lines = [
+      { productId: 'beans', kilograms: 1 },
+      { productId: 'unknown', kilograms: 1 },
+    ];
 
     await expect(record.execute({ ...command, lines })).rejects.toMatchObject({
-      code: 'product-family-not-found',
+      code: 'product-not-found',
     });
     expect(weighings.all()).toEqual([]);
   });
@@ -169,9 +176,9 @@ describe('a weighing sent twice', () => {
 
   it('is recognised whatever the order of its lines, repeated ones included', async () => {
     const { weighings, record, command } = await setup();
-    const canned = { productFamilyId: 'canned', kilograms: 10 };
-    const more = { productFamilyId: 'canned', kilograms: 2 };
-    const pasta = { productFamilyId: 'pasta', kilograms: 5 };
+    const canned = { productId: 'beans', kilograms: 10 };
+    const more = { productId: 'beans', kilograms: 2 };
+    const pasta = { productId: 'pasta', kilograms: 5 };
     const first = await record.execute({ ...command, lines: [canned, pasta, more, canned] });
 
     expect(await record.execute({ ...command, lines: [pasta, canned, canned, more] })).toEqual(
@@ -187,13 +194,27 @@ describe('a weighing sent twice', () => {
     const { weighings, record, command } = await setup();
     const shown = (kilograms: number) => ({
       ...command,
-      lines: [{ productFamilyId: 'canned', kilograms }],
+      lines: [{ productId: 'beans', kilograms }],
     });
     const first = await record.execute(shown(12.3));
 
     expect(await record.execute(shown(12.8))).toEqual(first);
     expect(weighings.all().map(({ lines }) => lines)).toEqual([
-      [{ productFamilyId: 'canned', kilograms: 13 }],
+      [{ ...BEANS, kilograms: 13 }],
+    ]);
+  });
+
+  it('stays as it was when its product changes its code or its family afterwards', async () => {
+    const { directory, weighings, record, command } = await setup();
+    const first = await record.execute(command);
+
+    directory.changeProduct({ id: 'beans', code: 'B2', familyId: 'vegetables' });
+
+    expect(await record.execute(command)).toEqual(first);
+    await record.execute({ ...command, weighingId: 'weighing-2' });
+    expect(weighings.all().map(({ lines }) => lines)).toEqual([
+      [{ ...BEANS, kilograms: 13 }],
+      [{ productId: 'beans', productCode: 'B2', productFamilyId: 'vegetables', kilograms: 13 }],
     ]);
   });
 
@@ -208,14 +229,14 @@ describe('a weighing sent twice', () => {
   });
 
   it.each([
-    ['another weight', { lines: [{ productFamilyId: 'canned', kilograms: 14 }] }],
-    ['another family', { lines: [{ productFamilyId: 'pasta', kilograms: 12.5 }] }],
+    ['another weight', { lines: [{ productId: 'beans', kilograms: 14 }] }],
+    ['another product', { lines: [{ productId: 'pasta', kilograms: 12.5 }] }],
     [
       'one more line',
       {
         lines: [
-          { productFamilyId: 'canned', kilograms: 12.5 },
-          { productFamilyId: 'pasta', kilograms: 1 },
+          { productId: 'beans', kilograms: 12.5 },
+          { productId: 'pasta', kilograms: 1 },
         ],
       },
     ],

@@ -47,7 +47,7 @@ async function setup() {
       foodDriveId,
       centerId: 'center-1',
       storeId: 'store-1',
-      lines: [{ productFamilyId: 'canned', kilograms: 12.5 }],
+      lines: [{ productId: 'beans', kilograms: 12.5 }],
       recordedBy: 'center-1-account',
     });
   await weigh('weighing-1');

@@ -35,7 +35,9 @@ export function useTwoServers(now: string) {
         ('corner', 'Corner', 'north', '2 Main Street', '00100', 'Lowtown'),
         ('plaza', 'Plaza', 'south', '3 Main Street', '00100', 'Lowtown'),
         ('shop', 'Shop', 'east', '4 Main Street', '00100', 'Lowtown');
-      INSERT INTO directory.product_family (id, name) VALUES ('rice', 'Rice');`);
+      INSERT INTO directory.product_family (id, name) VALUES ('starches', 'Rice');
+      INSERT INTO directory.product (id, code, name, product_family_id)
+        VALUES ('rice', 'D000214', 'Long rice', 'starches');`);
   });
   afterAll(() => otherDatabase.$disconnect());
 
