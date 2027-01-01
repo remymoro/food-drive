@@ -16,11 +16,16 @@ describe('the directory, with the invented data', () => {
   });
   afterAll(() => test.drop());
 
-  it('lists the centers and the product families', async () => {
+  it('lists the centers, and finds a product', async () => {
     const directory = new PrismaDirectory(test.database);
 
     expect(await directory.centerIds()).toEqual(['demo-east', 'demo-north', 'demo-south']);
-    expect(await directory.productFamilyIds()).toContain('demo-pasta');
+    expect(await directory.product('demo-spaghetti')).toEqual({
+      id: 'demo-spaghetti',
+      code: 'D000123',
+      familyId: 'demo-pasta',
+    });
+    expect(await directory.product('unknown')).toBeUndefined();
   });
 
   it('knows the center of a store', async () => {
@@ -35,7 +40,7 @@ describe('the directory, with the invented data', () => {
       SELECT name FROM directory.center UNION ALL
       SELECT name FROM directory.store UNION ALL
       SELECT name FROM directory.product_family UNION ALL
-      SELECT subfamily FROM directory.product`);
+      SELECT name FROM directory.product`);
 
     expect(names.length).toBeGreaterThan(10);
     expect(names.filter(({ name }) => !name.endsWith('(démo)'))).toEqual([]);
@@ -70,7 +75,7 @@ describe('the directory, with the invented data', () => {
     ['a code with a space around', "('p', ' X1', 'Rice', 'demo-rice')", 'product_code_check'],
   ])('refuses %s', async (_, product, rule) => {
     await expect(
-      test.query(`INSERT INTO directory.product (id, code, subfamily, product_family_id)
+      test.query(`INSERT INTO directory.product (id, code, name, product_family_id)
         VALUES ${product}`),
     ).rejects.toMatchObject({ constraint: rule });
   });

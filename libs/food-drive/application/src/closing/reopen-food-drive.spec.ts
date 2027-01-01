@@ -101,7 +101,7 @@ async function setup({ status = 'running' as FoodDriveStatus, now = AFTER } = {}
         foodDriveId,
         centerId,
         storeId,
-        lines: [{ productFamilyId: 'canned', kilograms: 12.5 }],
+        lines: [{ productId: 'beans', kilograms: 12.5 }],
         recordedBy: 'account',
       }),
     addStore: (storeId: string) =>

@@ -17,7 +17,9 @@ beforeAll(async () => {
       ('corner', 'Corner', 'north', '2 Main Street', '00100', 'Lowtown'),
       ('plaza', 'Plaza', 'south', '3 Main Street', '00100', 'Lowtown'),
       ('shop', 'Shop', 'east', '4 Main Street', '00100', 'Lowtown');
-    INSERT INTO directory.product_family (id, name) VALUES ('canned', 'Canned');`);
+    INSERT INTO directory.product_family (id, name) VALUES ('canned', 'Canned');
+    INSERT INTO directory.product (id, code, name, product_family_id)
+      VALUES ('beans', 'B1', 'Beans', 'canned');`);
 });
 afterAll(async () => {
   await connection?.$disconnect();

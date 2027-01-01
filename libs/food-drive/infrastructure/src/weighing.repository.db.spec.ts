@@ -1,11 +1,20 @@
 import type { WeighingRepository } from '@food-drive/food-drive-application';
 import { InMemoryWeighingRepository } from '@food-drive/food-drive-application/testing';
 import { Weighing, type WeighingSnapshot } from '@food-drive/food-drive-domain';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { PrismaWeighingRepository } from './index.js';
 import { useFoodDriveDatabase } from './testing/food-drive-database.js';
 
 const test = useFoodDriveDatabase();
+
+const BEANS = { productId: 'beans', productCode: 'B1', productFamilyId: 'canned' };
+const PASTA = { productId: 'pasta', productCode: 'P1', productFamilyId: 'starches' };
+beforeAll(() =>
+  test.current.query(`
+    INSERT INTO directory.product_family (id, name) VALUES ('canned', 'Canned'), ('starches', 'Starches');
+    INSERT INTO directory.product (id, code, name, product_family_id)
+      VALUES ('beans', 'B1', 'Beans', 'canned'), ('pasta', 'P1', 'Pasta', 'starches')`),
+);
 
 const weighing: WeighingSnapshot = {
   id: 'weighing-1',
@@ -14,9 +23,9 @@ const weighing: WeighingSnapshot = {
   centerId: 'center-1',
   number: 1,
   lines: [
-    { productFamilyId: 'pasta', kilograms: 5 },
-    { productFamilyId: 'canned', kilograms: 13 },
-    { productFamilyId: 'pasta', kilograms: 5 },
+    { ...PASTA, kilograms: 5 },
+    { ...BEANS, kilograms: 13 },
+    { ...PASTA, kilograms: 5 },
   ],
   recordedBy: 'center-1-account',
   recordedAt: '2027-02-06T10:00:00.123Z',
@@ -75,7 +84,7 @@ describe.each([
       storeId: 'store-2',
       centerId: 'center-2',
       number: 9,
-      lines: [{ productFamilyId: 'rice', kilograms: 99 }],
+      lines: [{ ...BEANS, kilograms: 99 }],
       recordedBy: 'someone-else',
       recordedAt: '2027-02-28T10:00:00.000Z',
       cancellation,
@@ -120,14 +129,14 @@ it.each([0, -1, 2001])('the database refuses a line of %i kg', async (kilograms)
 
   await expect(
     test.current.query(`INSERT INTO food_drive.weighing_line
-      (weighing_id, position, product_family_id, kilograms)
-      VALUES ('weighing-1', 9, 'pasta', ${kilograms})`),
+      (weighing_id, position, product_id, product_code, product_family_id, kilograms)
+      VALUES ('weighing-1', 9, 'pasta', 'P1', 'starches', ${kilograms})`),
   ).rejects.toThrow('weighing_line_kilograms_check');
 });
 
 it.each([1, 2000])('the database accepts a line of %i kg', async (kilograms) => {
   const weighings = new PrismaWeighingRepository(test.current.database);
-  const lines = [{ productFamilyId: 'pasta', kilograms }];
+  const lines = [{ ...PASTA, kilograms }];
 
   await weighings.save(Weighing.restore({ ...weighing, lines }));
 

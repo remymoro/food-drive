@@ -44,7 +44,7 @@ beforeEach(async () => {
       centerId,
       storeId,
       lines: kilograms.map((weight) => ({
-        productFamilyId: "rice",
+        productId: "rice",
         kilograms: weight,
       })),
       recordedBy: "account-secret",
@@ -191,7 +191,9 @@ describe("the centers of a food drive", () => {
 describe("the weighings of a store", () => {
   it("are in order, and the cancelled ones stay visible", async () => {
     const line = (kilograms: number) => ({
-      productFamilyId: "rice",
+      productId: "rice",
+      productCode: "D000214",
+      productFamilyId: "starches",
       kilograms,
     });
     const expected = [
@@ -248,18 +250,36 @@ it("shows the product families in alphabetical order, accents included", async (
 });
 
 describe("the products", () => {
-  const rice = { code: "D000214", subfamily: "Long rice", productFamilyId: "rice" };
+  const rice = { id: "rice", code: "D000214", name: "Long rice", productFamilyId: "starches" };
+  const other = { id: "other", code: "D000999", name: "Other", productFamilyId: "starches" };
   beforeEach(() =>
-    test.current.query(`INSERT INTO directory.product (id, code, subfamily, product_family_id)
-      VALUES ('p-1', 'D000999', 'Round rice', 'rice'), ('p-2', 'D000214', 'Long rice', 'rice')
-      ON CONFLICT DO NOTHING`),
+    test.current.query(`INSERT INTO directory.product (id, code, name, product_family_id)
+      VALUES ('other', 'D000999', 'Other', 'starches') ON CONFLICT DO NOTHING`),
   );
 
   it("can all be read at once, to weigh later without the network", async () => {
-    expect(await read().products()).toEqual([
-      rice,
-      { code: "D000999", subfamily: "Round rice", productFamilyId: "rice" },
-    ]);
+    expect(await read().products()).toEqual([rice, other]);
+  });
+
+  it("can change their code and their family without changing what was weighed", async () => {
+    const before = await read().weighings(north, foodDriveId, "market");
+    await test.current.query(`
+      INSERT INTO directory.product_family (id, name) VALUES ('cereals', 'Cereals');
+      UPDATE directory.product SET code = 'D000777', product_family_id = 'cereals'
+        WHERE id = 'rice'`);
+
+    expect(await read().weighings(north, foodDriveId, "market")).toEqual(before);
+
+    await test.current.query(`
+      UPDATE directory.product SET code = 'D000214', product_family_id = 'starches'
+        WHERE id = 'rice';
+      DELETE FROM directory.product_family WHERE id = 'cereals'`);
+  });
+
+  it("are never removed once they were weighed", async () => {
+    await expect(
+      test.current.query("DELETE FROM directory.product WHERE id = 'rice'"),
+    ).rejects.toMatchObject({ constraint: "weighing_line_product_id_fkey" });
   });
 
   it.each(["D000214", " d000214 "])("are found by their code: %j", async (code) => {

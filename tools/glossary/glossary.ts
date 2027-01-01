@@ -32,7 +32,7 @@ export const GLOSSARY: readonly Term[] = [
 
   // Weighing and closing
   { french: 'poids', code: 'Weight', definition: 'What one line weighs, rounded up to the next kilogram.' },
-  { french: 'ligne de pesée', code: 'WeighingLine', definition: 'One product family and its weight, inside a weighing.' },
+  { french: 'ligne de pesée', code: 'WeighingLine', definition: 'One product and its weight, inside a weighing, with the code and the family of that day.' },
   { french: 'passage', code: 'Weighing', definition: 'One delivery weighed for one store, with its lines. Also called "pesée".' },
   { french: 'passage annulé', code: 'CancelWeighing', definition: 'A weighing cancelled with a reason: still visible, no longer counted.' },
   { french: 'saisie tardive', code: 'LateEntry', definition: 'A weighing that arrives after the end. The center must be reopened first.' },
@@ -58,10 +58,10 @@ export const GLOSSARY: readonly Term[] = [
   { french: 'empreinte', code: 'passwordHash', definition: 'What is kept of a password: enough to check it, not to find it again.' },
 
   // Products
-  { french: 'produit', code: 'Product', definition: 'What a bar code stands for when weighing: a family and a subfamily, never a brand.' },
+  { french: 'produit', code: 'Product', definition: 'What is weighed: a name, its code of today and its family. Never a brand.' },
   { french: 'code produit', code: 'ProductCode', definition: 'What the bar code of a product holds. Capitals and spaces around do not count.' },
-  { french: 'famille', code: 'ProductFamily', definition: 'The main group of a product, refined by a subfamily.' },
-  { french: 'sous-famille', code: 'ProductSubfamily', definition: 'The detailed group of a product inside its family.' },
+  { french: 'famille', code: 'ProductFamily', definition: 'The main group of a product. A weighing keeps the one of that day.' },
+  { french: 'sous-famille', code: 'productName', definition: 'The name of a product: each product is a subfamily of its own.' },
 
   // People and schedules
   { french: 'bénévole', code: 'Volunteer', definition: 'A person registered in a center, at any time of the year.' },

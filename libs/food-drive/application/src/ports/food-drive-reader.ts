@@ -56,7 +56,8 @@ export interface WeighingView {
   id: string;
   number: number;
   recordedAt: string;
-  lines: { productFamilyId: string; kilograms: number }[];
+  /** The code and the family are those of that day. The name is the one of today: see the products. */
+  lines: { productId: string; productCode: string; productFamilyId: string; kilograms: number }[];
   /** Present once cancelled: the weighing stays visible but no longer counts. */
   cancellation?: { reason: string; at: string };
 }
@@ -66,10 +67,12 @@ export interface ProductFamilyView {
   name: string;
 }
 
-/** What a code stands for. The family is the one to send back in a weighing. */
+/** What a code stands for. The id is the one to send back in a weighing. */
 export interface ProductView {
+  id: string;
   code: string;
-  subfamily: string;
+  /** What people call its subfamily. */
+  name: string;
   productFamilyId: string;
 }
 

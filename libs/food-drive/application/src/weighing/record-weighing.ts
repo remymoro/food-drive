@@ -2,7 +2,6 @@ import {
   Signature,
   Weighing,
   WeighingLines,
-  type WeighingLineSnapshot,
 } from '@food-drive/food-drive-domain';
 import type { Clock } from '@food-drive/shared-application';
 import { DomainError } from '@food-drive/shared-domain';
@@ -21,7 +20,8 @@ export interface RecordWeighingCommand {
   /** The center of the session that enters the weighing. */
   centerId: string;
   storeId: string;
-  lines: WeighingLineSnapshot[];
+  /** The product and its weight, nothing more: the family is found here, never believed. */
+  lines: { productId: string; kilograms: number }[];
   /** Id of the account of the center: volunteers have no account. */
   recordedBy: string;
 }
@@ -43,7 +43,7 @@ export class RecordWeighing {
 
   private async record(command: RecordWeighingCommand): Promise<{ id: string; number: number }> {
     const { weighingId, foodDriveId, storeId, centerId } = command;
-    const lines = WeighingLines.create(command.lines);
+    const lines = await this.identify(command.lines);
     const known = await this.weighings.findById(weighingId);
     if (known) {
       known.assertSameAs({ foodDriveId, storeId, centerId, lines });
@@ -57,7 +57,6 @@ export class RecordWeighing {
     foodDrive.assertAcceptsWeighing({ centerReopened: progress?.isReopened ?? false }, now);
     await this.assertCanWeigh(foodDriveId, storeId, centerId);
     progress?.assertCanWeigh();
-    await this.assertKnownFamilies(lines);
 
     const weighing = Weighing.record({
       id: weighingId,
@@ -93,11 +92,15 @@ export class RecordWeighing {
     }
   }
 
-  private async assertKnownFamilies(lines: WeighingLines): Promise<void> {
-    const known = await this.directory.productFamilyIds();
-    const unknown = lines.productFamilyIds.find((id) => !known.includes(id));
-    if (unknown !== undefined) {
-      throw new DomainError('product-family-not-found', `There is no product family "${unknown}".`);
+  private async identify(lines: RecordWeighingCommand['lines']): Promise<WeighingLines> {
+    const identified = [];
+    for (const { productId, kilograms } of lines) {
+      const product = await this.directory.product(productId);
+      if (!product) {
+        throw new DomainError('product-not-found', `There is no product "${productId}".`);
+      }
+      identified.push({ product, kilograms });
     }
+    return WeighingLines.create(identified);
   }
 }

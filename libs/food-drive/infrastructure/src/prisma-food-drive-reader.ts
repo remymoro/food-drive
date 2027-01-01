@@ -121,7 +121,12 @@ export class PrismaFoodDriveReader implements FoodDriveReader {
       id,
       number,
       recordedAt: recordedAt.toISOString(),
-      lines: lines.map(({ productFamilyId, kilograms }) => ({ productFamilyId, kilograms })),
+      lines: lines.map(({ productId, productCode, productFamilyId, kilograms }) => ({
+        productId,
+        productCode,
+        productFamilyId,
+        kilograms,
+      })),
       ...(cancelledAt && {
         cancellation: { reason: cancelReason ?? '', at: cancelledAt.toISOString() },
       }),
@@ -167,8 +172,8 @@ export class PrismaFoodDriveReader implements FoodDriveReader {
   }
 }
 
-function toProductView({ code, subfamily, productFamilyId }: ProductView): ProductView {
-  return { code, subfamily, productFamilyId };
+function toProductView({ id, code, name, productFamilyId }: ProductView): ProductView {
+  return { id, code, name, productFamilyId };
 }
 
 function sees(viewer: Viewer, centerId: string): boolean {

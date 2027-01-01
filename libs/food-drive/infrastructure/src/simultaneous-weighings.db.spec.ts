@@ -19,7 +19,10 @@ let otherServer: Database;
 
 beforeAll(async () => {
   otherServer = openDatabase(test.current.url);
-  await test.current.query("INSERT INTO directory.product_family (id, name) VALUES ('rice', 'Rice')");
+  await test.current.query(`
+    INSERT INTO directory.product_family (id, name) VALUES ('starches', 'Starches');
+    INSERT INTO directory.product (id, code, name, product_family_id)
+      VALUES ('rice', 'R1', 'Rice', 'starches')`);
 });
 beforeEach(async () => {
   const store = StoreParticipation.open({
@@ -37,7 +40,7 @@ const command = {
   foodDriveId: 'drive-2027',
   centerId: 'center-1',
   storeId: 'store-1',
-  lines: [{ productFamilyId: 'rice', kilograms: 5 }],
+  lines: [{ productId: 'rice', kilograms: 5 }],
   recordedBy: 'center-1-account',
 };
 
@@ -95,7 +98,7 @@ it('records once a weighing sent several times at the very same time', async () 
 });
 
 it('keeps one of two different weighings that arrive with the same id', async () => {
-  const contents = [5, 6].map((kilograms) => [{ productFamilyId: 'rice', kilograms }]);
+  const contents = [5, 6].map((kilograms) => [{ productId: 'rice', kilograms }]);
 
   const results = await Promise.allSettled(
     contents.map((lines, turn) => record({ lines }, turn)),
@@ -104,7 +107,8 @@ it('keeps one of two different weighings that arrive with the same id', async ()
   const refused = results.filter((result) => result.status === 'rejected');
   expect(refused.map(({ reason }) => reason.code)).toEqual(['weighing-already-recorded']);
   const kept = await new PrismaWeighingRepository(test.current.database).findById('weighing-1');
-  expect(kept?.toSnapshot().lines).toEqual(
-    contents[results.findIndex(({ status }) => status === 'fulfilled')],
-  );
+  const [line] = contents[results.findIndex(({ status }) => status === 'fulfilled')] ?? [];
+  expect(kept?.toSnapshot().lines).toEqual([
+    { ...line, productCode: 'R1', productFamilyId: 'starches' },
+  ]);
 });

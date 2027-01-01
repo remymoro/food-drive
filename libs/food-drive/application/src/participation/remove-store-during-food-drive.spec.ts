@@ -92,7 +92,11 @@ async function setup(status: FoodDriveStatus = 'running') {
         storeId: 'store-1',
         centerId: 'center-1',
         number: 1,
-        lines: WeighingLines.create([{ productFamilyId: 'canned', kilograms: 12.5 }]),
+        lines: WeighingLines.create([{
+            product: { id: 'beans', code: 'B1', familyId: 'canned' },
+            kilograms: 12.5,
+          },
+        ]),
         signature: answered,
       }),
     progress: (centerId: string) => progresses.find(foodDriveId, centerId),
