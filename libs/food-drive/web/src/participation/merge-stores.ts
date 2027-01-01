@@ -1,0 +1,89 @@
+import { HttpErrorResponse } from '@angular/common/http';
+import type { StoreView, UnansweredStoreView } from '@food-drive/food-drive-contract';
+
+export interface ParticipatingStoreRow {
+  id: string;
+  name: string;
+  address: StoreView['address'];
+  centerId: string;
+  status: StoreView['status'];
+  answeredAt?: string;
+}
+
+/**
+ * Merges /stores and /unanswered-stores by id: a reassigned store without an answer
+ * can appear in both lists, and must be shown only once.
+ */
+export function mergeStores(
+  stores: readonly StoreView[],
+  unanswered: readonly UnansweredStoreView[],
+): ParticipatingStoreRow[] {
+  const byId = new Map<string, ParticipatingStoreRow>();
+  for (const store of stores) {
+    byId.set(store.id, {
+      id: store.id,
+      name: store.name,
+      address: store.address,
+      centerId: store.centerId,
+      status: store.status,
+      ...(store.answeredAt !== undefined && { answeredAt: store.answeredAt }),
+    });
+  }
+  for (const store of unanswered) {
+    if (!byId.has(store.id)) {
+      byId.set(store.id, {
+        id: store.id,
+        name: store.name,
+        address: store.address,
+        centerId: store.centerId,
+        status: 'unanswered',
+      });
+    }
+  }
+  return [...byId.values()];
+}
+
+export function formatAddress({ street, postalCode, city }: StoreView['address']): string {
+  return [street, [postalCode, city].filter(Boolean).join(' ')].filter(Boolean).join(', ');
+}
+
+export const PARTICIPATION_STATUS_LABEL: Record<StoreView['status'], string> = {
+  participates: 'Participe',
+  declines: 'Ne participe pas',
+  unanswered: 'Sans réponse',
+};
+
+export const PARTICIPATION_STATUS_BADGE: Record<StoreView['status'], string> = {
+  participates: 'fd-badge fd-badge-ok',
+  declines: 'fd-badge fd-badge-neutral',
+  unanswered: 'fd-badge fd-badge-warn',
+};
+
+export const PARTICIPATION_STATUS_SYMBOL: Record<StoreView['status'], string> = {
+  participates: '✓',
+  declines: '✕',
+  unanswered: '○',
+};
+
+const REFUSALS: Record<string, string> = {
+  'food-drive-not-in-preparation': 'La collecte n’est plus en préparation. Le recensement est fermé.',
+  'food-drive-not-found': 'Cette collecte n’existe plus.',
+  'store-not-found': 'Ce magasin n’existe plus.',
+  'store-managed-by-another-center': 'Ce magasin est géré par un autre centre pour cette collecte.',
+  'store-not-in-center': 'Ce magasin ne dépend pas de votre centre.',
+  'store-list-already-validated': 'Votre liste de magasins est déjà validée.',
+  'reason-required': 'Écrivez la raison de la correction.',
+  'reason-too-long': 'La raison est trop longue.',
+  'not-allowed': 'Vous n’êtes pas autorisé à effectuer cette action.',
+  'request-invalid': 'Vérifiez les informations saisies.',
+};
+
+export function explainParticipationRefusal(error: unknown, fallbackAction: string): string {
+  if (error instanceof HttpErrorResponse && REFUSALS[error.error?.code]) {
+    return REFUSALS[error.error.code];
+  }
+  if (error instanceof HttpErrorResponse && error.status >= 400 && error.status < 500 && error.status !== 408) {
+    return `${fallbackAction} a été refusée par le serveur.`;
+  }
+  return `${fallbackAction} n’a pas pu être confirmée. Vérifiez la liste avant de réessayer.`;
+}
