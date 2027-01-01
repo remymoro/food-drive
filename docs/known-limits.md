@@ -51,3 +51,10 @@ It keeps network addresses for six months: the association still has to confirm 
 events are removed by the next one, so the last ones of a season stay longer: a daily
 clean-up has to come before go-live. Attempts stopped by the limits are not written down, so
 that nobody can fill the disk with them: five refusals in a row already show them.
+
+## What the website says of the data
+
+The page `/donnees-conservees` says what the code keeps. The association still has to approve
+its words, the six months of the security log, and how long it keeps its food drives: nothing
+removes them yet. The name of the association and a contact are missing, since they belong to
+each association and not to the code.

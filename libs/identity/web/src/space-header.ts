@@ -1,21 +1,25 @@
 import { Component, inject, signal } from '@angular/core';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { CurrentSession } from './current-session.js';
 
 /** At the top of every space: who is signed in, and the way out. */
 @Component({
   selector: 'fd-space-header',
+  imports: [RouterLink],
   template: `
     <header class="bg-primary text-lg text-primary-content">
       <div class="flex flex-wrap items-center justify-between gap-4 p-4">
         <p>Connecté : <strong>{{ session.account()?.login }}</strong></p>
-        <button
-          class="btn btn-lg border-primary-content bg-transparent text-primary-content"
-          type="button"
-          (click)="signOut()"
-        >
-          Se déconnecter
-        </button>
+        <div class="flex flex-wrap items-center gap-6">
+          <a class="link py-2" routerLink="/donnees-conservees">Données conservées</a>
+          <button
+            class="btn btn-lg border-primary-content bg-transparent text-primary-content"
+            type="button"
+            (click)="signOut()"
+          >
+            Se déconnecter
+          </button>
+        </div>
       </div>
     </header>
     <div role="alert">

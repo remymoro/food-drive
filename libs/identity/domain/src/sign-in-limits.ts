@@ -1,5 +1,6 @@
 import { DomainError } from '@food-drive/shared-domain';
 
+/** Told on the page /donnees-conservees. */
 const WATCHED_MINUTES = 15;
 
 /** How many attempts were made lately, the current one included. */

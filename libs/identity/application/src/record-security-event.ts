@@ -1,7 +1,10 @@
 import type { Clock } from '@food-drive/shared-application';
 import type { SecurityEvent, SecurityLog } from './security-log.js';
 
-/** Six months: long enough to understand a problem after the food drive. */
+/**
+ * Six months: long enough to understand a problem after the food drive. Told on the page
+ * /donnees-conservees.
+ */
 const KEPT_DAYS = 183;
 
 /** Each new event removes the ones that are too old. */
