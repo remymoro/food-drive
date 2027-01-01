@@ -12,7 +12,7 @@ import {
   output,
 } from '@angular/core';
 import {
-  productsBeforeStartSchema,
+  productsSchema,
   type FoodDriveView,
   type PossibleActionsView,
   type StoreListView,
@@ -178,7 +178,7 @@ export class StartPreparation {
       url: `/api/food-drives/${encodeURIComponent(this.driveId())}/products-before-start`,
       timeout: 15_000,
     }),
-    { parse: productsBeforeStartSchema.parse },
+    { parse: productsSchema.parse },
   );
 
   /** Stays at "started" until the food drive is read again: it cannot start twice. */

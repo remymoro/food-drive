@@ -40,13 +40,34 @@ export const centersSchema = z.array(z.object({
   })),
 }));
 
-/** What the start would freeze, by code. */
-export const productsBeforeStartSchema = z.array(z.object({
+/** By code: what the start would freeze, then what it froze. */
+export const productsSchema = z.array(z.object({
   id,
   code: z.string().min(1),
   name: z.string().min(1),
   productFamilyId: id,
 }));
+
+export type ProductView = z.infer<typeof productsSchema>[number];
+
+/** What a scale may show for one line. The rules round it up to the next kilogram. */
+export const shownKilogramsSchema = z.number().positive().max(2000);
+
+export const recordedWeighingSchema = z.object({ number: z.number().int().positive() });
+
+export const weighingsSchema = z.array(z.object({
+  id,
+  number: z.number().int().positive(),
+  recordedAt: z.iso.datetime({ offset: true }),
+  lines: z.array(z.object({
+    productId: id,
+    productCode: z.string().min(1),
+    productFamilyId: id,
+    kilograms: z.number().int().positive(),
+  })).min(1),
+  cancellation: z.object({ reason: z.string(), at: z.iso.datetime({ offset: true }) }).optional(),
+}));
+export type WeighingView = z.infer<typeof weighingsSchema>[number];
 
 export const createdFoodDriveSchema = z.object({ id });
 

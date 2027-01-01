@@ -23,10 +23,10 @@ import { StoreIdentity } from './store-identity.js';
   imports: [DatePipe, StoreIdentity],
   template: `
     @let drive = foodDrive();
-    <section class="fd-card grid gap-6 p-5 sm:p-6" aria-labelledby="my-stores-title">
+    <section class="fd-card grid gap-6 p-5 sm:p-6" aria-labelledby="center-food-drive-title">
       <div class="flex flex-wrap items-start justify-between gap-4 border-b border-base-300 pb-4">
         <div class="grid min-w-0 gap-1">
-          <h2 id="my-stores-title" class="text-2xl font-extrabold text-base-content">
+          <h2 id="center-food-drive-title" tabindex="-1" class="text-2xl font-extrabold text-base-content">
             Mes magasins — {{ drive.name }}
           </h2>
           <p class="fd-num text-base text-slate-700">
