@@ -1,7 +1,9 @@
 import { Component, inject, signal } from '@angular/core';
 import { form, FormField, FormRoot, required } from '@angular/forms/signals';
+import { Router } from '@angular/router';
 import { CurrentSession } from './current-session.js';
 import { explainRefusal } from './explain-refusal.js';
+import { spaceOf } from './spaces.js';
 
 @Component({
   selector: 'fd-sign-in-page',
@@ -62,6 +64,7 @@ import { explainRefusal } from './explain-refusal.js';
 })
 export class SignInPage {
   private readonly session = inject(CurrentSession);
+  private readonly router = inject(Router);
 
   protected readonly refusal = signal('');
   protected readonly signInForm = form(
@@ -93,6 +96,9 @@ export class SignInPage {
       const field = this.signInForm.password();
       field.reset('');
       field.focusBoundControl();
+      return;
     }
+    // The sign-in page is no place to come back to.
+    await this.router.navigateByUrl(spaceOf(this.session.account()), { replaceUrl: true });
   }
 }

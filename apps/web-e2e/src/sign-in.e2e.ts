@@ -12,7 +12,7 @@ test('a center signs in, and no script of the page can read its session', async 
   await password(page).fill(PASSWORD);
   await button(page).click();
 
-  await expect(page.getByText('Vous êtes connecté : north')).toBeVisible();
+  await expect(page.getByText('Connecté : north')).toBeVisible();
   const cookies = await page.context().cookies();
   expect(cookies.map(({ name, httpOnly }) => [name, httpOnly])).toEqual([['__Host-session', true]]);
   expect(await page.evaluate(() => document.cookie)).toBe('');
@@ -31,7 +31,7 @@ test('the keyboard is enough, even after a mistake', async ({ page }) => {
   await page.keyboard.type(PASSWORD);
   await page.keyboard.press('Enter');
 
-  await expect(page.getByText('Vous êtes connecté : north')).toBeVisible();
+  await expect(page.getByText('Connecté : north')).toBeVisible();
 });
 
 for (const width of [1280, 768, 375]) {
