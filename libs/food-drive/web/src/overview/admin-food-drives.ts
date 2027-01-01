@@ -6,11 +6,15 @@ import {
   foodDrivesSchema,
   possibleActionsSchema,
   storeListsSchema,
-  type FoodDriveView,
 } from '@food-drive/food-drive-contract';
 import { AdminStores } from '../participation/admin-stores.js';
 import { FoodDriveForm } from '../preparation/food-drive-form.js';
 import { StartPreparation } from '../preparation/start-preparation.js';
+import {
+  FOOD_DRIVE_STATUS_BADGE,
+  FOOD_DRIVE_STATUS_LABEL,
+  FOOD_DRIVE_STATUS_SYMBOL,
+} from './food-drive-status.js';
 
 @Component({
   selector: 'fd-admin-food-drives',
@@ -341,24 +345,9 @@ export class AdminFoodDrives {
     this.centers.hasValue() ? this.centers.value().reduce((sum, center) => sum + center.weighings, 0) : 0);
   protected readonly totalKilograms = computed(() =>
     this.centers.hasValue() ? this.centers.value().reduce((sum, center) => sum + center.kilograms, 0) : 0);
-  protected readonly statuses: Record<FoodDriveView['status'], string> = {
-    preparation: 'En préparation',
-    running: 'En cours',
-    finished: 'Terminée',
-    correcting: 'En correction',
-  };
-  protected readonly statusBadge: Record<FoodDriveView['status'], string> = {
-    preparation: 'fd-badge fd-badge-neutral',
-    running: 'fd-badge fd-badge-run',
-    finished: 'fd-badge fd-badge-ok',
-    correcting: 'fd-badge fd-badge-warn',
-  };
-  protected readonly statusSymbol: Record<FoodDriveView['status'], string> = {
-    preparation: '•',
-    running: '▶',
-    finished: '✓',
-    correcting: '!',
-  };
+  protected readonly statuses = FOOD_DRIVE_STATUS_LABEL;
+  protected readonly statusBadge = FOOD_DRIVE_STATUS_BADGE;
+  protected readonly statusSymbol = FOOD_DRIVE_STATUS_SYMBOL;
   protected readonly events = {
     completed: 'Saisies terminées',
     'completion-forced': 'Saisies terminées par l’administrateur',

@@ -1,12 +1,12 @@
 import { toSignal } from '@angular/core/rxjs-interop';
 import { Component, computed, inject } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
-import { CenterStores } from '@food-drive/food-drive-web';
+import { CenterFoodDrives } from '@food-drive/food-drive-web';
 import { CurrentSession, SpaceHeader } from '@food-drive/identity-web';
 
 @Component({
   selector: 'fd-center-space',
-  imports: [SpaceHeader, CenterStores],
+  imports: [SpaceHeader, CenterFoodDrives],
   template: `
     <fd-space-header />
     <main id="main-content" class="grid w-full gap-6 p-4 sm:p-6 lg:p-8">
@@ -16,7 +16,7 @@ import { CurrentSession, SpaceHeader } from '@food-drive/identity-web';
           Recensement des magasins de votre centre ({{ session.account()?.login }}).
         </p>
       </header>
-      <fd-center-stores
+      <fd-center-food-drives
         [foodDriveId]="selectedId()"
         (selectionChanged)="select($event)"
       />
@@ -32,7 +32,7 @@ export class CenterSpace {
   });
   protected readonly selectedId = computed(() => this.params().get('id') ?? undefined);
 
-  protected select(id: string | undefined): void {
-    void this.router.navigate(id === undefined ? ['/centre'] : ['/centre/collectes', id]);
+  protected select(id: string): void {
+    void this.router.navigate(['/centre/collectes', id]);
   }
 }
