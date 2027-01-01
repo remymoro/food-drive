@@ -48,8 +48,12 @@ To start the API on your machine, at <http://127.0.0.1:3000/api/health>:
 ```sh
 cp .env.example .env
 npm run build
+npm run account -- administrator YOUR-LOGIN
 npm start
 ```
+
+The second command asks for a password of at least 12 characters. It creates the
+administrator, once: no route of the API can do it.
 
 The backup test needs `pg_dump` and `pg_restore` in version 16, like the server.
 

@@ -11,6 +11,14 @@ datasource db {
   schemas  = ["directory", "food_drive", "identity"]
 }
 
+enum AccountRole {
+  administrator
+  center
+
+  @@map("account_role")
+  @@schema("identity")
+}
+
 enum FoodDriveStatus {
   preparation
   running
@@ -244,13 +252,17 @@ model WeighingLine {
 
 /// The identity context: who may sign in.
 model Account {
-  id           String    @id
+  id           String      @id
   /// In small letters: two accounts never differ by their capitals only.
-  login        String    @unique
+  login        String      @unique
   /// Argon2id, with its settings and its salt. The password itself is never kept.
-  passwordHash String    @map("password_hash")
+  passwordHash String      @map("password_hash")
+  /// One administrator at most: the database checks it.
+  role         AccountRole
+  /// Only for the account of a center, and always then: the database checks it.
+  centerId     String?     @map("center_id")
   /// An account is deactivated, never deleted: past actions are signed with its id.
-  active       Boolean   @default(true)
+  active       Boolean     @default(true)
   sessions     Session[]
 
   @@map("account")

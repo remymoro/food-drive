@@ -96,3 +96,43 @@ it('believes the proxies that the settings announce', async () => {
   expect(await failFrom('198.51.100.1')).toBe(429);
   expect(await failFrom('198.51.100.2')).toBe(401);
 }, 20_000);
+
+it('lets the administrator be created on the server, once, then sign in', async () => {
+  const create = async (login: string, password: string, ...others: string[]) => {
+    const program = spawn(
+      process.execPath,
+      ['dist/api/create-account.js', 'administrator', login, ...others],
+      { env: { DATABASE_URL: test.url } },
+    );
+    running = program;
+    let said = '';
+    for (const stream of [program.stdout, program.stderr]) {
+      stream.on('data', (data) => (said += data));
+    }
+    program.stdin.end(`${password}\n`);
+    const [exitCode] = await once(program, 'close');
+    return [exitCode, said];
+  };
+  const password = randomUUID();
+
+  expect(await create('first', 'too short')).toEqual([
+    1,
+    'A password has at least 12 characters.\n',
+  ]);
+  expect(await create('first', password, password)).toEqual([
+    1,
+    'Usage: npm run account -- administrator LOGIN\n',
+  ]);
+  expect(await create('first', password)).toEqual([0, 'The administrator "first" can sign in.\n']);
+  expect(await create('second', password)).toEqual([1, 'There is already an administrator.\n']);
+
+  const PORT = await freePort();
+  const { said } = start({ DATABASE_URL: test.url, PORT, PUBLIC_ORIGIN });
+  await expect.poll(said, { timeout: 10_000 }).toContain('Listening on');
+  const response = await fetch(`http://127.0.0.1:${PORT}/api/session`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ login: 'first', password }),
+  });
+  expect(response.status).toBe(204);
+}, 30_000);

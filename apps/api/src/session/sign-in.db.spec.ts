@@ -14,7 +14,7 @@ beforeAll(async () => {
     new PrismaAccountRepository(test.database),
     new Argon2PasswordHasher(),
     new SequentialIds('account'),
-  ).execute(RIGHT);
+  ).execute({ ...RIGHT, role: { kind: 'center', centerId: 'center-1' } });
 });
 beforeEach(() => test.query('TRUNCATE identity.sign_in_attempt'));
 afterAll(() => test.drop());

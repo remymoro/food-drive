@@ -14,6 +14,9 @@ export class SettingsError extends Error {
   override readonly name = 'SettingsError';
 }
 
+const WRONG_DATABASE_URL =
+  'DATABASE_URL must look like postgresql://user:password@host:5432/database.';
+
 /** Reads the environment once, at the start. Everything wrong is reported together. */
 export function readSettings(environment: Record<string, string | undefined>): Settings {
   const {
@@ -25,7 +28,7 @@ export function readSettings(environment: Record<string, string | undefined>): S
   } = environment;
   const problems: string[] = [];
   if (!isPostgresAddress(DATABASE_URL)) {
-    problems.push('DATABASE_URL must look like postgresql://user:password@host:5432/database.');
+    problems.push(WRONG_DATABASE_URL);
   }
   if (HOST.trim() === '') {
     problems.push('HOST must not be empty.');
@@ -50,6 +53,14 @@ export function readSettings(environment: Record<string, string | undefined>): S
     publicOrigin: PUBLIC_ORIGIN,
     trustedProxyHops: Number(TRUSTED_PROXY_HOPS),
   };
+}
+
+/** For a program that only needs the database. */
+export function readDatabaseUrl({ DATABASE_URL = '' }: Record<string, string | undefined>): string {
+  if (!isPostgresAddress(DATABASE_URL)) {
+    throw new SettingsError(WRONG_DATABASE_URL);
+  }
+  return DATABASE_URL;
 }
 
 /** Its shape only. The program then checks that the database really lets it in. */

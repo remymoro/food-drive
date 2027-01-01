@@ -8,8 +8,8 @@ import { PrismaSessionRepository, RandomTokens } from './index.js';
 let test: TestDatabase;
 beforeAll(async () => {
   test = await createTestDatabase();
-  await test.query(`INSERT INTO identity.account (id, login, password_hash)
-    VALUES ('account-1', 'agen', 'hash')`);
+  await test.query(`INSERT INTO identity.account (id, login, password_hash, role)
+    VALUES ('account-1', 'agen', 'hash', 'administrator')`);
 });
 beforeEach(() => test.query('TRUNCATE identity.session'));
 afterAll(() => test.drop());
