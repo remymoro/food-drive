@@ -48,6 +48,9 @@ import { FoodDriveForm } from '../preparation/food-drive-form.js';
           } @empty { <li>Aucune collecte pour le moment.</li> }
         </ul>
       }
+      @if (selectedId() !== undefined && !foodDrives.isLoading() && foodDrives.hasValue() && !selected()) {
+        <p role="status">Cette collecte n’existe pas.</p>
+      }
       @if (selected(); as drive) {
         <section class="grid gap-4" aria-labelledby="selected-title">
           <h2 id="selected-title" class="text-2xl font-bold">{{ drive.name }} — suivi des centres</h2>
@@ -117,8 +120,9 @@ export class AdminFoodDrives {
   readonly selectionChanged = output<string | undefined>();
   protected readonly foodDrives = httpResource(() => ({ url: '/api/food-drives', timeout: 15_000 }), { parse: foodDrivesSchema.parse });
   protected readonly selectedId = linkedSignal(() => this.foodDriveId());
-  protected readonly editing = signal(false);
-  protected readonly creating = signal(false);
+  // Local selection changes reset forms too; the route acknowledging the same id does not.
+  protected readonly editing = linkedSignal(() => { this.selectedId(); return false; });
+  protected readonly creating = linkedSignal(() => { this.selectedId(); return false; });
   protected readonly message = signal('');
   protected readonly selected = computed(() => this.foodDrives.hasValue()
     ? this.foodDrives.value().find(drive => drive.id === this.selectedId()) : undefined);
