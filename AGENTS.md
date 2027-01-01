@@ -3,7 +3,7 @@
 ## Project
 
 A food drive application built to practise DDD and hexagonal architecture.
-TypeScript, Nx, Vitest, Prisma; NestJS, only in `apps/api`; Angular, only in `apps/web`.
+TypeScript, Nx, Vitest, Prisma; NestJS, only in `apps/api`; Angular, only in `apps/web`; Zod, only in `libs/*/contract`.
 One commit = one rule. A pull request holds up to four rules, one commit each,
 and is merged with a rebase, never a squash. The repository owner merges.
 Code and repository documentation are written in English.

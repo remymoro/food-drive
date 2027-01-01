@@ -24,6 +24,8 @@ const inTests = (files) => files.map((pattern) => pattern.replace('*.{', '*.spec
 
 const CORE_MESSAGE =
   'The core uses no framework, no package and no Node module. Go through a port.';
+const CONTRACT = [`libs/*/contract/**/*.${CODE}`];
+const CONTRACT_MESSAGE = 'A contract only describes data: Zod and other contracts, nothing else.';
 const WEB = [`apps/web/src/**/*.${CODE}`];
 const WEB_PACKAGES = ['@angular', 'rxjs'];
 const WEB_MESSAGE = 'The website runs in a browser: Angular and our own web code only.';
@@ -54,13 +56,20 @@ export default [
               sourceTag: 'zone:infrastructure',
               onlyDependOnLibsWithTags: ['zone:domain', 'zone:application', 'zone:infrastructure'],
             },
+            // What the API answers, written once for the API and for the website.
+            { sourceTag: 'zone:contract', onlyDependOnLibsWithTags: ['zone:contract'] },
             // The API puts everything together. Nothing depends on it.
             {
               sourceTag: 'zone:api',
-              onlyDependOnLibsWithTags: ['zone:domain', 'zone:application', 'zone:infrastructure'],
+              onlyDependOnLibsWithTags: [
+                'zone:domain',
+                'zone:application',
+                'zone:infrastructure',
+                'zone:contract',
+              ],
             },
-            // The website only knows the API through the network.
-            { sourceTag: 'zone:web-app', onlyDependOnLibsWithTags: [] },
+            // The website only knows the API through the network, and through the contract.
+            { sourceTag: 'zone:web-app', onlyDependOnLibsWithTags: ['zone:contract'] },
             { sourceTag: 'context:shared', onlyDependOnLibsWithTags: ['context:shared'] },
             {
               sourceTag: 'context:food-drive',
@@ -104,12 +113,20 @@ export default [
     rules: { 'no-restricted-imports': ['error', { patterns: [NO_ANGULAR] }] },
   },
   {
+    files: CONTRACT,
+    rules: { 'no-restricted-imports': onlyOurCodeAnd(['zod'], CONTRACT_MESSAGE) },
+  },
+  {
     files: WEB,
     rules: { 'no-restricted-imports': onlyOurCodeAnd(WEB_PACKAGES, WEB_MESSAGE) },
   },
   {
     files: inTests(CORE),
     rules: { 'no-restricted-imports': onlyOurCodeAnd(['vitest'], CORE_MESSAGE) },
+  },
+  {
+    files: inTests(CONTRACT),
+    rules: { 'no-restricted-imports': onlyOurCodeAnd(['zod', 'vitest'], CONTRACT_MESSAGE) },
   },
   {
     files: inTests(WEB),

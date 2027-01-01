@@ -1,5 +1,6 @@
 import { Controller, Get } from '@nestjs/common';
 import { CreateAccount, DeactivateAccount } from '@food-drive/identity-application';
+import { sessionSchema } from '@food-drive/identity-contract';
 import { InMemoryCenters } from '@food-drive/identity-application/testing';
 import { Argon2PasswordHasher, PrismaAccountRepository } from '@food-drive/identity-infrastructure';
 import { SequentialIds } from '@food-drive/shared-application/testing';
@@ -7,18 +8,21 @@ import { createTestDatabase, type TestDatabase } from '@food-drive/shared-infras
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { useRunningApi } from '../testing/running-api.js';
 
+const OFFICE = { login: 'office', role: 'administrator' };
 const AGEN = { login: 'agen', role: 'center', centerId: 'center-1' };
 const RIGHT = { login: 'agen', password: 'correct horse' };
 let test: TestDatabase;
 
 beforeAll(async () => {
   test = await createTestDatabase();
-  await new CreateAccount(
+  const create = new CreateAccount(
     new PrismaAccountRepository(test.database),
     new Argon2PasswordHasher(),
     new SequentialIds('account'),
     new InMemoryCenters(['center-1']),
-  ).execute({ ...RIGHT, role: { kind: 'center', centerId: 'center-1' } });
+  );
+  await create.execute({ ...RIGHT, role: { kind: 'center', centerId: 'center-1' } });
+  await create.execute({ ...RIGHT, login: 'office', role: { kind: 'administrator' } });
 });
 afterAll(() => test.drop());
 
@@ -67,8 +71,11 @@ describe('the session', () => {
     expect(hours).toBeCloseTo(12, 1);
   });
 
-  it('says who is signed in', async () => {
-    expect(await read(cookieOf(await signIn()))).toEqual([200, AGEN]);
+  it.each([AGEN, OFFICE])('answers what the contract says, and nothing more, to %j', async (who) => {
+    const [, answer] = await read(cookieOf(await signIn({ ...RIGHT, login: who.login })));
+
+    expect(answer).toEqual(who);
+    expect(sessionSchema.parse(answer)).toEqual(answer);
   });
 
   it('is not opened by a refusal', async () => {
