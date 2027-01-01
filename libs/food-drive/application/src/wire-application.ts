@@ -15,6 +15,7 @@ import type { FoodDriveTransaction } from './ports/food-drive-transaction.js';
 import type { FoodDriveCatalogRepository } from './ports/food-drive-catalog.repository.js';
 import type { FoodDriveRepository } from './ports/food-drive.repository.js';
 import { ForceCenterCompletion } from './closing/force-center-completion.js';
+import { ListPossibleActions } from './list-possible-actions.js';
 import { ListPendingCenters } from './participation/list-pending-centers.js';
 import type { NotificationRepository } from './ports/notification.repository.js';
 import { NotifyCentersOfStart } from './preparation/notify-centers-of-start.js';
@@ -71,6 +72,7 @@ export function wireApplication({
     edit: new EditFoodDrive(transaction, drives, clock),
     declare: new DeclareStoreParticipation(transaction, drives, stores, directory, clock),
     validate: new ValidateStoreList(transaction, drives, lists, directory, clock),
+    possible: new ListPossibleActions(drives, stores, lists, progresses, directory, clock),
     pending: new ListPendingCenters(drives, lists, directory),
     correct: new CorrectStoreAnswer(transaction, drives, stores, directory, clock),
     reassign: new ReassignStore(transaction, drives, stores, directory, clock),

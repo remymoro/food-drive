@@ -22,6 +22,12 @@ export { RequestClosure } from './closing/request-closure.js';
 export type { FoodDriveCatalogRepository } from './ports/food-drive-catalog.repository.js';
 export type { FoodDriveRepository } from './ports/food-drive.repository.js';
 export type { FoodDriveTransaction } from './ports/food-drive-transaction.js';
+export {
+  type CenterAction,
+  type FoodDriveAction,
+  ListPossibleActions,
+  type PossibleActions,
+} from './list-possible-actions.js';
 export { ListPendingCenters } from './participation/list-pending-centers.js';
 export type { Notification, NotificationRepository } from './ports/notification.repository.js';
 export { NotifyCentersOfStart } from './preparation/notify-centers-of-start.js';

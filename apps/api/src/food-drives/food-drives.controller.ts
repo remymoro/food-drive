@@ -4,6 +4,7 @@ import type {
   CenterView,
   FoodDriveReader,
   FoodDriveView,
+  PossibleActions,
   ProductFamilyView,
   ProductView,
   StoreListView,
@@ -14,12 +15,15 @@ import type {
 } from '@food-drive/food-drive-application';
 import { SignedIn } from '../access/access.js';
 import { CurrentViewer } from './current-viewer.js';
-import { FOOD_DRIVE_READER } from './food-drives.providers.js';
+import { type Actions, FOOD_DRIVE_ACTIONS, FOOD_DRIVE_READER } from './food-drives.providers.js';
 
 /** Every list is already reduced to what the viewer may see. */
 @Controller('api')
 export class FoodDrivesController {
-  constructor(@Inject(FOOD_DRIVE_READER) private readonly reader: FoodDriveReader) {}
+  constructor(
+    @Inject(FOOD_DRIVE_READER) private readonly reader: FoodDriveReader,
+    @Inject(FOOD_DRIVE_ACTIONS) private readonly actions: Actions,
+  ) {}
 
   @SignedIn()
   @Get('food-drives')
@@ -31,6 +35,16 @@ export class FoodDrivesController {
   @Get('centers')
   centerNames(@CurrentViewer() viewer: Viewer): Promise<CenterNameView[]> {
     return this.reader.centerNames(viewer);
+  }
+
+  /** For the buttons of the screens. The action itself is always checked again. */
+  @SignedIn()
+  @Get('food-drives/:foodDriveId/possible-actions')
+  possibleActions(
+    @CurrentViewer() viewer: Viewer,
+    @Param('foodDriveId') foodDriveId: string,
+  ): Promise<PossibleActions> {
+    return this.actions.possible.execute(viewer, foodDriveId);
   }
 
   @SignedIn()

@@ -28,6 +28,7 @@ export const GLOSSARY: readonly Term[] = [
   { french: 'magasin retiré', code: 'StoreRemoved', definition: 'The domain event that says a store left the food drive.' },
   { french: 'collecte démarrée', code: 'FoodDriveStarted', definition: 'The domain event that says a food drive has just started.' },
   { french: 'signature', code: 'Signature', definition: 'Who did something, and when.' },
+  { french: 'actions possibles', code: 'PossibleActions', definition: 'What somebody may do right now, for the buttons of a screen. Each action is checked again when it arrives.' },
   { french: 'notification', code: 'Notification', definition: 'A message shown inside the application. Never an e-mail in version 1.' },
 
   // Weighing and closing
