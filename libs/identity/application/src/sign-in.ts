@@ -6,6 +6,7 @@ import type { OpenedSession, OpenSession } from './open-session.js';
 import type { PasswordHasher } from './password-hasher.js';
 import type { RecordSecurityEvent } from './record-security-event.js';
 import type { SignInAttempt, SignInAttemptRepository } from './sign-in-attempt.repository.js';
+import type { Transaction } from './transaction.js';
 
 export interface SignInCommand {
   login: string;
@@ -23,6 +24,7 @@ export class SignIn {
     private readonly clock: Clock,
     private readonly openSession: OpenSession,
     private readonly record: RecordSecurityEvent,
+    private readonly transaction: Transaction,
   ) {}
 
   /** One refusal for every reason: it never says whether the account exists. */
@@ -41,13 +43,16 @@ export class SignIn {
       });
       throw new DomainError('sign-in-refused', 'The login or the password is wrong.');
     }
-    await this.attempts.clearAfterSuccess(attempt);
-    await this.record.execute({
-      type: 'signed-in',
-      address: command.address,
-      accountId: account.id,
+    // Together: the log never tells of a session that was not opened, nor misses one.
+    return this.transaction.run(async () => {
+      await this.attempts.clearAfterSuccess(attempt);
+      await this.record.execute({
+        type: 'signed-in',
+        address: command.address,
+        accountId: account.id,
+      });
+      return this.openSession.execute(account.id);
     });
-    return this.openSession.execute(account.id);
   }
 
   /** Reserve before the password check, without holding the reservation lock during it. */

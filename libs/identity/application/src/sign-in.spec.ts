@@ -7,6 +7,7 @@ import {
   InMemorySecurityLog,
   InMemorySessionRepository,
   InMemorySignInAttemptRepository,
+  NoTransaction,
   ReversibleHasher,
 } from './testing/index.js';
 
@@ -46,6 +47,7 @@ async function setup() {
       clock,
       new OpenSession(sessions, new SequentialIds('token'), clock),
       new RecordSecurityEvent(securityLog, clock),
+      new NoTransaction(),
     ),
     at: (time: string) => {
       now = new Date(`2027-02-06T${time}Z`);

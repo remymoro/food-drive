@@ -4,3 +4,4 @@ export { InMemorySignInAttemptRepository } from './in-memory-sign-in-attempt.rep
 export { InMemorySessionRepository } from './in-memory-session.repository.js';
 export { InMemoryCenters } from './in-memory-centers.js';
 export { InMemorySecurityLog } from './in-memory-security-log.js';
+export { NoTransaction } from './no-transaction.js';

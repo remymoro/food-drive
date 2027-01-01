@@ -145,6 +145,23 @@ it('replaces the session of a browser that signs in again, and only on success',
   expect(await read(second)).toEqual([200, AGEN]);
 });
 
+describe('a sign-in that fails halfway', () => {
+  const count = async (table: string) => (await test.query(`SELECT 1 FROM identity.${table}`)).length;
+
+  it.each(['session', 'security_event'])('leaves nothing when %s cannot be written', async (broken) => {
+    const other = broken === 'session' ? 'security_event' : 'session';
+    const before = await count(other);
+    await test.query(`ALTER TABLE identity.${broken} RENAME TO elsewhere`);
+
+    const response = await signIn();
+
+    await test.query(`ALTER TABLE identity.elsewhere RENAME TO ${broken}`);
+    expect([response.status, response.headers.getSetCookie()]).toEqual([500, []]);
+    expect(await count(other)).toBe(before);
+    expect((await signIn()).status).toBe(204);
+  });
+});
+
 it('stops a deactivated account from the very next request', async () => {
   const cookie = cookieOf(await signIn());
 

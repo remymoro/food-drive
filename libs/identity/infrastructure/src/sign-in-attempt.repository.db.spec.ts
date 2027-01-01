@@ -12,6 +12,7 @@ import {
   InMemorySecurityLog,
   InMemorySessionRepository,
   InMemorySignInAttemptRepository,
+  NoTransaction,
   ReversibleHasher,
 } from '@food-drive/identity-application/testing';
 import { watchedSince } from '@food-drive/identity-domain';
@@ -218,6 +219,7 @@ describe('two API servers on the same database', () => {
       clock,
       openSession,
       record,
+      new NoTransaction(),
     );
 
     let started = () => {};
@@ -240,6 +242,7 @@ describe('two API servers on the same database', () => {
       clock,
       openSession,
       record,
+      new NoTransaction(),
     );
 
     await expect(here.execute(wrong)).rejects.toMatchObject({ code: 'sign-in-refused' });
