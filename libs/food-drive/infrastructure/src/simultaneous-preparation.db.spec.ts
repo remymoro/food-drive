@@ -7,7 +7,9 @@ const { test, servers, together } = useTwoServers(now);
 const foodDriveId = 'drive-2027';
 
 beforeEach(async () => {
-  await test.current.query("UPDATE food_drive.food_drive SET status = 'preparation'");
+  await test.current.query(`
+    UPDATE food_drive.food_drive SET status = 'preparation';
+    TRUNCATE food_drive.food_drive_catalog CASCADE`);
 });
 
 const answer = (participates = true) =>

@@ -51,6 +51,18 @@ export class FoodDriveCatalog {
     return this.data.foodDriveId;
   }
 
+  /** Refuses with `product-not-found` what this food drive does not weigh. */
+  product(productId: string): CatalogProduct {
+    const product = this.data.products.find(({ id }) => id === productId);
+    if (!product) {
+      throw new DomainError(
+        'product-not-found',
+        `This food drive has no product "${productId}".`,
+      );
+    }
+    return { ...product };
+  }
+
   toSnapshot(): FoodDriveCatalogSnapshot {
     return structuredClone(this.data);
   }

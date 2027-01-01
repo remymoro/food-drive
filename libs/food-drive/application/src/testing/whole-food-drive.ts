@@ -16,6 +16,8 @@ export interface Stage {
   /** Time passes, without a restart. */
   at(instant: string): void;
   notifiedCenters(): Promise<string[]>;
+  /** The directory moves on: the beans receive the code B2 and the family vegetables. */
+  changeBeans(): Promise<void>;
   expect: Expect;
 }
 
@@ -125,6 +127,8 @@ export async function playWholeFoodDrive(stage: Stage): Promise<void> {
   expect(kilogramsByCenter(await weighings())).toEqual({ north: 43, south: 20, east: 5 });
 
   // 20 March: south finds forgotten parcels. Only south opens again.
+  // Meanwhile the directory already prepares 2028: this food drive keeps its own products.
+  await stage.changeBeans();
   await restartAt('2027-03-20T10:00:00Z');
   await expect(weigh('south', 'plaza', 'w-7', 4)).rejects.toMatchObject({
     code: 'food-drive-not-running',
@@ -164,6 +168,11 @@ export async function playWholeFoodDrive(stage: Stage): Promise<void> {
     'w-5',
     'w-7',
   ]);
+  for (const { lines } of await weighings()) {
+    expect(lines.map(({ productCode, productFamilyId }) => [productCode, productFamilyId])).toEqual([
+      ['B1', 'canned'],
+    ]);
+  }
   const corner = await app.stores.find(foodDriveId, 'corner');
   expect(corner?.toSnapshot().history.map(({ type }) => type)).toEqual([
     'answered',

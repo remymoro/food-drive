@@ -28,10 +28,6 @@ export class InMemoryDirectory implements Directory {
     return [...this.#products.values()];
   }
 
-  async product(productId: string): Promise<CatalogProduct | undefined> {
-    return this.#products.get(productId);
-  }
-
   async centerIds(): Promise<string[]> {
     return this.#centers;
   }

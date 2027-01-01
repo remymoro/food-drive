@@ -3,6 +3,16 @@ import { createTestDatabase, type TestDatabase } from '@food-drive/shared-infras
 import { afterAll, beforeAll, beforeEach } from 'vitest';
 import { PrismaFoodDriveRepository } from '../prisma-food-drive.repository.js';
 
+/** As if each food drive of the database had started with the products of the directory. */
+export async function freezeCatalogs({ query }: Pick<TestDatabase, 'query'>): Promise<void> {
+  await query(`
+    INSERT INTO food_drive.food_drive_catalog
+      SELECT id, '2027-02-05T08:00:00Z' FROM food_drive.food_drive;
+    INSERT INTO food_drive.catalog_product (food_drive_id, product_id, code, product_family_id)
+      SELECT food_drive_id, id, code, product_family_id
+      FROM food_drive.food_drive_catalog, directory.product`);
+}
+
 /**
  * One database for the tests of a file. Before each test it only holds two food
  * drives: drive-2027 and drive-2028.

@@ -91,7 +91,7 @@ export function wireApplication({
       stores,
       weighings,
       progresses,
-      directory,
+      catalogs,
       clock,
     ),
     cancel: new CancelWeighing(transaction, drives, weighings, progresses, clock),

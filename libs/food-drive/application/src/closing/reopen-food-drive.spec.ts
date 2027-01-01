@@ -25,6 +25,7 @@ async function setup({ status = 'running' as FoodDriveStatus, now = AFTER } = {}
     progresses,
     weighings,
     directory,
+    catalogs,
     clock,
   } = await surveySetup(
     { status, now },
@@ -68,7 +69,7 @@ async function setup({ status = 'running' as FoodDriveStatus, now = AFTER } = {}
     participations,
     weighings,
     progresses,
-    directory,
+    catalogs,
     clock,
   );
   const stores = new AddStoreDuringFoodDrive(

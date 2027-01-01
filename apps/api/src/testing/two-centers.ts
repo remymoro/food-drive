@@ -33,7 +33,10 @@ export function useTwoCenters() {
         VALUES ('rice', 'D000214', 'Long rice', 'starches');
       INSERT INTO food_drive.food_drive
         (id, name, year, start_day, end_day, status, closure_requested)
-        VALUES ('drive', 'Drive', 2027, current_date - 2, current_date + 2, 'running', false);`);
+        VALUES ('drive', 'Drive', 2027, current_date - 2, current_date + 2, 'running', false);
+      INSERT INTO food_drive.food_drive_catalog VALUES ('drive', ${AT});
+      INSERT INTO food_drive.catalog_product (food_drive_id, product_id, code, product_family_id)
+        VALUES ('drive', 'rice', 'D000214', 'starches');`);
     for (const center of ['north', 'south']) {
       await test.query(`
         INSERT INTO food_drive.store_participation VALUES ('drive', 'store-${center}', '${center}');

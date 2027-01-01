@@ -2,6 +2,7 @@ import { DomainError } from '@food-drive/shared-domain';
 import type { Reason } from './reason.js';
 import type { Signature } from './signature.js';
 import type { WeighingLines, WeighingLineSnapshot } from './weighing-lines.js';
+import { Weight } from './weight.js';
 
 /** Plain data, the only shape that leaves the domain to be stored. */
 export interface WeighingSnapshot {
@@ -56,13 +57,13 @@ export class Weighing {
     foodDriveId: string;
     storeId: string;
     centerId: string;
-    lines: WeighingLines;
+    lines: readonly { productId: string; kilograms: number }[];
   }): void {
     const isSame =
       this.data.foodDriveId === params.foodDriveId &&
       this.data.storeId === params.storeId &&
       this.data.centerId === params.centerId &&
-      haveSameLines(this.data.lines, params.lines.toSnapshot());
+      haveSameLines(this.data.lines, params.lines.map(rounded));
     if (!isSame) {
       throw new DomainError(
         'weighing-already-recorded',
@@ -99,14 +100,15 @@ export class Weighing {
   }
 }
 
-/**
- * The order of the lines does not matter. A repeated line counts each time. The code and the
- * family stay out: they may have changed since the weighing was sent for the first time.
- */
-function haveSameLines(
-  one: readonly WeighingLineSnapshot[],
-  other: readonly WeighingLineSnapshot[],
-): boolean {
+/** What the screen sends of a line: its code and its family are not for the screen to say. */
+type SentLine = Pick<WeighingLineSnapshot, 'productId' | 'kilograms'>;
+
+function rounded({ productId, kilograms }: SentLine): SentLine {
+  return { productId, kilograms: Weight.fromKilograms(kilograms).kilograms };
+}
+
+/** The order of the lines does not matter. A repeated line counts each time. */
+function haveSameLines(one: readonly SentLine[], other: readonly SentLine[]): boolean {
   const [left, right] = [one.toSorted(byProductThenWeight), other.toSorted(byProductThenWeight)];
   return (
     left.length === right.length &&
@@ -117,7 +119,7 @@ function haveSameLines(
   );
 }
 
-function byProductThenWeight(a: WeighingLineSnapshot, b: WeighingLineSnapshot): number {
+function byProductThenWeight(a: SentLine, b: SentLine): number {
   if (a.productId !== b.productId) {
     return a.productId < b.productId ? -1 : 1;
   }
