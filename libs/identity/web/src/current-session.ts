@@ -6,16 +6,23 @@ import { firstValueFrom } from 'rxjs';
 /** Checking a password is slow on purpose, but never that slow: the server is gone. */
 const LONGEST_WAIT = { timeout: 15_000 };
 
+/** The API knows no session, as opposed to an answer of something in between. */
+export const isNotSignedIn = (error: unknown): boolean =>
+  error instanceof HttpErrorResponse && error.error?.code === 'not-signed-in';
+
 /** Who is signed in on this browser. The cookie of the session stays out of reach. */
 @Injectable({ providedIn: 'root' })
 export class CurrentSession {
   private readonly http = inject(HttpClient);
   private readonly current = signal<SessionBody | undefined>(undefined);
+  private readonly expired = signal(false);
   private isKnown = false;
   /** The other tabs of this browser: they all share one session. */
   private readonly otherTabs = new BroadcastChannel('session');
 
   readonly account = this.current.asReadonly();
+  /** The last session ended by itself, and nobody signed in since. */
+  readonly isExpired = this.expired.asReadonly();
 
   constructor() {
     // Opening the page again forgets everything that belonged to the previous account.
@@ -44,12 +51,23 @@ export class CurrentSession {
   async signIn(login: string, password: string): Promise<void> {
     await firstValueFrom(this.http.post('/api/session', { login, password }, LONGEST_WAIT));
     this.isKnown = false;
+    this.expired.set(false);
     this.otherTabs.postMessage('changed');
   }
 
   /** Rejects when the API did not answer: the session may then still be open. */
   async signOut(): Promise<void> {
     await firstValueFrom(this.http.delete('/api/session', LONGEST_WAIT));
+    this.forget();
+  }
+
+  /** The API no longer knows this session. */
+  expire(): void {
+    this.expired.set(true);
+    this.forget();
+  }
+
+  private forget(): void {
     this.current.set(undefined);
     this.isKnown = true;
     this.otherTabs.postMessage('changed');
@@ -59,7 +77,7 @@ export class CurrentSession {
     try {
       return sessionSchema.parse(await firstValueFrom(this.http.get('/api/session', LONGEST_WAIT)));
     } catch (error) {
-      if (error instanceof HttpErrorResponse && error.error?.code === 'not-signed-in') {
+      if (isNotSignedIn(error)) {
         return undefined;
       }
       throw error;

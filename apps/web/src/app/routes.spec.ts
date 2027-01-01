@@ -24,7 +24,7 @@ describe('the addresses of the website', () => {
         provideRouter(routes),
         {
           provide: CurrentSession,
-          useValue: { read: async () => account, account: () => account },
+          useValue: { read: async () => account, account: () => account, isExpired: () => false },
         },
       ],
     });
