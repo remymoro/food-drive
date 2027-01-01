@@ -19,6 +19,15 @@ enum AccountRole {
   @@schema("identity")
 }
 
+enum SecurityEventType {
+  signed_in
+  sign_in_refused
+  administrator_acted
+
+  @@map("security_event_type")
+  @@schema("identity")
+}
+
 enum FoodDriveStatus {
   preparation
   running
@@ -298,5 +307,21 @@ model Session {
   @@index([accountId])
   @@index([expiresAt])
   @@map("session")
+  @@schema("identity")
+}
+
+/// Kept for six months. Never a password, nor what was typed as a login.
+model SecurityEvent {
+  id        Int               @id @default(autoincrement())
+  type      SecurityEventType
+  at        DateTime          @db.Timestamptz(3)
+  address   String
+  /// None when nobody has the login that was typed.
+  accountId String?           @map("account_id")
+  /// What the administrator asked for.
+  action    String?
+
+  @@index([at])
+  @@map("security_event")
   @@schema("identity")
 }

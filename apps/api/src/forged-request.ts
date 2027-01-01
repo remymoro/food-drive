@@ -2,7 +2,7 @@ import { ForbiddenException } from '@nestjs/common';
 import type { NextFunction, Request, Response } from 'express';
 
 /** These never change anything: another site may ask, but it cannot read the answer. */
-const READING = ['GET', 'HEAD', 'OPTIONS'];
+export const READING = ['GET', 'HEAD', 'OPTIONS'];
 
 /**
  * A page of another site can make a browser send us a request. The browser says where it

@@ -4,6 +4,7 @@ import { DomainError } from '@food-drive/shared-domain';
 import type { AccountRepository } from './account.repository.js';
 import type { OpenedSession, OpenSession } from './open-session.js';
 import type { PasswordHasher } from './password-hasher.js';
+import type { RecordSecurityEvent } from './record-security-event.js';
 import type { SignInAttempt, SignInAttemptRepository } from './sign-in-attempt.repository.js';
 
 export interface SignInCommand {
@@ -21,6 +22,7 @@ export class SignIn {
     private readonly ids: IdGenerator,
     private readonly clock: Clock,
     private readonly openSession: OpenSession,
+    private readonly record: RecordSecurityEvent,
   ) {}
 
   /** One refusal for every reason: it never says whether the account exists. */
@@ -32,9 +34,19 @@ export class SignIn {
     const isRight = await this.hasher.verify(password, account?.passwordHash);
     if (!account?.isActive || !isRight) {
       await this.attempts.markFailed(attempt.id);
+      await this.record.execute({
+        type: 'sign-in-refused',
+        address: command.address,
+        ...(account && { accountId: account.id }),
+      });
       throw new DomainError('sign-in-refused', 'The login or the password is wrong.');
     }
     await this.attempts.clearAfterSuccess(attempt);
+    await this.record.execute({
+      type: 'signed-in',
+      address: command.address,
+      accountId: account.id,
+    });
     return this.openSession.execute(account.id);
   }
 

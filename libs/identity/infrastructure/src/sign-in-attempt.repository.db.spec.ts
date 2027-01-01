@@ -2,12 +2,14 @@ import {
   CreateAccount,
   OpenSession,
   type PasswordHasher,
+  RecordSecurityEvent,
   SignIn,
   type SignInAttempt,
   type SignInAttemptRepository,
 } from '@food-drive/identity-application';
 import {
   InMemoryCenters,
+  InMemorySecurityLog,
   InMemorySessionRepository,
   InMemorySignInAttemptRepository,
   ReversibleHasher,
@@ -207,6 +209,7 @@ describe('two API servers on the same database', () => {
       new SequentialIds('token'),
       clock,
     );
+    const record = new RecordSecurityEvent(new InMemorySecurityLog(), clock);
     const here = new SignIn(
       accounts,
       hasher,
@@ -214,6 +217,7 @@ describe('two API servers on the same database', () => {
       new SequentialIds('here'),
       clock,
       openSession,
+      record,
     );
 
     let started = () => {};
@@ -235,6 +239,7 @@ describe('two API servers on the same database', () => {
       new SequentialIds('there'),
       clock,
       openSession,
+      record,
     );
 
     await expect(here.execute(wrong)).rejects.toMatchObject({ code: 'sign-in-refused' });
