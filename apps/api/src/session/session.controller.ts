@@ -17,6 +17,13 @@ import { readTexts } from '../read-texts.js';
 import { networkOf } from './network-of.js';
 import { COOKIE_OPTIONS, readSessionToken, SESSION_COOKIE } from './session-cookie.js';
 
+/** What the screens need to open the right space. */
+interface SessionBody {
+  login: string;
+  role: 'administrator' | 'center';
+  centerId?: string;
+}
+
 @Controller('api/session')
 export class SessionController {
   constructor(
@@ -45,8 +52,10 @@ export class SessionController {
 
   @SignedIn()
   @Get()
-  read(@CurrentAccount() { login }: SignedInAccount): { login: string } {
-    return { login };
+  read(@CurrentAccount() { login, role }: SignedInAccount): SessionBody {
+    return role.kind === 'center'
+      ? { login, role: role.kind, centerId: role.centerId }
+      : { login, role: role.kind };
   }
 
   /** Public, so that a session already over can also be left without an error. */

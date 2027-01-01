@@ -28,7 +28,7 @@ export class ClosedByDefaultGuard implements CanActivate {
     if (!account) {
       throw new UnauthorizedException();
     }
-    if (access !== 'signed-in') {
+    if (access !== 'signed-in' && access !== account.role.kind) {
       throw new ForbiddenException();
     }
     request.account = account;

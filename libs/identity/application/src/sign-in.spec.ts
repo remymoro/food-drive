@@ -57,7 +57,11 @@ describe('SignIn', () => {
       token: 'token-1',
       expiresAt: new Date('2027-02-06T22:00:00Z'),
     });
-    expect(await identify.execute('token-1')).toEqual({ accountId: 'account-1', login: 'agen' });
+    expect(await identify.execute('token-1')).toEqual({
+      accountId: 'account-1',
+      login: 'agen',
+      role: { kind: 'center', centerId: 'center-1' },
+    });
   });
 
   it('accepts the login in capitals, and opens another session each time', async () => {
