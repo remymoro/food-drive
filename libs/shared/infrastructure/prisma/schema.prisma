@@ -216,10 +216,23 @@ model Store {
 }
 
 model ProductFamily {
-  id   String @id
-  name String
+  id       String    @id
+  name     String
+  products Product[]
 
   @@map("product_family")
+  @@schema("directory")
+}
+
+model Product {
+  id              String        @id
+  /// What the bar code holds. Always in capitals, without a space around.
+  code            String        @unique
+  subfamily       String
+  productFamilyId String        @map("product_family_id")
+  productFamily   ProductFamily @relation(fields: [productFamilyId], references: [id], onDelete: Restrict)
+
+  @@map("product")
   @@schema("directory")
 }
 

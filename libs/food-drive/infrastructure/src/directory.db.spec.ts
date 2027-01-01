@@ -34,10 +34,35 @@ describe('the directory, with the invented data', () => {
     const names = await test.query<{ name: string }>(`
       SELECT name FROM directory.center UNION ALL
       SELECT name FROM directory.store UNION ALL
-      SELECT name FROM directory.product_family`);
+      SELECT name FROM directory.product_family UNION ALL
+      SELECT subfamily FROM directory.product`);
 
     expect(names.length).toBeGreaterThan(10);
     expect(names.filter(({ name }) => !name.endsWith('(démo)'))).toEqual([]);
+  });
+
+  it('has products, each one in a family', async () => {
+    const products = await test.query(`SELECT code, product_family_id FROM directory.product
+      WHERE code IN ('D000123', 'D000214') ORDER BY code`);
+
+    expect(products).toEqual([
+      { code: 'D000123', product_family_id: 'demo-pasta' },
+      { code: 'D000214', product_family_id: 'demo-rice' },
+    ]);
+  });
+
+  it.each([
+    ['the same code twice', "('p', 'D000123', 'Rice', 'demo-rice')", 'product_code_key'],
+    ['an unknown family', "('p', 'X1', 'Rice', 'nowhere')", 'product_product_family_id_fkey'],
+    ['an empty code', "('p', '', 'Rice', 'demo-rice')", 'product_code_check'],
+    // The reader of bar codes and the keyboard must always lead to the same product.
+    ['a code in small letters', "('p', 'd000999', 'Rice', 'demo-rice')", 'product_code_check'],
+    ['a code with a space around', "('p', ' X1', 'Rice', 'demo-rice')", 'product_code_check'],
+  ])('refuses %s', async (_, product, rule) => {
+    await expect(
+      test.query(`INSERT INTO directory.product (id, code, subfamily, product_family_id)
+        VALUES ${product}`),
+    ).rejects.toMatchObject({ constraint: rule });
   });
 
   it('can be loaded twice', async () => {

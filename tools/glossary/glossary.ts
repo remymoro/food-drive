@@ -58,6 +58,7 @@ export const GLOSSARY: readonly Term[] = [
   { french: 'empreinte', code: 'passwordHash', definition: 'What is kept of a password: enough to check it, not to find it again.' },
 
   // Products
+  { french: 'produit', code: 'Product', definition: 'What a bar code stands for when weighing: a family and a subfamily, never a brand.' },
   { french: 'famille', code: 'ProductFamily', definition: 'The main group of a product, refined by a subfamily.' },
   { french: 'sous-famille', code: 'ProductSubfamily', definition: 'The detailed group of a product inside its family.' },
 

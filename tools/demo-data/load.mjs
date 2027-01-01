@@ -11,7 +11,7 @@ const client = new pg.Client({ connectionString: url });
 await client.connect();
 try {
   await client.query(await readFile(new URL('demo-data.sql', import.meta.url), 'utf8'));
-  console.log('The invented centers, stores and product families are loaded.');
+  console.log('The invented centers, stores and products are loaded.');
 } finally {
   await client.end();
 }
