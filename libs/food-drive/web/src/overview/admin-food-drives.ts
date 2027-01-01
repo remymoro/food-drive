@@ -10,10 +10,11 @@ import {
 } from '@food-drive/food-drive-contract';
 import { AdminStores } from '../participation/admin-stores.js';
 import { FoodDriveForm } from '../preparation/food-drive-form.js';
+import { StartPreparation } from '../preparation/start-preparation.js';
 
 @Component({
   selector: 'fd-admin-food-drives',
-  imports: [DatePipe, FoodDriveForm, AdminStores],
+  imports: [DatePipe, FoodDriveForm, StartPreparation, AdminStores],
   template: `
     <section class="grid gap-6" aria-labelledby="food-drives-title">
       <div class="flex flex-wrap items-center justify-between gap-4">
@@ -177,6 +178,11 @@ import { FoodDriveForm } from '../preparation/food-drive-form.js';
           }
 
           @if (drive.status === 'preparation') {
+            <fd-start-preparation
+              [drive]="drive"
+              [actions]="actions.hasValue() ? actions.value() : undefined"
+              [lists]="surveyedLists()"
+            />
             @if (storeLists.error()) {
               <div class="fd-alert-error grid gap-3 sm:flex sm:items-center sm:justify-between" role="alert">
                 <p>Impossible de savoir quels centres ont validé leur liste.</p>
