@@ -4,7 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { CurrentSession } from './current-session.js';
 
-const OFFICE = { login: 'office', role: 'administrator' };
+const OFFICE = { accountId: 'account-2', login: 'office', role: 'administrator' };
 let session: CurrentSession;
 let api: HttpTestingController;
 

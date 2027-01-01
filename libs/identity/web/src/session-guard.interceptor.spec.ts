@@ -2,16 +2,18 @@ import { HttpClient, provideHttpClient, withInterceptors } from '@angular/common
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
+import { ACCOUNT_HEADER } from '@food-drive/identity-contract';
 import { firstValueFrom } from 'rxjs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { CurrentSession } from './current-session.js';
 import { guardSession } from './session-guard.interceptor.js';
 
-const AGEN = { login: 'agen', role: 'center', centerId: 'center-1' };
+const AGEN = { accountId: 'account-1', login: 'agen', role: 'center', centerId: 'center-1' };
 const OVER = { code: 'not-signed-in' };
 let api: HttpTestingController;
 let session: CurrentSession;
 let goTo: ReturnType<typeof vi.spyOn>;
+let startAgain: ReturnType<typeof vi.spyOn>;
 
 beforeEach(() => {
   TestBed.configureTestingModule({
@@ -23,6 +25,7 @@ beforeEach(() => {
   });
   api = TestBed.inject(HttpTestingController);
   session = TestBed.inject(CurrentSession);
+  startAgain = vi.spyOn(session, 'startAgain').mockReturnValue();
   goTo = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
 });
 
@@ -32,17 +35,57 @@ const refuse = (url: string, body: object, status: number) =>
 const ask = (url = '/api/food-drives') =>
   firstValueFrom(TestBed.inject(HttpClient).get(url)).catch((error: unknown) => error);
 
-async function beSignedIn(): Promise<void> {
+async function beSignedIn(account = AGEN): Promise<void> {
   const signingIn = session.signIn('agen', 'correct horse');
   api.expectOne('/api/session').flush(null);
   await signingIn;
   const reading = session.read();
-  api.expectOne('/api/session').flush(AGEN);
+  api.expectOne('/api/session').flush(account);
   await reading;
 }
 
+describe('one account on the screen, and the same behind the requests', () => {
+  beforeEach(() => beSignedIn());
+
+  it('names the account in every private request', async () => {
+    const asking = ask();
+    const { request } = api.expectOne('/api/food-drives');
+
+    expect(request.headers.get(ACCOUNT_HEADER)).toBe('account-1');
+    void asking;
+  });
+
+  it('opens the page again when the API knows another account', async () => {
+    const asking = ask();
+    refuse('/api/food-drives', { code: 'account-changed' }, 409);
+
+    await expect(asking).resolves.toMatchObject({ status: 409 });
+    expect(startAgain).toHaveBeenCalledTimes(1);
+  });
+
+  it('never gives the data of one account to the next one', async () => {
+    const late = ask();
+    await beSignedIn({ ...AGEN, accountId: 'account-3', login: 'tonneins' });
+
+    api.expectOne('/api/food-drives').flush(['what agen may see']);
+
+    await expect(late).resolves.toBeInstanceOf(Error);
+  });
+
+  it('does not give them either once everybody left', async () => {
+    const late = ask();
+    const signingOut = session.signOut();
+    api.expectOne({ method: 'DELETE', url: '/api/session' }).flush(null);
+    await signingOut;
+
+    api.expectOne('/api/food-drives').flush(['what agen may see']);
+
+    await expect(late).resolves.toBeInstanceOf(Error);
+  });
+});
+
 describe('a session that ends by itself', () => {
-  beforeEach(beSignedIn);
+  beforeEach(() => beSignedIn());
 
   it('takes its account off the screen, and says why', async () => {
     const asking = ask();

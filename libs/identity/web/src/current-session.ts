@@ -6,9 +6,9 @@ import { firstValueFrom } from 'rxjs';
 /** Checking a password is slow on purpose, but never that slow: the server is gone. */
 const LONGEST_WAIT = { timeout: 15_000 };
 
-/** The API knows no session, as opposed to an answer of something in between. */
-export const isNotSignedIn = (error: unknown): boolean =>
-  error instanceof HttpErrorResponse && error.error?.code === 'not-signed-in';
+/** The code that the API gives with a refusal, if this is one. */
+export const refusalCode = (error: unknown): unknown =>
+  error instanceof HttpErrorResponse ? error.error?.code : undefined;
 
 /** Who is signed in on this browser. The cookie of the session stays out of reach. */
 @Injectable({ providedIn: 'root' })
@@ -24,10 +24,15 @@ export class CurrentSession {
   /** The last session ended by itself, and nobody signed in since. */
   readonly isExpired = this.expired.asReadonly();
 
+  private readonly location = inject(DOCUMENT).location;
+
   constructor() {
-    // Opening the page again forgets everything that belonged to the previous account.
-    const { location } = inject(DOCUMENT);
-    this.otherTabs.onmessage = () => location.reload();
+    this.otherTabs.onmessage = () => this.startAgain();
+  }
+
+  /** Opens the page again: nothing stays of the account that it showed. */
+  startAgain(): void {
+    this.location.reload();
   }
 
   /**
@@ -77,7 +82,7 @@ export class CurrentSession {
     try {
       return sessionSchema.parse(await firstValueFrom(this.http.get('/api/session', LONGEST_WAIT)));
     } catch (error) {
-      if (isNotSignedIn(error)) {
+      if (refusalCode(error) === 'not-signed-in') {
         return undefined;
       }
       throw error;

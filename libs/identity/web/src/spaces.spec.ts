@@ -30,8 +30,8 @@ async function arrive(read: () => Promise<SessionBody | undefined>, address: str
 }
 
 const NOBODY = undefined;
-const OFFICE: SessionBody = { login: 'office', role: 'administrator' };
-const AGEN: SessionBody = { login: 'agen', role: 'center', centerId: 'center-1' };
+const OFFICE: SessionBody = { accountId: 'account-2', login: 'office', role: 'administrator' };
+const AGEN: SessionBody = { accountId: 'account-1', login: 'agen', role: 'center', centerId: 'center-1' };
 const ADDRESSES = ['/', '/connexion', '/admin', '/centre'];
 
 describe('each role has its own space', () => {

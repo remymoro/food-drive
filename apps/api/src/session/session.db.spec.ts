@@ -1,15 +1,16 @@
-import { Controller, Get } from '@nestjs/common';
+import { Controller, Get, Post } from '@nestjs/common';
 import { CreateAccount, DeactivateAccount } from '@food-drive/identity-application';
-import { sessionSchema } from '@food-drive/identity-contract';
+import { ACCOUNT_HEADER, sessionSchema } from '@food-drive/identity-contract';
 import { InMemoryCenters } from '@food-drive/identity-application/testing';
 import { Argon2PasswordHasher, PrismaAccountRepository } from '@food-drive/identity-infrastructure';
 import { SequentialIds } from '@food-drive/shared-application/testing';
 import { createTestDatabase, type TestDatabase } from '@food-drive/shared-infrastructure/testing';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { ForCenter } from '../access/access.js';
 import { useRunningApi } from '../testing/running-api.js';
 
-const OFFICE = { login: 'office', role: 'administrator' };
-const AGEN = { login: 'agen', role: 'center', centerId: 'center-1' };
+const OFFICE = { accountId: 'account-2', login: 'office', role: 'administrator' };
+const AGEN = { accountId: 'account-1', login: 'agen', role: 'center', centerId: 'center-1' };
 const RIGHT = { login: 'agen', password: 'correct horse' };
 let test: TestDatabase;
 
@@ -26,8 +27,16 @@ beforeAll(async () => {
 });
 afterAll(() => test.drop());
 
+let done: number;
+
 @Controller('api/trial')
 class TrialController {
+  @ForCenter()
+  @Post('act')
+  act(): void {
+    done += 1;
+  }
+
   @Get('forgotten')
   forgotten(): string {
     return 'reached';
@@ -102,6 +111,39 @@ describe('the session', () => {
     const cookie = cookieOf(await signIn());
 
     expect(await read(cookie, '/api/trial/forgotten')).toEqual([403, { code: 'not-allowed' }]);
+  });
+});
+
+describe('a request that names the account on the screen', () => {
+  const act = async (cookie: string, headers: Record<string, string> = {}) => {
+    done = 0;
+    const response = await call('/api/trial/act', { method: 'POST', headers: { cookie, ...headers } });
+    return [response.status, await response.text(), done];
+  };
+
+  it('is done when this account is the one signed in', async () => {
+    const cookie = cookieOf(await signIn());
+
+    expect(await act(cookie, { [ACCOUNT_HEADER]: AGEN.accountId })).toEqual([201, '', 1]);
+  });
+
+  it.each([AGEN, OFFICE])('does nothing for another account, when %j is signed in', async (who) => {
+    const cookie = cookieOf(await signIn({ ...RIGHT, login: who.login }));
+    const other = who === AGEN ? OFFICE : AGEN;
+
+    expect(await act(cookie, { [ACCOUNT_HEADER]: other.accountId })).toEqual([
+      409,
+      '{"code":"account-changed"}',
+      0,
+    ]);
+  });
+
+  it('opens nothing by itself', async () => {
+    expect(await act('', { [ACCOUNT_HEADER]: AGEN.accountId })).toEqual([
+      401,
+      '{"code":"not-signed-in"}',
+      0,
+    ]);
   });
 });
 
