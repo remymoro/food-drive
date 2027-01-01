@@ -22,6 +22,8 @@ test('the administrator creates, edits and follows a food drive with the real AP
   await expect(page.getByText('Collecte enregistrée.', { exact: true })).toBeVisible();
   await page.getByRole('button', { name, exact: true }).click();
   await expect(page.getByRole('heading', { name: `${name} — suivi des centres` })).toBeVisible();
+  await expect(page).toHaveURL(/\/admin\/collectes\/[^/]+$/);
+  const selectedAddress = page.url();
   await expect(page.getByText('Non validée').first()).toBeVisible();
   await expect(page.getByText('Aucun centre participant.')).toBeVisible();
   await checkAccessibility(page);
@@ -31,7 +33,15 @@ test('the administrator creates, edits and follows a food drive with the real AP
   await page.getByRole('button', { name: 'Enregistrer', exact: true }).click();
   await expect(page.getByRole('button', { name: `${name} updated`, exact: true })).toBeVisible();
   await page.reload();
+  await expect(page).toHaveURL(selectedAddress);
+  await expect(page.getByRole('heading', { name: `${name} updated — suivi des centres` })).toBeVisible();
   await expect(page.getByRole('button', { name: `${name} updated`, exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Créer une collecte' }).click();
+  await expect(page.getByLabel('Nom de la collecte')).toHaveValue('');
+  await expect(page).toHaveURL('/admin');
+  await page.getByRole('button', { name: 'Annuler', exact: true }).click();
+  await page.goto(selectedAddress);
+  await expect(page.getByRole('heading', { name: `${name} updated — suivi des centres` })).toBeVisible();
   await page.setViewportSize({ width: 375, height: 812 });
   await checkAccessibility(page);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
