@@ -1,5 +1,5 @@
 import { Controller, Get } from '@nestjs/common';
-import { CreateAccount } from '@food-drive/identity-application';
+import { CreateAccount, DeactivateAccount } from '@food-drive/identity-application';
 import { Argon2PasswordHasher, PrismaAccountRepository } from '@food-drive/identity-infrastructure';
 import { SequentialIds } from '@food-drive/shared-application/testing';
 import { createTestDatabase, type TestDatabase } from '@food-drive/shared-infrastructure/testing';
@@ -140,4 +140,14 @@ it('replaces the session of a browser that signs in again, and only on success',
   const second = cookieOf(await signIn(RIGHT, first));
   expect(await read(first)).toEqual(NOT_SIGNED_IN);
   expect(await read(second)).toEqual([200, { login: 'agen' }]);
+});
+
+it('stops a deactivated account from the very next request', async () => {
+  const cookie = cookieOf(await signIn());
+
+  await new DeactivateAccount(new PrismaAccountRepository(test.database)).execute('account-1');
+
+  expect(await read(cookie)).toEqual(NOT_SIGNED_IN);
+  const response = await signIn();
+  expect([response.status, await response.json()]).toEqual([401, { code: 'sign-in-refused' }]);
 });

@@ -1,6 +1,6 @@
 import { SequentialIds } from '@food-drive/shared-application/testing';
 import { describe, expect, it } from 'vitest';
-import { CreateAccount, Identify, OpenSession, SignIn } from './index.js';
+import { CreateAccount, DeactivateAccount, Identify, OpenSession, SignIn } from './index.js';
 import {
   InMemoryAccountRepository,
   InMemorySessionRepository,
@@ -24,6 +24,7 @@ async function setup() {
     hasher,
     attempts,
     sessions,
+    deactivate: new DeactivateAccount(accounts),
     identify: new Identify(sessions, accounts, clock),
     signIn: new SignIn(
       accounts,
@@ -98,6 +99,33 @@ describe('a session', () => {
 
     expect(await identify.execute('token-2')).toBeUndefined();
     expect(await identify.execute('')).toBeUndefined();
+  });
+});
+
+describe('a deactivated account', () => {
+  it('is out from the very next request', async () => {
+    const { deactivate, identify, signIn } = await setup();
+    await signIn.execute(RIGHT);
+
+    await deactivate.execute('account-1');
+
+    expect(await identify.execute('token-1')).toBeUndefined();
+  });
+
+  it('gets the same refusal as a wrong password, after the same work', async () => {
+    const { deactivate, hasher, signIn } = await setup();
+    await deactivate.execute('account-1');
+
+    await expect(signIn.execute(RIGHT)).rejects.toMatchObject({ code: 'sign-in-refused' });
+    expect(hasher.checks).toBe(1);
+  });
+
+  it('must exist', async () => {
+    const { deactivate } = await setup();
+
+    await expect(deactivate.execute('account-2')).rejects.toMatchObject({
+      code: 'account-not-found',
+    });
   });
 });
 

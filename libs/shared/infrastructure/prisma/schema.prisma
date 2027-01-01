@@ -249,6 +249,8 @@ model Account {
   login        String    @unique
   /// Argon2id, with its settings and its salt. The password itself is never kept.
   passwordHash String    @map("password_hash")
+  /// An account is deactivated, never deleted: past actions are signed with its id.
+  active       Boolean   @default(true)
   sessions     Session[]
 
   @@map("account")

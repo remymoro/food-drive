@@ -12,7 +12,7 @@ beforeAll(async () => {
 beforeEach(() => test.query('TRUNCATE identity.account CASCADE'));
 afterAll(() => test.drop());
 
-const agen = { id: 'account-1', login: 'agen', passwordHash: '$argon2id$one' };
+const agen = { id: 'account-1', login: 'agen', passwordHash: '$argon2id$one', active: true };
 
 describe.each([
   ['in memory', () => new InMemoryAccountRepository()],
@@ -28,6 +28,23 @@ describe.each([
 
     expect((await accounts.findByLogin(Login.create('Agen')))?.toSnapshot()).toEqual(agen);
     expect(await accounts.findByLogin(Login.create('tonneins'))).toBeUndefined();
+  });
+
+  it('keep their changes, and the others stay as they are', async () => {
+    const tonneins = { ...agen, id: 'account-2', login: 'tonneins' };
+    await accounts.add(Account.restore(agen));
+    await accounts.add(Account.restore(tonneins));
+    const account = Account.restore(agen);
+    account.deactivate();
+
+    await accounts.save(account);
+
+    expect((await accounts.findById('account-1'))?.toSnapshot()).toEqual({
+      ...agen,
+      active: false,
+    });
+    expect((await accounts.findById('account-2'))?.toSnapshot()).toEqual(tonneins);
+    expect(await accounts.findById('account-3')).toBeUndefined();
   });
 
   it('never share a login, and the first one stays as it is', async () => {
