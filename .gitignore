@@ -4,6 +4,7 @@ dist/
 libs/shared/infrastructure/src/generated/
 coverage/
 .nx/
+.angular/
 .env
 .env.*
 !.env.example

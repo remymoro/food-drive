@@ -14,7 +14,9 @@
   "scripts": {
     "prepare": "prisma generate",
     "build": "rolldown -c",
+    "build:web": "nx run web:build",
     "start": "node --enable-source-maps --env-file-if-exists=.env dist/api/main.js",
+    "start:web": "nx run web:serve",
     "account": "node --enable-source-maps --env-file-if-exists=.env dist/api/create-account.js",
     "test": "nx run-many -t test",
     "test:database": "vitest run --config vitest.database.config.mts",
@@ -24,14 +26,21 @@
     "db:demo": "node tools/demo-data/load.mjs"
   },
   "devDependencies": {
+    "@angular-devkit/architect": "0.2203.2",
+    "@angular-devkit/core": "22.3.2",
+    "@angular/build": "22.3.2",
+    "@angular/compiler-cli": "22.3.4",
     "@nx/eslint-plugin": "^24.2.1",
+    "@tailwindcss/postcss": "4.3.5",
     "@types/express": "5.0.6",
     "@types/node": "^24.19.5",
     "@types/pg": "8.23.1",
+    "daisyui": "5.8.3",
     "eslint": "^10.17.0",
     "nx": "^24.2.1",
     "prisma": "7.10.1",
     "rolldown": "1.6.0",
+    "tailwindcss": "4.3.5",
     "typescript": "~6.0.3",
     "typescript-eslint": "^8.79.0",
     "vitest": "~5.1.2"
@@ -43,6 +52,10 @@
     "mysql2": "3.27.0"
   },
   "dependencies": {
+    "@angular/common": "22.3.4",
+    "@angular/compiler": "22.3.4",
+    "@angular/core": "22.3.4",
+    "@angular/platform-browser": "22.3.4",
     "@nestjs/common": "12.8.0",
     "@nestjs/core": "12.8.0",
     "@nestjs/platform-express": "12.8.0",

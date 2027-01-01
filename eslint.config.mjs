@@ -23,7 +23,7 @@ const onlyOurCode = (...extra) => [
 const readsTheClock = 'The core never reads the computer clock. Use the Clock port.';
 
 export default [
-  { ignores: ['**/node_modules', '**/dist', '**/generated', '.nx'] },
+  { ignores: ['**/node_modules', '**/dist', '**/generated', '.nx', '.angular'] },
   {
     files: [`**/*.${CODE}`],
     languageOptions: { parser: tseslint.parser },
