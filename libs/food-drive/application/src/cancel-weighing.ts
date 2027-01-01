@@ -5,13 +5,14 @@ import type { CenterProgressRepository } from './center-progress.repository.js';
 import type { FoodDriveRepository } from './food-drive.repository.js';
 import type { FoodDriveTransaction } from './food-drive-transaction.js';
 import { getFoodDrive } from './get-food-drive.js';
+import type { Viewer } from './viewer.js';
 import type { WeighingRepository } from './weighing.repository.js';
 
 export interface CancelWeighingCommand {
   weighingId: string;
   reason: string;
   /** Comes from the session: a center only cancels its own weighings. */
-  actor: { role: 'center'; centerId: string } | { role: 'administrator' };
+  actor: Viewer;
   /** Id of the account. */
   cancelledBy: string;
 }
