@@ -16,6 +16,8 @@ export type FoodDriveView = z.infer<typeof foodDrivesSchema>[number];
 /** Unknown actions remain data: a newer API must not break an older screen. */
 export const possibleActionsSchema = z.object({
   foodDrive: z.array(z.string()),
+  /** Why a food drive in preparation cannot start yet. Only the administrator gets it. */
+  startRefusal: z.string().min(1).optional(),
   centers: z.array(z.object({ id, actions: z.array(z.string()) })),
 });
 
@@ -36,6 +38,14 @@ export const centersSchema = z.array(z.object({
     at: z.iso.datetime({ offset: true }),
     reason: z.string().optional(),
   })),
+}));
+
+/** What the start would freeze, by code. */
+export const productsBeforeStartSchema = z.array(z.object({
+  id,
+  code: z.string().min(1),
+  name: z.string().min(1),
+  productFamilyId: id,
 }));
 
 export const createdFoodDriveSchema = z.object({ id });
