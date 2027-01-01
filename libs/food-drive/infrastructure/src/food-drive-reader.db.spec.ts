@@ -1,199 +1,298 @@
-import type { Viewer } from '@food-drive/food-drive-application';
-import { beforeEach, describe, expect, it } from 'vitest';
-import { PrismaFoodDriveReader } from './index.js';
-import { useTwoServers } from './testing/two-servers.js';
+import type { Viewer } from "@food-drive/food-drive-application";
+import { beforeEach, describe, expect, it } from "vitest";
+import { PrismaFoodDriveReader } from "./index.js";
+import { useTwoServers } from "./testing/two-servers.js";
 
-const NOW = '2027-02-06T10:00:00.000Z';
+const NOW = "2027-02-06T10:00:00.000Z";
 const { test, servers } = useTwoServers(NOW);
-const foodDriveId = 'drive-2027';
-const administrator: Viewer = { role: 'administrator' };
-const north: Viewer = { role: 'center', centerId: 'north' };
-const south: Viewer = { role: 'center', centerId: 'south' };
+const foodDriveId = "drive-2027";
+const administrator: Viewer = { role: "administrator" };
+const north: Viewer = { role: "center", centerId: "north" };
+const south: Viewer = { role: "center", centerId: "south" };
 const read = () => new PrismaFoodDriveReader(test.current.database);
 
 /** north: market weighs twice, and cancels once; corner declines. south: plaza weighs once. */
 beforeEach(async () => {
   const { here } = servers;
-  await test.current.query("UPDATE food_drive.food_drive SET status = 'preparation'");
+  await test.current.query(
+    "UPDATE food_drive.food_drive SET status = 'preparation'",
+  );
   for (const [centerId, storeId, participates] of [
-    ['north', 'market', true],
-    ['north', 'corner', false],
-    ['south', 'plaza', true],
+    ["north", "market", true],
+    ["north", "corner", false],
+    ["south", "plaza", true],
   ] as const) {
-    await here.declare.execute({ foodDriveId, centerId, storeId, participates, declaredBy: 'x' });
+    await here.declare.execute({
+      foodDriveId,
+      centerId,
+      storeId,
+      participates,
+      declaredBy: "x",
+    });
   }
-  await test.current.query("UPDATE food_drive.food_drive SET status = 'running'");
+  await test.current.query(
+    "UPDATE food_drive.food_drive SET status = 'running'",
+  );
   for (const [weighingId, centerId, storeId, kilograms] of [
-    ['w-1', 'north', 'market', [5, 7]],
-    ['w-2', 'north', 'market', [30]],
-    ['w-3', 'south', 'plaza', [11]],
+    ["w-1", "north", "market", [5, 7]],
+    ["w-2", "north", "market", [30]],
+    ["w-3", "south", "plaza", [11]],
   ] as const) {
     await here.record.execute({
       weighingId,
       foodDriveId,
       centerId,
       storeId,
-      lines: kilograms.map((weight) => ({ productFamilyId: 'rice', kilograms: weight })),
-      recordedBy: 'account-secret',
+      lines: kilograms.map((weight) => ({
+        productFamilyId: "rice",
+        kilograms: weight,
+      })),
+      recordedBy: "account-secret",
     });
   }
   await here.cancel.execute({
-    weighingId: 'w-2',
-    reason: 'Wrong store',
+    weighingId: "w-2",
+    reason: "Wrong store",
     actor: administrator,
-    cancelledBy: 'account-secret',
+    cancelledBy: "account-secret",
   });
 });
 
 const market = {
-  id: 'market',
-  name: 'Market',
-  centerId: 'north',
-  status: 'participates',
+  id: "market",
+  name: "Market",
+  centerId: "north",
+  status: "participates",
   weighings: 1,
   kilograms: 12,
 };
 const corner = {
-  id: 'corner',
-  name: 'Corner',
-  centerId: 'north',
-  status: 'declines',
+  id: "corner",
+  name: "Corner",
+  centerId: "north",
+  status: "declines",
   weighings: 0,
   kilograms: 0,
 };
 const plaza = {
-  id: 'plaza',
-  name: 'Plaza',
-  centerId: 'south',
-  status: 'participates',
+  id: "plaza",
+  name: "Plaza",
+  centerId: "south",
+  status: "participates",
   weighings: 1,
   kilograms: 11,
 };
 
-it('shows the food drives, the most recent first', async () => {
+it("shows the food drives, the most recent first", async () => {
   expect(await read().foodDrives()).toEqual([
-    expect.objectContaining({ id: 'drive-2028' }),
+    expect.objectContaining({ id: "drive-2028" }),
     {
-      id: 'drive-2027',
-      name: 'Collecte 2027',
-      startDay: '2027-02-05',
-      endDay: '2027-03-15',
-      status: 'running',
+      id: "drive-2027",
+      name: "Collecte 2027",
+      startDay: "2027-02-05",
+      endDay: "2027-03-15",
+      status: "running",
       closureRequested: false,
     },
   ]);
 });
 
-describe('the stores of a food drive', () => {
-  it('are all there for the administrator, with what counts', async () => {
-    expect(await read().stores(administrator, foodDriveId)).toEqual([corner, market, plaza]);
+describe("the stores of a food drive", () => {
+  it("are all there for the administrator, with what counts", async () => {
+    expect(await read().stores(administrator, foodDriveId)).toEqual([
+      corner,
+      market,
+      plaza,
+    ]);
   });
 
-  it('are only its own for a center', async () => {
+  it("are only its own for a center", async () => {
     expect(await read().stores(north, foodDriveId)).toEqual([corner, market]);
     expect(await read().stores(south, foodDriveId)).toEqual([plaza]);
-    expect(await read().stores({ role: 'center', centerId: 'east' }, foodDriveId)).toEqual([]);
+    expect(
+      await read().stores({ role: "center", centerId: "east" }, foodDriveId),
+    ).toEqual([]);
   });
 
-  it('are those of this food drive only', async () => {
-    expect(await read().stores(administrator, 'drive-2028')).toEqual([]);
+  it("are those of this food drive only", async () => {
+    expect(await read().stores(administrator, "drive-2028")).toEqual([]);
   });
 
-  it('follow the center that manages them in this food drive', async () => {
-    await test.current.query("UPDATE directory.store SET center_id = 'south' WHERE id = 'market'");
+  it("follow the center that manages them in this food drive", async () => {
+    await test.current.query(
+      "UPDATE directory.store SET center_id = 'south' WHERE id = 'market'",
+    );
 
     expect(await read().stores(north, foodDriveId)).toEqual([corner, market]);
 
-    await test.current.query("UPDATE directory.store SET center_id = 'north' WHERE id = 'market'");
+    await test.current.query(
+      "UPDATE directory.store SET center_id = 'north' WHERE id = 'market'",
+    );
   });
 });
 
-describe('the centers of a food drive', () => {
+describe("the centers of a food drive", () => {
   const event = { at: NOW };
 
-  it('say where they stand, with the reasons but without any account', async () => {
+  it("say where they stand, with the reasons but without any account", async () => {
     const { complete, reopenCenter, force } = servers.here;
-    await complete.execute({ foodDriveId, centerId: 'north', completedBy: 'account-secret' });
+    await complete.execute({
+      foodDriveId,
+      centerId: "north",
+      completedBy: "account-secret",
+    });
     await reopenCenter.execute({
       foodDriveId,
-      centerId: 'north',
-      reason: 'Forgotten pallet',
-      reopenedBy: 'account-secret',
+      centerId: "north",
+      reason: "Forgotten pallet",
+      reopenedBy: "account-secret",
     });
-    await force.execute({ foodDriveId, centerId: 'south', forcedBy: 'account-secret' });
+    await force.execute({
+      foodDriveId,
+      centerId: "south",
+      forcedBy: "account-secret",
+    });
 
     const views = await read().centers(administrator, foodDriveId);
 
     expect(views).toEqual([
       {
-        id: 'north',
-        name: 'North',
+        id: "north",
+        name: "North",
         completed: false,
         history: [
-          { type: 'completed', ...event },
-          { type: 'reopened', reason: 'Forgotten pallet', ...event },
+          { type: "completed", ...event },
+          { type: "reopened", reason: "Forgotten pallet", ...event },
         ],
         weighings: 1,
         kilograms: 12,
       },
       {
-        id: 'south',
-        name: 'South',
+        id: "south",
+        name: "South",
         completed: true,
-        history: [{ type: 'completion-forced', ...event }],
+        history: [{ type: "completion-forced", ...event }],
         weighings: 1,
         kilograms: 11,
       },
     ]);
   });
 
-  it('are only itself for a center', async () => {
+  it("are only itself for a center", async () => {
     const views = await read().centers(south, foodDriveId);
 
-    expect(views.map(({ id }) => id)).toEqual(['south']);
+    expect(views.map(({ id }) => id)).toEqual(["south"]);
   });
 });
 
-describe('the weighings of a store', () => {
-  it('are in order, and the cancelled ones stay visible', async () => {
-    const line = (kilograms: number) => ({ productFamilyId: 'rice', kilograms });
+describe("the weighings of a store", () => {
+  it("are in order, and the cancelled ones stay visible", async () => {
+    const line = (kilograms: number) => ({
+      productFamilyId: "rice",
+      kilograms,
+    });
     const expected = [
-      { id: 'w-1', number: 1, recordedAt: NOW, lines: [line(5), line(7)] },
+      { id: "w-1", number: 1, recordedAt: NOW, lines: [line(5), line(7)] },
       {
-        id: 'w-2',
+        id: "w-2",
         number: 2,
         recordedAt: NOW,
         lines: [line(30)],
-        cancellation: { reason: 'Wrong store', at: NOW },
+        cancellation: { reason: "Wrong store", at: NOW },
       },
     ];
 
-    expect(await read().weighings(north, foodDriveId, 'market')).toEqual(expected);
-    expect(await read().weighings(administrator, foodDriveId, 'market')).toEqual(expected);
+    expect(await read().weighings(north, foodDriveId, "market")).toEqual(
+      expected,
+    );
+    expect(
+      await read().weighings(administrator, foodDriveId, "market"),
+    ).toEqual(expected);
   });
 
-  it('do not exist for another center, just like those of an unknown store', async () => {
-    for (const storeId of ['market', 'nowhere']) {
-      await expect(read().weighings(south, foodDriveId, storeId)).rejects.toMatchObject({
-        code: 'store-not-found',
+  it("do not exist for another center, just like those of an unknown store", async () => {
+    for (const storeId of ["market", "nowhere"]) {
+      await expect(
+        read().weighings(south, foodDriveId, storeId),
+      ).rejects.toMatchObject({
+        code: "store-not-found",
       });
     }
   });
 });
 
-it('refuses an unknown food drive', async () => {
-  const refusal = { code: 'food-drive-not-found' };
+it("refuses an unknown food drive", async () => {
+  const refusal = { code: "food-drive-not-found" };
 
-  await expect(read().stores(administrator, 'drive-1')).rejects.toMatchObject(refusal);
-  await expect(read().centers(administrator, 'drive-1')).rejects.toMatchObject(refusal);
-  await expect(read().weighings(administrator, 'drive-1', 'market')).rejects.toMatchObject(refusal);
+  await expect(read().stores(administrator, "drive-1")).rejects.toMatchObject(
+    refusal,
+  );
+  await expect(read().centers(administrator, "drive-1")).rejects.toMatchObject(
+    refusal,
+  );
+  await expect(
+    read().weighings(administrator, "drive-1", "market"),
+  ).rejects.toMatchObject(refusal);
 });
 
-it('shows the product families in alphabetical order, accents included', async () => {
+it("shows the product families in alphabetical order, accents included", async () => {
   await test.current.query(`INSERT INTO directory.product_family (id, name)
     VALUES ('spices', 'Épices'), ('flour', 'Farine'), ('water', 'eau')`);
 
   const names = (await read().productFamilies()).map(({ name }) => name);
 
-  expect(names).toEqual(['eau', 'Épices', 'Farine', 'Rice']);
+  expect(names).toEqual(["eau", "Épices", "Farine", "Rice"]);
+});
+
+describe("the stores that have not answered", () => {
+  const next = "drive-2028";
+  /** Id and center of each silent store that the viewer sees. */
+  const silent = async (viewer: Viewer) =>
+    (await read().unansweredStores(viewer, next))
+      .map(({ id, centerId }) => `${id}@${centerId}`)
+      .sort();
+  const reassign = (storeId: string, toCenterId: string) =>
+    servers.here.reassign.execute({
+      foodDriveId: next,
+      storeId,
+      toCenterId,
+      reassignedBy: "account-secret",
+    });
+  beforeEach(() =>
+    test.current.query(
+      `UPDATE food_drive.food_drive SET status = 'preparation' WHERE id = '${next}'`,
+    ),
+  );
+
+  it("follow the center that took them over, without having answered", async () => {
+    const before = await silent(administrator);
+
+    await reassign("market", "south");
+
+    expect(await silent(north)).not.toContain("market@north");
+    expect(await silent(south)).toContain("market@south");
+    expect(await silent(administrator)).toEqual(
+      before
+        .map((store) => (store === "market@north" ? "market@south" : store))
+        .sort(),
+    );
+  });
+
+  it.each([true, false])(
+    "leave out a store that answered %s, even reassigned",
+    async (answer) => {
+      await servers.here.declare.execute({
+        foodDriveId: next,
+        centerId: "north",
+        storeId: "corner",
+        participates: answer,
+        declaredBy: "x",
+      });
+      await reassign("corner", "south");
+
+      const all = await silent(administrator);
+
+      expect(all.filter((store) => store.startsWith("corner@"))).toEqual([]);
+    },
+  );
 });
