@@ -1,67 +1,7 @@
-import { CreateAccount } from '@food-drive/identity-application';
-import { InMemoryCenters } from '@food-drive/identity-application/testing';
-import { Argon2PasswordHasher, PrismaAccountRepository } from '@food-drive/identity-infrastructure';
-import { SequentialIds } from '@food-drive/shared-application/testing';
-import { createTestDatabase, type TestDatabase } from '@food-drive/shared-infrastructure/testing';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { useRunningApi } from '../testing/running-api.js';
+import { describe, expect, it } from 'vitest';
+import { useTwoCenters } from '../testing/two-centers.js';
 
-const password = 'correct horse';
-const AT = "'2027-02-06T10:00:00Z'";
-let test: TestDatabase;
-
-/** Everything that belongs to north has its name in it, so a leak is easy to see. */
-beforeAll(async () => {
-  test = await createTestDatabase();
-  await test.query(`
-    INSERT INTO directory.center VALUES ('north', 'North'), ('south', 'South');
-    INSERT INTO directory.store VALUES
-      ('store-north', 'Store north', 'north'), ('store-south', 'Store south', 'south');
-    INSERT INTO directory.product_family VALUES ('rice', 'Rice');
-    INSERT INTO food_drive.food_drive
-      (id, name, year, start_day, end_day, status, closure_requested)
-      VALUES ('drive', 'Drive', 2027, '2027-02-05', '2027-03-15', 'running', false);`);
-  for (const center of ['north', 'south']) {
-    await test.query(`
-      INSERT INTO food_drive.store_participation VALUES ('drive', 'store-${center}', '${center}');
-      INSERT INTO food_drive.participation_event
-        (food_drive_id, store_id, position, type, participates, by, at)
-        VALUES ('drive', 'store-${center}', 0, 'answered', true, 'by-${center}', ${AT});
-      INSERT INTO food_drive.center_progress VALUES ('drive', '${center}');
-      INSERT INTO food_drive.center_progress_event
-        (food_drive_id, center_id, position, type, reason, by, at)
-        VALUES ('drive', '${center}', 0, 'reopened', 'Reason of ${center}', 'by-${center}', ${AT});
-      INSERT INTO food_drive.weighing
-        (id, food_drive_id, store_id, center_id, number, recorded_by, recorded_at)
-        VALUES ('weighing-${center}', 'drive', 'store-${center}', '${center}', 1,
-          'by-${center}', ${AT});
-      INSERT INTO food_drive.weighing_line VALUES ('weighing-${center}', 0, 'rice', 5);`);
-  }
-  const create = new CreateAccount(
-    new PrismaAccountRepository(test.database),
-    new Argon2PasswordHasher(),
-    new SequentialIds('account'),
-    new InMemoryCenters(['north', 'south']),
-  );
-  await create.execute({ login: 'admin', password, role: { kind: 'administrator' } });
-  for (const centerId of ['north', 'south']) {
-    await create.execute({ login: centerId, password, role: { kind: 'center', centerId } });
-  }
-});
-afterAll(() => test.drop());
-
-const { call, routes } = useRunningApi(() => ({ database: test.database }));
-
-async function readAs(login: string, path: string): Promise<[number, string]> {
-  const signedIn = await call('/api/session', {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ login, password }),
-  });
-  const cookie = signedIn.headers.getSetCookie()[0]?.split(';')[0] ?? '';
-  const response = await call(path, { headers: { cookie } });
-  return [response.status, await response.text()];
-}
+const { context, routes, send } = useTwoCenters();
 
 /**
  * What each route answers when south asks for what belongs to north. A new route must add
@@ -77,11 +17,15 @@ const FOR_ANOTHER_CENTER: Record<string, number> = {
   '/api/food-drives/:foodDriveId/stores/:storeId/weighings': 404,
 };
 const ofNorth = (route: string) =>
-  route.replace(':foodDriveId', 'drive').replace(':storeId', 'store-north');
+  route
+    .replace(':foodDriveId', 'drive')
+    .replace(':centerId', 'north')
+    .replace(':storeId', 'store-north')
+    .replace(':weighingId', 'weighing-north');
 
 describe('a center that asks for what belongs to another one', () => {
   it.each(Object.entries(FOR_ANOTHER_CENTER))('learns nothing from %s', async (route, status) => {
-    const [answered, body] = await readAs('south', `${ofNorth(route)}?centerId=north`);
+    const [answered, body] = await send('south', 'GET', `${ofNorth(route)}?centerId=north`);
 
     expect(answered).toBe(status);
     expect(body).not.toMatch(/north/i);
@@ -90,8 +34,8 @@ describe('a center that asks for what belongs to another one', () => {
   it.each(Object.keys(FOR_ANOTHER_CENTER).filter((route) => route.includes(':foodDriveId')))(
     'would have learned something as its owner or as the administrator: %s',
     async (route) => {
-      for (const login of ['north', 'admin']) {
-        const [status, body] = await readAs(login, ofNorth(route));
+      for (const login of ['north', 'admin'] as const) {
+        const [status, body] = await send(login, 'GET', ofNorth(route));
         expect(status).toBe(200);
         expect(body).toMatch(/north/i);
         expect(body).not.toMatch(/by-/);
@@ -105,5 +49,48 @@ describe('a center that asks for what belongs to another one', () => {
       .map(({ path }) => path);
 
     expect(Object.keys(FOR_ANOTHER_CENTER).sort()).toEqual(reading.sort());
+  });
+});
+
+/** What each route that changes something answers to south, when it aims at north. */
+const CHANGING_ANOTHER_CENTER: Record<string, { body?: unknown; answer: string }> = {
+  'POST /api/food-drives/:foodDriveId/start': { answer: 'not-allowed' },
+  'POST /api/food-drives/:foodDriveId/centers/:centerId/force-completion': {
+    answer: 'not-allowed',
+  },
+  'POST /api/food-drives/:foodDriveId/approve-closure': { answer: 'not-allowed' },
+};
+
+describe('a center that acts on what belongs to another one', () => {
+  const everything = async () => {
+    const { test } = context;
+    const tables = await test.query<{ name: string }>(
+      `SELECT table_name AS name FROM information_schema.tables WHERE table_schema = 'food_drive'`,
+    );
+    const rows = tables.map(({ name }) =>
+      test.query(`SELECT * FROM food_drive.${name} AS line ORDER BY line::text`),
+    );
+    return Promise.all(rows);
+  };
+
+  it.each(Object.entries(CHANGING_ANOTHER_CENTER))(
+    'changes nothing with %s',
+    async (route, { body, answer }) => {
+      const before = await everything();
+      const [method = '', path = ''] = route.split(' ');
+
+      const [status, text] = await send('south', method, ofNorth(path), body);
+
+      expect([status, JSON.parse(text)]).toEqual([403, { code: answer }]);
+      expect(await everything()).toEqual(before);
+    },
+  );
+
+  it('is tried on every route that changes something', () => {
+    const changing = routes()
+      .filter(({ method, path }) => method !== 'GET' && path !== '/api/session')
+      .map(({ method, path }) => `${method} ${path}`);
+
+    expect(Object.keys(CHANGING_ANOTHER_CENTER).sort()).toEqual(changing.sort());
   });
 });
