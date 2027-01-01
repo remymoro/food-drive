@@ -23,6 +23,7 @@ const CODE_OF_STATUS: Record<number, string> = {
   401: 'not-signed-in',
   403: 'not-allowed',
   404: 'not-found',
+  409: 'account-changed',
   413: 'request-too-large',
   415: 'content-type-unsupported',
   503: 'service-unavailable',

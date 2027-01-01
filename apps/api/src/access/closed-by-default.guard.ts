@@ -1,5 +1,6 @@
 import {
   type CanActivate,
+  ConflictException,
   type ExecutionContext,
   ForbiddenException,
   Inject,
@@ -7,6 +8,7 @@ import {
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { Identify } from '@food-drive/identity-application';
+import { ACCOUNT_HEADER } from '@food-drive/identity-contract';
 import { readSessionToken } from '../session/session-cookie.js';
 import { ACCESS, type Access, type IdentifiedRequest } from './access.js';
 
@@ -27,6 +29,11 @@ export class ClosedByDefaultGuard implements CanActivate {
     const account = token === undefined ? undefined : await this.identify.execute(token);
     if (!account) {
       throw new UnauthorizedException();
+    }
+    // The screen shows somebody else: what was asked was not meant for this account.
+    const onScreen = request.get(ACCOUNT_HEADER);
+    if (onScreen !== undefined && onScreen !== account.accountId) {
+      throw new ConflictException();
     }
     if (access !== 'signed-in' && access !== account.role.kind) {
       throw new ForbiddenException();

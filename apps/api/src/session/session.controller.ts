@@ -46,10 +46,10 @@ export class SessionController {
 
   @SignedIn()
   @Get()
-  read(@CurrentAccount() { login, role }: SignedInAccount): SessionBody {
+  read(@CurrentAccount() { accountId, login, role }: SignedInAccount): SessionBody {
     return role.kind === 'center'
-      ? { login, role: role.kind, centerId: role.centerId }
-      : { login, role: role.kind };
+      ? { accountId, login, role: role.kind, centerId: role.centerId }
+      : { accountId, login, role: role.kind };
   }
 
   /** Public, so that a session already over can also be left without an error. */

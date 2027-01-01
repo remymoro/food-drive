@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { CurrentSession } from './current-session.js';
 import { SpaceHeader } from './space-header.js';
 
-const AGEN = { login: 'agen', role: 'center', centerId: 'center-1' };
+const AGEN = { accountId: 'account-1', login: 'agen', role: 'center', centerId: 'center-1' };
 let api: HttpTestingController;
 let header: HTMLElement;
 let whenStable: () => Promise<unknown>;
