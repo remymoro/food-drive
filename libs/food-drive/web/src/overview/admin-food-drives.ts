@@ -1,6 +1,6 @@
 import { DatePipe } from '@angular/common';
 import { httpResource } from '@angular/common/http';
-import { Component, computed, effect, input, linkedSignal, output, signal } from '@angular/core';
+import { Component, computed, effect, input, linkedSignal, output, signal, viewChild } from '@angular/core';
 import {
   centersSchema,
   foodDrivesSchema,
@@ -8,11 +8,12 @@ import {
   storeListsSchema,
   type FoodDriveView,
 } from '@food-drive/food-drive-contract';
+import { AdminStores } from '../participation/admin-stores.js';
 import { FoodDriveForm } from '../preparation/food-drive-form.js';
 
 @Component({
   selector: 'fd-admin-food-drives',
-  imports: [DatePipe, FoodDriveForm],
+  imports: [DatePipe, FoodDriveForm, AdminStores],
   template: `
     <section class="grid gap-6" aria-labelledby="food-drives-title">
       <div class="flex flex-wrap items-center justify-between gap-4">
@@ -78,7 +79,7 @@ import { FoodDriveForm } from '../preparation/food-drive-form.js';
                 <button
                   class="link min-h-[2.75rem] max-w-full min-w-0 [overflow-wrap:anywhere] text-left text-xl font-extrabold text-primary disabled:opacity-50"
                   type="button"
-                  [disabled]="editing() || creating()"
+                  [disabled]="editing() || creating() || correcting()"
                   [attr.aria-pressed]="selectedId() === drive.id"
                   (click)="select(drive.id)"
                 >
@@ -318,6 +319,14 @@ import { FoodDriveForm } from '../preparation/food-drive-form.js';
               }
             </div>
           </div>
+
+          <fd-admin-stores
+            [foodDriveId]="drive.id"
+            [canCorrect]="canCorrect()"
+            (corrected)="refresh()"
+            (refused)="actions.reload()"
+            (formActive)="correcting.set($event)"
+          />
         </section>
       }
     </section>
@@ -334,7 +343,11 @@ export class AdminFoodDrives {
   // Local selection changes reset forms too; the route acknowledging the same id does not.
   protected readonly editing = linkedSignal(() => { this.selectedId(); return false; });
   protected readonly creating = linkedSignal(() => { this.selectedId(); return false; });
-  private readonly syncFormActive = effect(() => this.formActive.emit(this.editing() || this.creating()));
+  protected readonly correcting = signal(false);
+  private readonly adminStores = viewChild(AdminStores);
+  private readonly syncFormActive = effect(() =>
+    this.formActive.emit(this.editing() || this.creating() || this.correcting()),
+  );
   protected readonly message = signal('');
   protected readonly selected = computed(() => this.foodDrives.hasValue()
     ? this.foodDrives.value().find(drive => drive.id === this.selectedId()) : undefined);
@@ -343,6 +356,8 @@ export class AdminFoodDrives {
   protected readonly centers = httpResource(() => this.request('centers'), { parse: centersSchema.parse });
   protected readonly canEdit = computed(() => !this.actions.isLoading() && this.actions.hasValue()
     && this.actions.value().foodDrive.includes('edit'));
+  protected readonly canCorrect = computed(() => !this.actions.isLoading() && this.actions.hasValue()
+    && this.actions.value().foodDrive.includes('correct-store-answer'));
   protected readonly validatedLists = computed(() =>
     this.storeLists.hasValue() ? this.storeLists.value().filter((list) => list.validatedAt).length : 0);
   protected readonly totalWeighings = computed(() =>
@@ -377,6 +392,7 @@ export class AdminFoodDrives {
     return id === undefined ? undefined : { url: `/api/food-drives/${encodeURIComponent(id)}/${part}`, timeout: 15_000 };
   }
   protected select(id: string): void {
+    if (this.editing() || this.creating() || this.correcting()) return;
     this.editing.set(false);
     this.creating.set(false);
     this.message.set('');
@@ -396,6 +412,7 @@ export class AdminFoodDrives {
     this.actions.reload();
     this.storeLists.reload();
     this.centers.reload();
+    this.adminStores()?.reload();
   }
   protected saved(): void {
     this.editing.set(false);
