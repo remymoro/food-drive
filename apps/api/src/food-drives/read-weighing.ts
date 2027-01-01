@@ -1,6 +1,6 @@
 import { BadRequestException } from '@nestjs/common';
 import type { WeighingLineSnapshot } from '@food-drive/food-drive-domain';
-import { hasExactly } from '../read-texts.js';
+import { hasExactly, isText } from '../read-texts.js';
 
 /** Takes the lines of a weighing out of a body. Whether they make sense is for the rules. */
 export function readLines(body: unknown): WeighingLineSnapshot[] {
@@ -12,7 +12,7 @@ export function readLines(body: unknown): WeighingLineSnapshot[] {
       throw new BadRequestException();
     }
     const { productFamilyId, kilograms } = line;
-    if (typeof productFamilyId !== 'string' || typeof kilograms !== 'number') {
+    if (!isText(productFamilyId) || typeof kilograms !== 'number') {
       throw new BadRequestException();
     }
     return { productFamilyId, kilograms };
