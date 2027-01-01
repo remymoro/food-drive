@@ -77,7 +77,8 @@ describe('AdminStores', () => {
   it('requires a reason before sending a correction, then posts it and preserves input on refusal', async () => {
     await openStores(true);
 
-    button('Corriger la réponse')!.click();
+    const market = [...page.querySelectorAll('li')].find((row) => row.textContent?.includes('Marché du Centre'))!;
+    [...market.querySelectorAll('button')].find((item) => item.textContent?.trim() === 'Corriger la réponse')!.click();
     await tick();
 
     button('Enregistrer la correction')!.click();
@@ -111,7 +112,8 @@ describe('AdminStores', () => {
   it('prevents double submission and ignores late correction responses after food drive switch', async () => {
     await openStores(true);
 
-    button('Corriger la réponse')!.click();
+    const market = [...page.querySelectorAll('li')].find((row) => row.textContent?.includes('Marché du Centre'))!;
+    [...market.querySelectorAll('button')].find((item) => item.textContent?.trim() === 'Corriger la réponse')!.click();
     await tick();
     const reasonInput = page.querySelector<HTMLInputElement>('#correction-reason')!;
     reasonInput.value = 'Fermé pour travaux';
