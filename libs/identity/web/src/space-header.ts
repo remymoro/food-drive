@@ -15,9 +15,10 @@ import { CurrentSession } from './current-session.js';
           <button
             class="btn btn-lg border-primary-content bg-transparent text-primary-content"
             type="button"
+            [attr.aria-disabled]="isLeaving()"
             (click)="signOut()"
           >
-            Se déconnecter
+            {{ isLeaving() ? 'Déconnexion en cours…' : 'Se déconnecter' }}
           </button>
         </div>
       </div>
@@ -35,14 +36,21 @@ import { CurrentSession } from './current-session.js';
 export class SpaceHeader {
   protected readonly session = inject(CurrentSession);
   protected readonly hasFailed = signal(false);
+  /** The button keeps the focus meanwhile: a disabled one would lose it. */
+  protected readonly isLeaving = signal(false);
   private readonly router = inject(Router);
 
   protected async signOut(): Promise<void> {
+    if (this.isLeaving()) {
+      return;
+    }
+    this.isLeaving.set(true);
     this.hasFailed.set(false);
     try {
       await this.session.signOut();
     } catch {
       this.hasFailed.set(true);
+      this.isLeaving.set(false);
       return;
     }
     await this.router.navigateByUrl('/connexion', { replaceUrl: true });
