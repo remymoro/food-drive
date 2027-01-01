@@ -7,6 +7,7 @@ import { AdministratorLogInterceptor } from './access/administrator-log.intercep
 import { ClosedByDefaultGuard } from './access/closed-by-default.guard.js';
 import { DATABASE, DatabaseShutdown } from './database.js';
 import { ErrorFilter } from './errors/error.filter.js';
+import { FoodDriveActionsController } from './food-drives/food-drive-actions.controller.js';
 import { FoodDrivesController } from './food-drives/food-drives.controller.js';
 import { foodDrivesProviders } from './food-drives/food-drives.providers.js';
 import { HealthController } from './health.controller.js';
@@ -37,7 +38,13 @@ export async function createApi({
 }: ApiOptions): Promise<NestExpressApplication> {
   const root: DynamicModule = {
     module: ApiModule,
-    controllers: [HealthController, SessionController, FoodDrivesController, ...controllers],
+    controllers: [
+      HealthController,
+      SessionController,
+      FoodDrivesController,
+      FoodDriveActionsController,
+      ...controllers,
+    ],
     providers: [
       { provide: DATABASE, useValue: database },
       { provide: APP_FILTER, useClass: ErrorFilter },
