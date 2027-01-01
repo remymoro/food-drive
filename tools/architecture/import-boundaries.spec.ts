@@ -165,3 +165,52 @@ describe('dependencies between projects go one way', () => {
     }
   });
 });
+
+describe('the website only talks to the API over the network', () => {
+  const PAGE = 'apps/web/src/app/x.ts';
+  const SPEC = 'apps/web/src/app/x.spec.ts';
+
+  it.each(['domain', 'application', 'infrastructure'])('cannot use the %s', async (zone) => {
+    expect(await brokenRules(PAGE, `export * from '@food-drive/food-drive-${zone}';`)).toEqual([
+      '@nx/enforce-module-boundaries',
+    ]);
+  });
+
+  it('cannot use the API, even by its path', async () => {
+    expect(await brokenRules(PAGE, `export * from '../../../api/src/settings.js';`)).toEqual([
+      '@nx/enforce-module-boundaries',
+    ]);
+  });
+
+  it.each(['@nestjs/common', '@prisma/client', 'pg', 'node:fs', 'crypto', 'vitest'])(
+    'refuses the package %s',
+    async (source) => {
+      expect(await brokenRules(PAGE, `import * as x from '${source}';`)).toEqual([
+        'no-restricted-imports',
+      ]);
+    },
+  );
+
+  it.each(['@angular/core', '@angular/core/testing', 'rxjs', './neighbour.js'])(
+    'accepts %s',
+    async (source) => {
+      expect(await brokenRules(PAGE, `import * as x from '${source}';`)).toEqual([]);
+    },
+  );
+
+  it('accepts vitest in a test, but still no Node module', async () => {
+    expect(await brokenRules(SPEC, `import { it } from 'vitest';`)).toEqual([]);
+    expect(await brokenRules(SPEC, `import * as x from 'node:fs';`)).toEqual([
+      'no-restricted-imports',
+    ]);
+  });
+});
+
+it.each(['apps/api/src/x.ts', 'libs/food-drive/infrastructure/src/x.ts'])(
+  'keeps Angular out of %s',
+  async (file) => {
+    expect(await brokenRules(file, `import { Component } from '@angular/core';`)).toEqual([
+      'no-restricted-imports',
+    ]);
+  },
+);
