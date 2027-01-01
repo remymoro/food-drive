@@ -43,6 +43,11 @@ export type CenterAction =
 
 export interface PossibleActions {
   foodDrive: FoodDriveAction[];
+  /**
+   * Why a food drive in preparation cannot start yet: the code that the start would answer. For
+   * the administrator only. When there are several reasons, it is the first one.
+   */
+  startRefusal?: string;
   centers: { id: string; actions: CenterAction[] }[];
 }
 
@@ -87,31 +92,37 @@ export class ListPossibleActions {
       actions: participating.includes(id) ? await this.onTheCenter(foodDrive, id, now) : [],
     }));
     return {
-      foodDrive: await this.onTheFoodDrive(foodDrive, now),
+      ...(await this.onTheFoodDrive(foodDrive, now)),
       centers: await Promise.all(centers),
     };
   }
 
-  private async onTheFoodDrive(foodDrive: FoodDrive, now: Date): Promise<FoodDriveAction[]> {
+  private async onTheFoodDrive(
+    foodDrive: FoodDrive,
+    now: Date,
+  ): Promise<Omit<PossibleActions, 'centers'>> {
     const stores = await this.participations.findByFoodDrive(foodDrive.id);
     const hasParticipatingStore = stores.some(({ status }) => status === 'participates');
     const products = await this.directory.products();
     const isReady = await allCentersCompleted(this.participations, this.progresses, foodDrive.id);
     const copy = () => FoodDrive.restore(foodDrive.toSnapshot());
-    return possible({
+    const start = () => {
+      copy().start({ hasParticipatingStore }, now);
+      FoodDriveCatalog.freeze({ foodDriveId: foodDrive.id, products }, now);
+    };
+    const startRefusal = foodDrive.status === 'preparation' ? refusalOf(start) : undefined;
+    const actions = possible<FoodDriveAction>({
       edit: () => foodDrive.assertInPreparation(),
       'correct-store-answer': () => foodDrive.assertInPreparation(),
       'reassign-store': () => foodDrive.assertInPreparation(),
-      start: () => {
-        copy().start({ hasParticipatingStore }, now);
-        FoodDriveCatalog.freeze({ foodDriveId: foodDrive.id, products }, now);
-      },
+      start,
       'add-store': () => foodDrive.assertRunning(),
       'remove-store': () => foodDrive.assertRunning(),
       'approve-closure': () =>
         copy().approveClosure({ allCentersCompleted: isReady }, trial(now)),
       reopen: () => copy().reopen(TRIAL_REASON, trial(now)),
     });
+    return { foodDrive: actions, ...(startRefusal !== undefined && { startRefusal }) };
   }
 
   private async beforeTheStart(foodDrive: FoodDrive, centerId: string): Promise<CenterAction[]> {
@@ -187,14 +198,20 @@ function assertEntriesOpen(foodDrive: FoodDrive, progress: CenterProgress, now: 
  */
 function possible<Action extends string>(trials: Partial<Record<Action, () => void>>): Action[] {
   return (Object.keys(trials) as Action[]).filter((action) => {
-    try {
-      trials[action]?.();
-      return true;
-    } catch (error) {
-      if (error instanceof DomainError) {
-        return false;
-      }
-      throw error;
-    }
+    const trial = trials[action];
+    return trial !== undefined && refusalOf(trial) === undefined;
   });
+}
+
+/** @returns the code of the rule that says no, or nothing when they all agree */
+function refusalOf(trial: () => void): string | undefined {
+  try {
+    trial();
+    return undefined;
+  } catch (error) {
+    if (error instanceof DomainError) {
+      return error.code;
+    }
+    throw error;
+  }
 }
