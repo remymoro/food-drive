@@ -4,6 +4,7 @@ import type {
   CenterView,
   FoodDriveReader,
   FoodDriveView,
+  NotificationView,
   ProductFamilyView,
   ProductView,
   StoreListView,
@@ -16,6 +17,7 @@ import type {
 import { ProductCode } from '@food-drive/food-drive-domain';
 import { DomainError } from '@food-drive/shared-domain';
 import { connectionOf, type Database } from '@food-drive/shared-infrastructure';
+import { NOTIFICATION_TYPE } from './notification-type.js';
 import { PrismaCenterProgressRepository } from './prisma-center-progress.repository.js';
 import { PrismaStoreListValidationRepository } from './prisma-store-list-validation.repository.js';
 import { PrismaStoreParticipationRepository } from './prisma-store-participation.repository.js';
@@ -165,6 +167,21 @@ export class PrismaFoodDriveReader implements FoodDriveReader {
       ...(cancelledAt && {
         cancellation: { reason: cancelReason ?? '', at: cancelledAt.toISOString() },
       }),
+    }));
+  }
+
+  async notifications(centerId: string): Promise<NotificationView[]> {
+    const rows = await connectionOf(this.database).notification.findMany({
+      where: { centerId },
+      include: { foodDrive: { select: { name: true } } },
+      orderBy: [{ at: 'desc' }, { id: 'desc' }],
+    });
+    return rows.map(({ id, type, foodDriveId, foodDrive, at }) => ({
+      id: String(id),
+      type: NOTIFICATION_TYPE[type],
+      foodDriveId,
+      foodDriveName: foodDrive.name,
+      at: at.toISOString(),
     }));
   }
 

@@ -317,6 +317,34 @@ it("always gives the stores in the same order, down to the last detail", async (
   await test.current.query("DELETE FROM directory.store WHERE name = 'Same'");
 });
 
+describe("the notifications of a center", () => {
+  beforeEach(() =>
+    test.current.query(`INSERT INTO food_drive.notification (center_id, food_drive_id, type, at) VALUES
+      ('north', 'drive-2028', 'food_drive_started', '2028-02-05T08:00:00Z'),
+      ('north', 'drive-2027', 'food_drive_started', '2027-02-05T08:00:00Z'),
+      ('south', 'drive-2027', 'food_drive_started', '2027-02-05T08:00:00Z')`),
+  );
+
+  it("are its own, the most recent first, with the name of the food drive", async () => {
+    const told = await read().notifications("north");
+
+    expect(told).toEqual([
+      {
+        id: expect.stringMatching(/^\d+$/),
+        type: "food-drive-started",
+        foodDriveId: "drive-2028",
+        foodDriveName: "Collecte 2028",
+        at: "2028-02-05T08:00:00.000Z",
+      },
+      expect.objectContaining({ foodDriveId: "drive-2027" }),
+    ]);
+  });
+
+  it("are none for a center that was told nothing", async () => {
+    expect(await read().notifications("east")).toEqual([]);
+  });
+});
+
 describe("the products", () => {
   const rice = { id: "rice", code: "D000214", name: "Long rice", productFamilyId: "starches" };
   const wheat = { id: "wheat", code: "D000100", name: "Wheat", productFamilyId: "starches" };

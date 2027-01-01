@@ -8,6 +8,8 @@ import { useRunningApi } from './running-api.js';
 
 const password = 'correct horse';
 const AT = "'2027-02-06T10:00:00Z'";
+/** The id of what each center was told. */
+export const NOTIFICATION_OF = { north: 9001, south: 9002 };
 type Login = 'admin' | 'north' | 'south';
 
 /**
@@ -37,8 +39,10 @@ export function useTwoCenters() {
       INSERT INTO food_drive.food_drive_catalog VALUES ('drive', ${AT});
       INSERT INTO food_drive.catalog_product (food_drive_id, product_id, code, product_family_id)
         VALUES ('drive', 'rice', 'D000214', 'starches');`);
-    for (const center of ['north', 'south']) {
+    for (const center of ['north', 'south'] as const) {
       await test.query(`
+        INSERT INTO food_drive.notification (id, center_id, food_drive_id, type, at)
+          VALUES (${NOTIFICATION_OF[center]}, '${center}', 'drive', 'food_drive_started', ${AT});
         INSERT INTO food_drive.store_participation VALUES ('drive', 'store-${center}', '${center}');
         INSERT INTO food_drive.participation_event
           (food_drive_id, store_id, position, type, participates, by, at)

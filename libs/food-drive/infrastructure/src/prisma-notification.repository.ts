@@ -1,8 +1,6 @@
 import type { Notification, NotificationRepository } from '@food-drive/food-drive-application';
 import { connectionOf, type Database } from '@food-drive/shared-infrastructure';
-
-/** An enum of the database has no hyphen. */
-const COLUMN_TYPE = { 'food-drive-started': 'food_drive_started' } as const;
+import { COLUMN_TYPE } from './notification-type.js';
 
 export class PrismaNotificationRepository implements NotificationRepository {
   constructor(private readonly database: Database) {}
