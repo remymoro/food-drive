@@ -1,0 +1,33 @@
+{
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "name": "web",
+  "projectType": "application",
+  "sourceRoot": "apps/web/src",
+  "tags": ["zone:web-app"],
+  "targets": {
+    "build": {
+      "executor": "@angular/build:application",
+      "outputs": ["{options.outputPath}"],
+      "options": {
+        "outputPath": "dist/web",
+        "index": "apps/web/src/index.html",
+        "browser": "apps/web/src/main.ts",
+        "styles": ["apps/web/src/styles.css"],
+        "tsConfig": "apps/web/tsconfig.json",
+        "optimization": {
+          "scripts": true,
+          "fonts": true,
+          "styles": {
+            "minify": true,
+            "inlineCritical": false
+          }
+        }
+      }
+    },
+    "serve": {
+      "executor": "@angular/build:dev-server",
+      "continuous": true,
+      "options": { "buildTarget": "web:build" }
+    }
+  }
+}

@@ -1,0 +1,18 @@
+@import 'tailwindcss';
+@plugin 'daisyui' {
+  themes: false;
+}
+
+/* One light theme. Blue is for what somebody can do: green, yellow and red stay free to say
+   recorded, waiting and refused. */
+@plugin 'daisyui/theme' {
+  name: 'food-drive';
+  default: true;
+  color-scheme: light;
+  --color-base-100: #ffffff;
+  --color-base-200: #e3effa;
+  --color-base-300: #b9cfe3;
+  --color-base-content: #14212c;
+  --color-primary: #0b4f8a;
+  --color-primary-content: #ffffff;
+}
