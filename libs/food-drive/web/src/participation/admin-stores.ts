@@ -22,10 +22,18 @@ import {
   PARTICIPATION_STATUS_BADGE,
   PARTICIPATION_STATUS_LABEL,
   PARTICIPATION_STATUS_SYMBOL,
+  type ParticipatingStoreRow,
 } from './merge-stores.js';
-import { StoreActionForm } from './store-action-form.js';
+import { StoreActionForm, type StoreAction } from './store-action-form.js';
 import { StoreIdentity } from './store-identity.js';
 import { StoreSurvey } from './store-survey.js';
+
+interface OpenedForm {
+  storeId: string;
+  action: StoreAction;
+}
+
+const STORE_ACTIONS: readonly StoreAction[] = ['correct-store-answer', 'reassign-store'];
 
 @Component({
   selector: 'fd-admin-stores',
@@ -88,28 +96,34 @@ import { StoreSurvey } from './store-survey.js';
                   }
                 </div>
 
-                @if (canCorrect() && openedOn() !== store.id) {
-                  <div>
-                    <button
-                      class="btn fd-btn border-slate-300 bg-base-100 text-primary hover:border-primary hover:bg-base-200"
-                      type="button"
-                      [id]="'correct-' + store.id"
-                      [disabled]="openedOn() !== undefined"
-                      (click)="open(store.id)"
-                    >
-                      Corriger la réponse
-                    </button>
+                @if (opened()?.storeId !== store.id && actionsOn(store).length > 0) {
+                  <div class="flex flex-wrap gap-3">
+                    @for (action of actionsOn(store); track action) {
+                      <button
+                        class="btn fd-btn border-slate-300 bg-base-100 text-primary hover:border-primary hover:bg-base-200"
+                        type="button"
+                        [id]="action + '-' + store.id"
+                        [disabled]="opened() !== undefined"
+                        (click)="open(store, action)"
+                      >
+                        {{ actionLabels[action] }}
+                      </button>
+                    }
                   </div>
                 }
 
-                @if (openedOn() === store.id) {
-                  <fd-store-action-form
-                    [foodDriveId]="foodDriveId()"
-                    [store]="store"
-                    (done)="done(store.id, $event)"
-                    (cancelled)="close(store.id)"
-                    (refused)="refused.emit()"
-                  />
+                @if (opened(); as form) {
+                  @if (form.storeId === store.id) {
+                    <fd-store-action-form
+                      [foodDriveId]="foodDriveId()"
+                      [store]="store"
+                      [kind]="form.action"
+                      [centers]="centerNames.hasValue() ? centerNames.value() : []"
+                      (done)="done(form, $event)"
+                      (cancelled)="close(form)"
+                      (refused)="refused.emit()"
+                    />
+                  }
                 }
               </li>
             }
@@ -123,10 +137,11 @@ import { StoreSurvey } from './store-survey.js';
 })
 export class AdminStores {
   readonly foodDriveId = input.required<string>();
-  readonly canCorrect = input(false);
+  /** What the API allows on this food drive. */
+  readonly actions = input<readonly string[]>([]);
   /** Given before the start only: how far each center is with its stores. */
   readonly lists = input<readonly StoreListView[]>();
-  readonly corrected = output<void>();
+  readonly changed = output<void>();
   readonly refused = output<void>();
   readonly formActive = output<boolean>();
 
@@ -153,9 +168,9 @@ export class AdminStores {
   });
 
   /** One form at a time, on one store. */
-  protected readonly openedOn = linkedSignal(() => {
+  protected readonly opened = linkedSignal(() => {
     this.foodDriveId();
-    return undefined as string | undefined;
+    return undefined as OpenedForm | undefined;
   });
   /** Shown in the card of the store that it is about. */
   protected readonly notice = linkedSignal(() => {
@@ -163,8 +178,12 @@ export class AdminStores {
     return undefined as { storeId: string; text: string } | undefined;
   });
 
-  private readonly syncFormActive = effect(() => this.formActive.emit(this.openedOn() !== undefined));
+  private readonly syncFormActive = effect(() => this.formActive.emit(this.opened() !== undefined));
 
+  protected readonly actionLabels: Record<StoreAction, string> = {
+    'correct-store-answer': 'Corriger la réponse',
+    'reassign-store': 'Confier à un autre centre',
+  };
   protected readonly statusLabel = PARTICIPATION_STATUS_LABEL;
   protected readonly statusClass = PARTICIPATION_STATUS_BADGE;
   protected readonly storeSymbol = PARTICIPATION_STATUS_SYMBOL;
@@ -186,30 +205,39 @@ export class AdminStores {
     return this.centerById().get(centerId) ?? centerId;
   }
 
-  protected open(storeId: string): void {
-    if (!this.canCorrect() || this.openedOn() !== undefined) {
+  protected actionsOn(store: ParticipatingStoreRow): StoreAction[] {
+    return STORE_ACTIONS.filter(
+      (action) => this.actions().includes(action) && this.makesSense(action, store),
+    );
+  }
+
+  private makesSense(action: StoreAction, store: ParticipatingStoreRow): boolean {
+    return (
+      action !== 'reassign-store' ||
+      (this.centerNames.hasValue() && this.centerNames.value().some(({ id }) => id !== store.centerId))
+    );
+  }
+
+  protected open(store: ParticipatingStoreRow, action: StoreAction): void {
+    if (this.opened() !== undefined || !this.actionsOn(store).includes(action)) {
       return;
     }
     this.notice.set(undefined);
-    this.openedOn.set(storeId);
+    this.opened.set({ storeId: store.id, action });
   }
 
-  protected close(storeId: string): void {
-    this.openedOn.set(undefined);
-    this.focusOn(storeId);
-  }
-
-  protected done(storeId: string, text: string): void {
-    this.close(storeId);
-    this.notice.set({ storeId, text });
-    this.reload();
-    this.corrected.emit();
-  }
-
-  /** The form is gone: the keyboard goes on from the store it was about. */
-  private focusOn(storeId: string): void {
-    afterNextRender(() => document.getElementById(`correct-${storeId}`)?.focus(), {
+  /** The form is gone: the keyboard goes on from the button that opened it. */
+  protected close({ storeId, action }: OpenedForm): void {
+    this.opened.set(undefined);
+    afterNextRender(() => document.getElementById(`${action}-${storeId}`)?.focus(), {
       injector: this.injector,
     });
+  }
+
+  protected done(form: OpenedForm, text: string): void {
+    this.close(form);
+    this.notice.set({ storeId: form.storeId, text });
+    this.reload();
+    this.changed.emit();
   }
 }
