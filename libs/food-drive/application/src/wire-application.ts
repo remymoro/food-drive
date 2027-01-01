@@ -17,6 +17,7 @@ import type { FoodDriveRepository } from './ports/food-drive.repository.js';
 import { ForceCenterCompletion } from './closing/force-center-completion.js';
 import { ListPossibleActions } from './list-possible-actions.js';
 import { ListPendingCenters } from './participation/list-pending-centers.js';
+import { MarkNotificationRead } from './mark-notification-read.js';
 import type { NotificationRepository } from './ports/notification.repository.js';
 import { NotifyCentersOfStart } from './preparation/notify-centers-of-start.js';
 import { ReassignStore } from './participation/reassign-store.js';
@@ -126,6 +127,7 @@ export function wireApplication({
       events,
     ),
     approve: new ApproveClosure(transaction, drives, stores, progresses, clock),
+    markRead: new MarkNotificationRead(notifications, clock),
     reopen: new ReopenFoodDrive(transaction, drives, clock),
   };
 }

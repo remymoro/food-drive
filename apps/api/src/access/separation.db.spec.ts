@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
-import { useTwoCenters } from '../testing/two-centers.js';
+import { NOTIFICATION_OF, useTwoCenters } from '../testing/two-centers.js';
 
 const { context, routes, send } = useTwoCenters();
 
@@ -30,7 +30,8 @@ const ofNorth = (route: string) =>
     .replace(':foodDriveId', 'drive')
     .replace(':centerId', 'north')
     .replace(':storeId', 'store-north')
-    .replace(':weighingId', 'weighing-north');
+    .replace(':weighingId', 'weighing-north')
+    .replace(':notificationId', String(NOTIFICATION_OF.north));
 
 describe('a center that asks for what belongs to another one', () => {
   it.each(Object.entries(FOR_ANOTHER_CENTER))('learns nothing from %s', async (route, status) => {
@@ -98,6 +99,7 @@ const CHANGING_ANOTHER_CENTER: Record<string, { body?: unknown; status?: number;
     body: { reason: 'Not mine' },
     answer: 'weighing-of-another-center',
   },
+  'POST /api/notifications/:notificationId/read': { status: 404, answer: 'notification-not-found' },
   // It always acts on the center of the session: nobody can name another one.
   'POST /api/food-drives/:foodDriveId/complete': {
     body: { centerId: 'north' },

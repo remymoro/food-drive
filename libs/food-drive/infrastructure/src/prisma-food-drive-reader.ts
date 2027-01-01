@@ -176,12 +176,13 @@ export class PrismaFoodDriveReader implements FoodDriveReader {
       include: { foodDrive: { select: { name: true } } },
       orderBy: [{ at: 'desc' }, { id: 'desc' }],
     });
-    return rows.map(({ id, type, foodDriveId, foodDrive, at }) => ({
+    return rows.map(({ id, type, foodDriveId, foodDrive, at, readAt }) => ({
       id: String(id),
       type: NOTIFICATION_TYPE[type],
       foodDriveId,
       foodDriveName: foodDrive.name,
       at: at.toISOString(),
+      ...(readAt && { readAt: readAt.toISOString() }),
     }));
   }
 

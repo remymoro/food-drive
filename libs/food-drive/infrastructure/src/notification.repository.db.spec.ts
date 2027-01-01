@@ -60,3 +60,45 @@ describe.each([
     expect(await all()).toEqual([started]);
   });
 });
+
+describe('a notification that is read, in PostgreSQL', () => {
+  const first = new Date('2027-02-05T09:00:00.123Z');
+  const later = new Date('2027-02-06T09:00:00.000Z');
+  const open = async () => {
+    const notifications = new PrismaNotificationRepository(test.current.database);
+    await notifications.add(started);
+    const [row] = await test.current.query<{ id: number }>('SELECT id FROM food_drive.notification');
+    const readAt = async () => {
+      const [{ read_at } = { read_at: null }] = await test.current.query<{ read_at: Date | null }>(
+        'SELECT read_at FROM food_drive.notification',
+      );
+      return read_at?.toISOString();
+    };
+    return { notifications, id: String(row?.id), readAt };
+  };
+
+  it('keeps its first date', async () => {
+    const { notifications, id, readAt } = await open();
+
+    expect(await notifications.markRead({ id, centerId: 'center-1', at: first })).toBe(true);
+    expect(await notifications.markRead({ id, centerId: 'center-1', at: later })).toBe(true);
+
+    expect(await readAt()).toBe(first.toISOString());
+  });
+
+  it('does not exist for another center', async () => {
+    const { notifications, id, readAt } = await open();
+
+    expect(await notifications.markRead({ id, centerId: 'center-2', at: first })).toBe(false);
+    expect(await readAt()).toBeUndefined();
+  });
+
+  it.each(['', '0', '-1', '1.5', '1e3', 'abc', '99999999999999'])(
+    'is not named by %j',
+    async (id) => {
+      const { notifications } = await open();
+
+      expect(await notifications.markRead({ id, centerId: 'center-1', at: first })).toBe(false);
+    },
+  );
+});

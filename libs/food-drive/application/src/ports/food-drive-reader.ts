@@ -86,6 +86,8 @@ export interface NotificationView {
   foodDriveId: string;
   foodDriveName: string;
   at: string;
+  /** Absent as long as the center has not marked it as read. */
+  readAt?: string;
 }
 
 export interface ProductFamilyView {

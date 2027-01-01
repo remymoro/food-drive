@@ -17,4 +17,20 @@ describe('the notifications', () => {
       JSON.stringify([ofNorth]),
     ]);
   });
+
+  it('are marked as read by one center, and not for the other', async () => {
+    const read = async (login: 'north' | 'south') => {
+      const [, text] = await send(login, 'GET', '/api/notifications');
+      return (JSON.parse(text) as { readAt?: string }[]).map(({ readAt }) => readAt);
+    };
+
+    const path = `/api/notifications/${NOTIFICATION_OF.north}/read`;
+    expect(await send('north', 'POST', path)).toEqual([204, '']);
+    const [first] = await read('north');
+    expect(await send('north', 'POST', path)).toEqual([204, '']);
+
+    expect(first).toEqual(expect.any(String));
+    expect(await read('north')).toEqual([first]);
+    expect(await read('south')).toEqual([undefined]);
+  });
 });

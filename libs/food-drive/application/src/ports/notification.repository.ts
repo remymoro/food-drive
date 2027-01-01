@@ -11,4 +11,9 @@ export interface Notification {
 export interface NotificationRepository {
   /** A center is told once for each food drive and type: the first notification stays. */
   add(notification: Notification): Promise<void>;
+  /**
+   * Keeps the first date: marking twice changes nothing.
+   * @returns false when this center has no such notification, even if another one has it
+   */
+  markRead(params: { id: string; centerId: string; at: Date }): Promise<boolean>;
 }

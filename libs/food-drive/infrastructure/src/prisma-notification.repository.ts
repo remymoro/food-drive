@@ -11,4 +11,23 @@ export class PrismaNotificationRepository implements NotificationRepository {
       skipDuplicates: true,
     });
   }
+
+  async markRead({ id, centerId, at }: { id: string; centerId: string; at: Date }) {
+    const number = toNumber(id);
+    if (number === undefined) {
+      return false;
+    }
+    const { notification } = connectionOf(this.database);
+    // In one statement: of two readers at the same time, the first one leaves its date.
+    await notification.updateMany({
+      where: { id: number, centerId, readAt: null },
+      data: { readAt: at },
+    });
+    return (await notification.count({ where: { id: number, centerId } })) > 0;
+  }
+}
+
+/** What is not one of our numbers names no notification. */
+function toNumber(id: string): number | undefined {
+  return /^[1-9]\d{0,8}$/.test(id) ? Number(id) : undefined;
 }
