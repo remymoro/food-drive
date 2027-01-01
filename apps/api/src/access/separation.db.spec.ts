@@ -127,6 +127,10 @@ const CHANGING_ANOTHER_CENTER: Record<string, { body?: unknown; status?: number;
     body: { reason: 'Forgotten' },
     answer: 'not-allowed',
   },
+  'POST /api/food-drives/:foodDriveId/stores/:storeId/removal': {
+    body: { reason: 'Closed' },
+    answer: 'not-allowed',
+  },
 };
 
 /** A new weighing needs a new id. */
