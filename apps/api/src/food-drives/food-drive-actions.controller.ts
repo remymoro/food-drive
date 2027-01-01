@@ -1,4 +1,5 @@
 import { Body, Controller, Get, HttpCode, Inject, Param, Post } from '@nestjs/common';
+import type { ProductView } from '@food-drive/food-drive-application';
 import type { SignedInAccount } from '@food-drive/identity-application';
 import { CurrentAccount, ForAdministrator } from '../access/access.js';
 import { readTexts } from '../read-texts.js';
@@ -13,6 +14,16 @@ export class FoodDriveActionsController {
   @Get('pending-centers')
   pendingCenters(@Param('foodDriveId') foodDriveId: string): Promise<string[]> {
     return this.actions.pending.execute(foodDriveId);
+  }
+
+  /**
+   * To look at before the start. An address of its own: a center could otherwise keep a list
+   * that may still change, and weigh with it without the network.
+   */
+  @ForAdministrator()
+  @Get('products-before-start')
+  productsBeforeStart(@Param('foodDriveId') foodDriveId: string): Promise<ProductView[]> {
+    return this.actions.productsBeforeStart.execute(foodDriveId);
   }
 
   @ForAdministrator()

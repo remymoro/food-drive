@@ -26,6 +26,7 @@ describe('the directory, with the invented data', () => {
     expect(products).toContainEqual({
       id: 'demo-spaghetti',
       code: 'D000123',
+      name: 'Spaghettis (démo)',
       familyId: 'demo-pasta',
     });
   });

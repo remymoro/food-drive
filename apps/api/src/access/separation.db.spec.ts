@@ -23,6 +23,7 @@ const FOR_ANOTHER_CENTER: Record<string, number> = {
   '/api/food-drives/:foodDriveId/stores': 200,
   '/api/food-drives/:foodDriveId/stores/:storeId/weighings': 404,
   '/api/food-drives/:foodDriveId/pending-centers': 403,
+  '/api/food-drives/:foodDriveId/products-before-start': 403,
   '/api/food-drives/:foodDriveId/unanswered-stores': 200,
 };
 const ofNorth = (route: string) =>
