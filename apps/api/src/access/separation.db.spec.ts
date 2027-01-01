@@ -75,6 +75,7 @@ const FOR_ANOTHER_CENTER: Record<string, number> = {
   '/api/food-drives/:foodDriveId/centers': 200,
   '/api/food-drives/:foodDriveId/stores': 200,
   '/api/food-drives/:foodDriveId/stores/:storeId/weighings': 404,
+  '/api/food-drives/:foodDriveId/pending-centers': 403,
 };
 const ofNorth = (route: string) =>
   route.replace(':foodDriveId', 'drive').replace(':storeId', 'store-north');
@@ -87,7 +88,12 @@ describe('a center that asks for what belongs to another one', () => {
     expect(body).not.toMatch(/north/i);
   });
 
-  it.each(Object.keys(FOR_ANOTHER_CENTER).filter((route) => route.includes(':foodDriveId')))(
+  // The routes of the administrator alone have no center as owner.
+  const owned = Object.entries(FOR_ANOTHER_CENTER)
+    .filter(([route, status]) => route.includes(':foodDriveId') && status !== 403)
+    .map(([route]) => route);
+
+  it.each(owned)(
     'would have learned something as its owner or as the administrator: %s',
     async (route) => {
       for (const login of ['north', 'admin']) {
