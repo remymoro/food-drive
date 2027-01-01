@@ -20,6 +20,8 @@ describe('the addresses of the website', () => {
     [AGEN, '/', '/centre', 'Mon centre'],
     [AGEN, '/admin', '/centre', 'Mon centre'],
     [AGEN, '/admin/collectes/drive', '/centre', 'Mon centre'],
+    [AGEN, '/centre/collectes/drive', '/centre/collectes/drive', 'Mon centre'],
+    [NOBODY, '/centre/collectes/drive', '/connexion', 'Collecte alimentaire'],
     [NOBODY, '/admin/collectes/drive', '/connexion', 'Collecte alimentaire'],
     [OFFICE, '/admin/collectes/drive', '/admin/collectes/drive', 'Administration'],
     [NOBODY, '/donnees-conservees', '/donnees-conservees', 'Les données conservées'],
