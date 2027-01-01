@@ -1,6 +1,6 @@
 import { DatePipe } from '@angular/common';
 import { httpResource } from '@angular/common/http';
-import { Component, computed, effect, input, linkedSignal, output, signal, viewChild } from '@angular/core';
+import { afterNextRender, Component, computed, effect, inject, Injector, input, linkedSignal, output, signal, viewChild } from '@angular/core';
 import {
   centersSchema,
   foodDrivesSchema,
@@ -20,7 +20,7 @@ import { StartPreparation } from '../preparation/start-preparation.js';
       <div class="flex flex-wrap items-center justify-between gap-4">
         <h2 id="food-drives-title" class="text-2xl font-extrabold text-base-content">Collectes</h2>
         <div class="flex flex-wrap gap-3">
-          @if (!creating() && !editing() && !correcting()) {
+          @if (!formOpen()) {
             <button
               class="btn fd-btn border-slate-300 bg-base-100 text-primary hover:border-primary hover:bg-base-200"
               type="button"
@@ -29,7 +29,7 @@ import { StartPreparation } from '../preparation/start-preparation.js';
               Actualiser
             </button>
           }
-          @if (canCreate() && !creating() && !editing() && !correcting()) {
+          @if (canCreate() && !formOpen()) {
             <button class="btn btn-primary fd-btn" type="button" (click)="create()">
               Créer une collecte
             </button>
@@ -80,7 +80,7 @@ import { StartPreparation } from '../preparation/start-preparation.js';
                 <button
                   class="link min-h-[2.75rem] max-w-full min-w-0 [overflow-wrap:anywhere] text-left text-xl font-extrabold text-primary disabled:opacity-50"
                   type="button"
-                  [disabled]="editing() || creating() || correcting()"
+                  [disabled]="formOpen()"
                   [attr.aria-pressed]="selectedId() === drive.id"
                   (click)="select(drive.id)"
                 >
@@ -125,7 +125,7 @@ import { StartPreparation } from '../preparation/start-preparation.js';
           <div class="flex flex-wrap items-start justify-between gap-4 border-b border-base-300 pb-4">
             <div class="grid min-w-0 gap-1">
               <div class="flex flex-wrap items-center gap-3">
-                <h2 id="selected-title" class="max-w-full min-w-0 [overflow-wrap:anywhere] text-2xl font-extrabold text-base-content">
+                <h2 id="selected-title" tabindex="-1" class="max-w-full min-w-0 [overflow-wrap:anywhere] text-2xl font-extrabold text-base-content">
                   {{ drive.name }} — suivi des centres
                 </h2>
                 <span [class]="statusBadge[drive.status]">
@@ -136,9 +136,17 @@ import { StartPreparation } from '../preparation/start-preparation.js';
               <p class="fd-num text-base text-slate-700">
                 Du {{ drive.startDay | date: 'dd/MM/yyyy' }} au {{ drive.endDay | date: 'dd/MM/yyyy' }}
               </p>
+              <div role="status">
+                @if (hasStarted()) {
+                  <p class="fd-alert-ok flex items-center gap-2 text-base">
+                    <span aria-hidden="true">✓</span>
+                    <span>La collecte a démarré. Les centres peuvent peser.</span>
+                  </p>
+                }
+              </div>
             </div>
 
-            @if (!editing() && canEdit()) {
+            @if (!formOpen() && canEdit()) {
               <button
                 class="btn btn-primary fd-btn"
                 type="button"
@@ -182,6 +190,10 @@ import { StartPreparation } from '../preparation/start-preparation.js';
               [drive]="drive"
               [actions]="actions.hasValue() ? actions.value() : undefined"
               [lists]="surveyedLists()"
+              [isBusy]="editing() || correcting()"
+              (started)="foodDriveStarted()"
+              (refused)="refresh()"
+              (formActive)="starting.set($event)"
             />
             @if (storeLists.error()) {
               <div class="fd-alert-error grid gap-3 sm:flex sm:items-center sm:justify-between" role="alert">
@@ -278,7 +290,7 @@ import { StartPreparation } from '../preparation/start-preparation.js';
 
           <fd-admin-stores
             [foodDriveId]="drive.id"
-            [canCorrect]="canCorrect()"
+            [canCorrect]="canCorrect() && !starting()"
             [lists]="surveyedLists()"
             (corrected)="refresh()"
             (refused)="actions.reload()"
@@ -301,9 +313,15 @@ export class AdminFoodDrives {
   protected readonly editing = linkedSignal(() => { this.selectedId(); return false; });
   protected readonly creating = linkedSignal(() => { this.selectedId(); return false; });
   protected readonly correcting = linkedSignal(() => { this.selectedId(); return false; });
+  protected readonly starting = linkedSignal(() => { this.selectedId(); return false; });
+  protected readonly hasStarted = linkedSignal(() => { this.selectedId(); return false; });
+  /** One form at a time: nothing else can change the food drive meanwhile. */
+  protected readonly formOpen = computed(() =>
+    this.editing() || this.creating() || this.correcting() || this.starting());
+  private readonly injector = inject(Injector);
   private readonly adminStores = viewChild(AdminStores);
   private readonly syncFormActive = effect(() =>
-    this.formActive.emit(this.editing() || this.creating() || this.correcting()),
+    this.formActive.emit(this.formOpen()),
   );
   protected readonly message = signal('');
   protected readonly selected = computed(() => this.foodDrives.hasValue()
@@ -350,7 +368,7 @@ export class AdminFoodDrives {
     return id === undefined ? undefined : { url: `/api/food-drives/${encodeURIComponent(id)}/${part}`, timeout: 15_000 };
   }
   protected select(id: string): void {
-    if (this.editing() || this.creating() || this.correcting()) return;
+    if (this.formOpen()) return;
     this.editing.set(false);
     this.creating.set(false);
     this.message.set('');
@@ -358,7 +376,7 @@ export class AdminFoodDrives {
     this.selectionChanged.emit(id);
   }
   protected create(): void {
-    if (!this.canCreate() || this.editing() || this.creating() || this.correcting()) return;
+    if (!this.canCreate() || this.formOpen()) return;
     this.selectedId.set(undefined);
     this.selectionChanged.emit(undefined);
     this.editing.set(false);
@@ -371,6 +389,11 @@ export class AdminFoodDrives {
     this.storeLists.reload();
     this.centers.reload();
     this.adminStores()?.reload();
+  }
+  protected foodDriveStarted(): void {
+    this.hasStarted.set(true);
+    this.refresh();
+    afterNextRender(() => document.getElementById('selected-title')?.focus(), { injector: this.injector });
   }
   protected saved(): void {
     this.editing.set(false);

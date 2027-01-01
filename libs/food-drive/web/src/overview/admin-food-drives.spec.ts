@@ -304,4 +304,41 @@ describe('the administrator follows food drives', () => {
     expect(button('Spring')?.disabled).toBe(false);
   });
 
+
+  it('closes the other actions during the confirmation, then says that the food drive started', async () => {
+    fixture.componentRef.setInput('canCreate', true);
+    const store = { id: 'store-1', name: 'Market', address: { street: '1 rue', postalCode: '00100', city: 'Town' }, centerId: 'north' };
+    const rice = { id: 'rice', code: 'D000214', name: 'Riz long', productFamilyId: 'grains' };
+    const second = { ...drive, id: 'drive-2', name: 'Spring' };
+    await answer('/api/food-drives', [drive, second]);
+    button('Autumn')!.click(); await tick();
+    await answer('/api/food-drives/drive/possible-actions', { foodDrive: ['edit', 'correct-store-answer', 'start'], centers: [] });
+    await answer('/api/food-drives/drive/products-before-start', [rice]);
+    await answer('/api/food-drives/drive/stores', [{ ...store, status: 'participates', weighings: 0, kilograms: 0 }]);
+    flushAdminStores();
+    await answer('/api/food-drives/drive/store-lists', []);
+    await answer('/api/food-drives/drive/centers', []);
+    expect(button('Corriger la réponse')).toBeDefined();
+
+    button('Démarrer la collecte')!.click(); await tick();
+    await answer('/api/food-drives/drive/products-before-start', [rice]);
+    for (const name of ['Créer une collecte', 'Actualiser', 'Modifier la collecte', 'Corriger la réponse']) {
+      expect(button(name), name).toBeUndefined();
+    }
+    expect(button('Spring')!.disabled).toBe(true);
+
+    button('Oui, démarrer')!.click(); await tick();
+    await answer('/api/food-drives/drive/start', null, 204);
+    await answer('/api/food-drives', [{ ...drive, status: 'running' }, second]);
+    await answer('/api/food-drives/drive/possible-actions', { foodDrive: [], centers: [] });
+    await answer('/api/food-drives/drive/store-lists', []);
+    await answer('/api/food-drives/drive/centers', [{ id: 'north', name: 'North', completed: false, weighings: 0, kilograms: 0, history: [] }]);
+    flushAdminStores();
+    await tick();
+
+    expect(page.textContent).toContain('La collecte a démarré. Les centres peuvent peser.');
+    expect(document.activeElement?.id).toBe('selected-title');
+    expect(page.textContent).not.toContain('Prochaine étape');
+    expect(button('Spring')!.disabled).toBe(false);
+  });
 });
