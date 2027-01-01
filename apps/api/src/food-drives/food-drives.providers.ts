@@ -1,6 +1,8 @@
 import type { Provider } from '@nestjs/common';
 import {
   ApproveClosure,
+  CreateFoodDrive,
+  EditFoodDrive,
   EventBus,
   ForceCenterCompletion,
   ListPendingCenters,
@@ -18,7 +20,7 @@ import {
   PrismaStoreListValidationRepository,
   PrismaStoreParticipationRepository,
 } from '@food-drive/food-drive-infrastructure';
-import { type Database, SystemClock } from '@food-drive/shared-infrastructure';
+import { type Database, RandomIds, SystemClock } from '@food-drive/shared-infrastructure';
 import { DATABASE } from '../database.js';
 
 export const FOOD_DRIVE_READER = Symbol('FoodDriveReader');
@@ -51,6 +53,22 @@ export const foodDrivesProviders: Provider[] = [
     provide: FOOD_DRIVE_READER,
     inject: [DATABASE],
     useFactory: (database: Database) => new PrismaFoodDriveReader(database),
+  },
+  {
+    provide: CreateFoodDrive,
+    inject: [DATABASE],
+    useFactory: (database: Database) =>
+      new CreateFoodDrive(new PrismaFoodDriveRepository(database), new RandomIds(), clock),
+  },
+  {
+    provide: EditFoodDrive,
+    inject: [DATABASE],
+    useFactory: (database: Database) =>
+      new EditFoodDrive(
+        new PrismaFoodDriveTransaction(database),
+        new PrismaFoodDriveRepository(database),
+        clock,
+      ),
   },
   {
     provide: ListPendingCenters,
