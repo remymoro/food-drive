@@ -61,6 +61,10 @@ nobody can put elsewhere is weighed as an "other" product, ready before the star
 A weighing keeps the code and the family that the product has when it arrives, not when it was
 scanned. Both are the same as long as the rule above holds.
 
+A food drive that is reopened after its products changed would give a new weighing the family of
+today, not the one of its year. Nothing can change a product yet, so this cannot happen. It has
+to be settled before rule 56 brings these actions.
+
 ## What the website says of the data
 
 The page `/donnees-conservees` says what the code keeps. The association still has to approve
