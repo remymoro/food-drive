@@ -14,8 +14,10 @@ beforeAll(async () => {
   test = await createTestDatabase();
   await test.query(`
     INSERT INTO directory.center VALUES ('north', 'North'), ('south', 'South');
-    INSERT INTO directory.store VALUES
-      ('market', 'Market', 'north'), ('corner', 'Corner', 'north'), ('plaza', 'Plaza', 'south');`);
+    INSERT INTO directory.store (id, name, center_id, street, postal_code, city) VALUES
+      ('market', 'Market', 'north', '1 Main Street', '00100', 'Lowtown'),
+      ('corner', 'Corner', 'north', '2 Main Street', '00100', 'Lowtown'),
+      ('plaza', 'Plaza', 'south', '3 Main Street', '00100', 'Lowtown');`);
   const create = new CreateAccount(
     new PrismaAccountRepository(test.database),
     new Argon2PasswordHasher(),
@@ -156,8 +158,8 @@ describe('a correction of an answer', () => {
 
 describe('the stores that have not answered', () => {
   const silent = (login: Login) => send(login, 'GET', `${DRIVE}/unanswered-stores`);
-  const corner = { id: 'corner', name: 'Corner', centerId: 'north' };
-  const plaza = { id: 'plaza', name: 'Plaza', centerId: 'south' };
+  const corner = { id: 'corner', name: 'Corner', address: { street: '2 Main Street', postalCode: '00100', city: 'Lowtown' }, centerId: 'north' };
+  const plaza = { id: 'plaza', name: 'Plaza', address: { street: '3 Main Street', postalCode: '00100', city: 'Lowtown' }, centerId: 'south' };
 
   it('are its own for a center, and all of them for the administrator', async () => {
     await answer('north', 'market', { participates: false });

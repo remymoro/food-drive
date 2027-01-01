@@ -1,5 +1,5 @@
 import type { Viewer } from "@food-drive/food-drive-application";
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { PrismaFoodDriveReader } from "./index.js";
 import { useTwoServers } from "./testing/two-servers.js";
 
@@ -61,6 +61,7 @@ beforeEach(async () => {
 const market = {
   id: "market",
   name: "Market",
+  address: { street: "1 Main Street", postalCode: "00100", city: "Lowtown" },
   centerId: "north",
   status: "participates",
   weighings: 1,
@@ -69,6 +70,7 @@ const market = {
 const corner = {
   id: "corner",
   name: "Corner",
+  address: { street: "2 Main Street", postalCode: "00100", city: "Lowtown" },
   centerId: "north",
   status: "declines",
   weighings: 0,
@@ -77,6 +79,7 @@ const corner = {
 const plaza = {
   id: "plaza",
   name: "Plaza",
+  address: { street: "3 Main Street", postalCode: "00100", city: "Lowtown" },
   centerId: "south",
   status: "participates",
   weighings: 1,
@@ -265,6 +268,33 @@ describe("the products", () => {
 
   it.each(["D000215", "D00021", "%"])("are never guessed: %j is unknown", async (code) => {
     await expect(read().product(code)).rejects.toMatchObject({ code: "product-not-found" });
+  });
+});
+
+describe("two stores with the same name", () => {
+  const uptown = { street: "45 Lime Street", postalCode: "00200", city: "Uptown" };
+  beforeEach(() =>
+    test.current.query(`INSERT INTO directory.store
+      (id, name, center_id, street, postal_code, city)
+      VALUES ('twin', 'Market', 'north', '45 Lime Street', '00200', 'Uptown')`),
+  );
+  afterEach(() => test.current.query("DELETE FROM directory.store WHERE id = 'twin'"));
+  const addressesIn = (stores: { name: string; address: object }[]) =>
+    stores.filter(({ name }) => name === "Market").map(({ address }) => address);
+
+  it("are told apart by their address, always in the same order", async () => {
+    await test.current.query("UPDATE food_drive.food_drive SET status = 'preparation'");
+    const silent = await read().unansweredStores(north, "drive-2028");
+    await servers.here.declare.execute({
+      foodDriveId,
+      centerId: "north",
+      storeId: "twin",
+      participates: true,
+      declaredBy: "x",
+    });
+
+    expect(addressesIn(silent)).toEqual([market.address, uptown]);
+    expect(addressesIn(await read().stores(north, foodDriveId))).toEqual([market.address, uptown]);
   });
 });
 

@@ -5,13 +5,17 @@ INSERT INTO directory.center (id, name) VALUES
   ('demo-east', 'Centre Est (démo)')
 ON CONFLICT DO NOTHING;
 
-INSERT INTO directory.store (id, name, center_id) VALUES
-  ('demo-market', 'Marché du Centre (démo)', 'demo-north'),
-  ('demo-corner', 'Épicerie des Halles (démo)', 'demo-north'),
-  ('demo-plaza', 'Supermarché du Pont (démo)', 'demo-south'),
-  ('demo-station', 'Supérette de la Gare (démo)', 'demo-south'),
-  ('demo-shop', 'Boutique du Moulin (démo)', 'demo-east')
-ON CONFLICT DO NOTHING;
+-- Two stores have the same name, as it happens: only the address tells them apart.
+INSERT INTO directory.store (id, name, center_id, street, postal_code, city) VALUES
+  ('demo-market', 'Marché du Centre (démo)', 'demo-north', '3 place de la Halle', '00100', 'Ville-Basse'),
+  ('demo-corner', 'Épicerie des Halles (démo)', 'demo-north', '18 rue du Four', '00100', 'Ville-Basse'),
+  ('demo-corner-uptown', 'Épicerie des Halles (démo)', 'demo-north', '45 rue des Tilleuls', '00200', 'Ville-Haute'),
+  ('demo-plaza', 'Supermarché du Pont (démo)', 'demo-south', '12 avenue du Pont', '00300', 'Port-Neuf'),
+  ('demo-station', 'Supérette de la Gare (démo)', 'demo-south', '1 place de la Gare', '00300', 'Port-Neuf'),
+  ('demo-shop', 'Boutique du Moulin (démo)', 'demo-east', '7 chemin du Moulin', '00400', 'Val-Fleuri')
+-- A database loaded before the addresses receives them.
+ON CONFLICT (id) DO UPDATE SET
+  street = excluded.street, postal_code = excluded.postal_code, city = excluded.city;
 
 INSERT INTO directory.product_family (id, name) VALUES
   ('demo-canned', 'Conserves (démo)'),

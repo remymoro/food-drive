@@ -12,9 +12,11 @@ beforeAll(async () => {
   await test.query(`
     INSERT INTO directory.center (id, name) VALUES
       ('north', 'North'), ('south', 'South'), ('east', 'East');
-    INSERT INTO directory.store (id, name, center_id) VALUES
-      ('market', 'Market', 'north'), ('corner', 'Corner', 'north'),
-      ('plaza', 'Plaza', 'south'), ('shop', 'Shop', 'east');
+    INSERT INTO directory.store (id, name, center_id, street, postal_code, city) VALUES
+      ('market', 'Market', 'north', '1 Main Street', '00100', 'Lowtown'),
+      ('corner', 'Corner', 'north', '2 Main Street', '00100', 'Lowtown'),
+      ('plaza', 'Plaza', 'south', '3 Main Street', '00100', 'Lowtown'),
+      ('shop', 'Shop', 'east', '4 Main Street', '00100', 'Lowtown');
     INSERT INTO directory.product_family (id, name) VALUES ('canned', 'Canned');`);
 });
 afterAll(async () => {

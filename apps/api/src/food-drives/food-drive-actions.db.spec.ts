@@ -15,7 +15,8 @@ beforeAll(async () => {
   test = await createTestDatabase();
   await test.query(`
     INSERT INTO directory.center VALUES ('north', 'North'), ('south', 'South');
-    INSERT INTO directory.store VALUES ('market', 'Market', 'north');
+    INSERT INTO directory.store (id, name, center_id, street, postal_code, city) VALUES
+      ('market', 'Market', 'north', '1 Main Street', '00100', 'Lowtown');
     INSERT INTO food_drive.food_drive
       (id, name, year, start_day, end_day, status, closure_requested)
       VALUES ('drive', 'Drive', 2020, '2020-02-05', '2099-03-15', 'preparation', false);

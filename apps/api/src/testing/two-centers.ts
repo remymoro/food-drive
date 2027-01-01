@@ -24,9 +24,10 @@ export function useTwoCenters() {
     const { test } = context;
     await test.query(`
       INSERT INTO directory.center VALUES ('north', 'North'), ('south', 'South');
-      INSERT INTO directory.store VALUES
-        ('store-north', 'Store north', 'north'), ('store-south', 'Store south', 'south'),
-        ('silent-north', 'Silent north', 'north');
+      INSERT INTO directory.store (id, name, center_id, street, postal_code, city) VALUES
+        ('store-north', 'Store north', 'north', '1 Main Street', '00100', 'Lowtown'),
+        ('store-south', 'Store south', 'south', '2 Main Street', '00100', 'Lowtown'),
+        ('silent-north', 'Silent north', 'north', '3 Main Street', '00100', 'Lowtown');
       INSERT INTO directory.product_family VALUES ('rice', 'Rice');
       INSERT INTO food_drive.food_drive
         (id, name, year, start_day, end_day, status, closure_requested)

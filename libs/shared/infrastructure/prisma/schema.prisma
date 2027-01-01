@@ -206,10 +206,13 @@ model Center {
 }
 
 model Store {
-  id       String @id
-  name     String
-  centerId String @map("center_id")
-  center   Center @relation(fields: [centerId], references: [id], onDelete: Restrict)
+  id         String @id
+  name       String
+  centerId   String @map("center_id")
+  street     String
+  postalCode String @map("postal_code")
+  city       String
+  center     Center @relation(fields: [centerId], references: [id], onDelete: Restrict)
 
   @@map("store")
   @@schema("directory")
