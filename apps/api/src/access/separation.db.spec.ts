@@ -119,6 +119,10 @@ const CHANGING_ANOTHER_CENTER: Record<string, { body?: unknown; status?: number;
     body: { participates: false, reason: 'Not mine' },
     answer: 'not-allowed',
   },
+  'POST /api/food-drives/:foodDriveId/stores/:storeId/reassignment': {
+    body: { toCenterId: 'south' },
+    answer: 'not-allowed',
+  },
 };
 
 /** A new weighing needs a new id. */

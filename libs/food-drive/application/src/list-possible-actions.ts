@@ -17,8 +17,17 @@ import type { StoreListValidationRepository } from './ports/store-list-validatio
 import type { StoreParticipationRepository } from './ports/store-participation.repository.js';
 import type { Viewer } from './viewer.js';
 
-/** What the administrator does to the whole food drive. */
-export type FoodDriveAction = 'edit' | 'correct-store-answer' | 'start' | 'approve-closure' | 'reopen';
+/**
+ * What the administrator does to the whole food drive. For a store, it says that this is the
+ * right moment: one store may still be refused, for a reason of its own.
+ */
+export type FoodDriveAction =
+  | 'edit'
+  | 'correct-store-answer'
+  | 'reassign-store'
+  | 'start'
+  | 'approve-closure'
+  | 'reopen';
 
 /** What is done for one center: by itself, or by the administrator. */
 export type CenterAction =
@@ -90,6 +99,7 @@ export class ListPossibleActions {
     return possible({
       edit: () => foodDrive.assertInPreparation(),
       'correct-store-answer': () => foodDrive.assertInPreparation(),
+      'reassign-store': () => foodDrive.assertInPreparation(),
       start: () => {
         copy().start({ hasParticipatingStore }, now);
         FoodDriveCatalog.freeze({ foodDriveId: foodDrive.id, products }, now);

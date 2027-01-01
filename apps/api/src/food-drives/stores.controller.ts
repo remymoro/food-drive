@@ -5,7 +5,7 @@ import { hasExactly, readTexts } from '../read-texts.js';
 import { CurrentCenter, type SignedInCenter } from './current-center.js';
 import { type Actions, FOOD_DRIVE_ACTIONS } from './food-drives.providers.js';
 
-/** Which stores take part, settled before the start. */
+/** Which stores take part, and with which center. */
 @Controller('api/food-drives/:foodDriveId')
 export class StoresController {
   constructor(@Inject(FOOD_DRIVE_ACTIONS) private readonly actions: Actions) {}
@@ -65,6 +65,25 @@ export class StoresController {
       participates,
       ...readTexts({ reason }, 'reason'),
       correctedBy: accountId,
+    });
+  }
+
+  /** Another center takes care of the store, for this food drive only. */
+  @ForAdministrator()
+  @Post('stores/:storeId/reassignment')
+  @HttpCode(204)
+  reassign(
+    @CurrentAccount() { accountId }: SignedInAccount,
+    @Param('foodDriveId') foodDriveId: string,
+    @Param('storeId') storeId: string,
+    @Body() body: unknown,
+  ): Promise<void> {
+    const { toCenterId } = readTexts(body, 'toCenterId');
+    return this.actions.reassign.execute({
+      foodDriveId,
+      storeId,
+      toCenterId,
+      reassignedBy: accountId,
     });
   }
 }

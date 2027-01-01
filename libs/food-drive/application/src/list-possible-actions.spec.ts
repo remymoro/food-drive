@@ -76,6 +76,13 @@ async function world() {
           reason,
           correctedBy: 'x',
         }),
+      'reassign-store': () =>
+        app.reassign.execute({
+          foodDriveId,
+          storeId: 'corner',
+          toCenterId: 'south',
+          reassignedBy: 'x',
+        }),
       start: () => app.start.execute(foodDriveId),
       'approve-closure': () => app.approve.execute({ foodDriveId, approvedBy: 'x' }),
       reopen: () => app.reopen.execute({ foodDriveId, reason, reopenedBy: 'x' }),
