@@ -41,6 +41,15 @@ const SCAN = 'Visez le code-barres avec la douchette, ou tapez le code puis « S
       </section>
     } @else {
       <div class="grid gap-6">
+        <p
+          id="weighing-message"
+          role="status"
+          class="rounded-xl border-2 p-4 text-lg"
+          [class]="messageClass[message().kind]"
+        >
+          {{ message().text }}
+        </p>
+
         @if (!isInDoubt()) {
           <form class="grid gap-3" (submit)="submit($event)" autocomplete="off">
             <p class="text-base font-bold text-primary">
@@ -70,7 +79,7 @@ const SCAN = 'Visez le code-barres avec la douchette, ou tapez le code puis « S
                   <span class="absolute top-1/2 right-5 -translate-y-1/2 text-2xl text-slate-700" aria-hidden="true">kg</span>
                 }
               </div>
-              <button class="btn btn-primary h-20 px-8 text-xl font-bold" type="submit">
+              <button class="btn btn-primary h-16 w-full px-8 text-xl font-bold sm:h-20 sm:w-auto" type="submit">
                 {{ product() ? 'Ajouter' : 'Suivant' }}
               </button>
             </div>
@@ -85,15 +94,6 @@ const SCAN = 'Visez le code-barres avec la douchette, ou tapez le code puis « S
             }
           </form>
         }
-
-        <p
-          id="weighing-message"
-          role="status"
-          class="rounded-xl border-2 p-4 text-lg"
-          [class]="messageClass[message().kind]"
-        >
-          {{ message().text }}
-        </p>
 
         <section class="grid gap-3" aria-labelledby="lot-title">
           <h3 id="lot-title" class="text-xl font-extrabold text-base-content">Ce lot</h3>
@@ -213,7 +213,7 @@ export class WeighingEntry {
     if (product === undefined) {
       this.say(
         'error',
-        `Ce code n’est pas dans la liste de la collecte. Reçu : « ${typed} ». Scannez à nouveau. Si cela continue, appelez le responsable.`,
+        `Ce code n’est pas dans la liste de la collecte. Reçu\u00a0:\u00a0«\u00a0${typed}\u00a0». Scannez à nouveau. Si cela continue, appelez le responsable.`,
       );
       return;
     }

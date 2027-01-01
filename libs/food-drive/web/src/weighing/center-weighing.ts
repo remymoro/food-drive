@@ -1,14 +1,15 @@
 import { httpResource } from '@angular/common/http';
-import { Component, computed, effect, input, linkedSignal, output, signal } from '@angular/core';
+import { Component, computed, effect, input, linkedSignal, output, signal, viewChild } from '@angular/core';
 import { possibleActionsSchema, productsSchema, storesSchema, type FoodDriveView, type StoreView } from '@food-drive/food-drive-contract';
 import { StoreIdentity } from '../participation/store-identity.js';
 import { StorePicker } from './store-picker.js';
+import { StoreWeighings } from './store-weighings.js';
 import { WeighingEntry } from './weighing-entry.js';
 
 /** What a center weighs, one store at a time. */
 @Component({
   selector: 'fd-center-weighing',
-  imports: [StoreIdentity, StorePicker, WeighingEntry],
+  imports: [StoreIdentity, StorePicker, StoreWeighings, WeighingEntry],
   template: `
     <section class="fd-card grid gap-6 p-5 sm:p-6" aria-labelledby="center-food-drive-title">
       <h2 id="center-food-drive-title" tabindex="-1" class="border-b border-base-300 pb-4 text-xl font-extrabold text-base-content">
@@ -45,15 +46,14 @@ import { WeighingEntry } from './weighing-entry.js';
           >
             Changer de magasin
           </button>
+          <div class="basis-full" role="alert">
+            @if (isBlocked()) {
+              <p class="fd-alert-error text-base">
+                Ce lot n’est pas enregistré. Enregistrez-le, ou retirez ses produits, avant de changer de magasin.
+              </p>
+            }
+          </div>
         </div>
-        <div role="alert">
-          @if (isBlocked()) {
-            <p class="fd-alert-error text-base">
-              Ce lot n’est pas enregistré. Enregistrez-le, ou retirez ses produits, avant de changer de magasin.
-            </p>
-          }
-        </div>
-
         @if (canWeigh()) {
           @if (products.hasValue()) {
             <fd-weighing-entry
@@ -61,7 +61,7 @@ import { WeighingEntry } from './weighing-entry.js';
               [store]="store"
               [products]="products.value()"
               (pending)="setPending($event)"
-              (recorded)="stores.reload()"
+              (recorded)="weighings()?.reload()"
               (anotherStore)="leaveStore()"
             />
           } @else if (products.error()) {
@@ -79,6 +79,12 @@ import { WeighingEntry } from './weighing-entry.js';
             <p class="text-base text-slate-700" role="status">Chargement des produits…</p>
           }
         }
+        <fd-store-weighings
+          [foodDriveId]="foodDrive().id"
+          [storeId]="store.id"
+          [products]="products.hasValue() ? products.value() : []"
+          [canCancel]="canCancel()"
+        />
       } @else if (stores.error()) {
         <div class="fd-alert-error grid gap-3 sm:flex sm:items-center sm:justify-between" role="alert">
           <p>Impossible de charger vos magasins.</p>
@@ -119,6 +125,8 @@ export class CenterWeighing {
     this.actions.hasValue() ? (this.actions.value().centers[0]?.actions ?? []) : [],
   );
   protected readonly canWeigh = computed(() => this.centerActions().includes('weigh'));
+  protected readonly canCancel = computed(() => this.centerActions().includes('cancel-weighing'));
+  protected readonly weighings = viewChild(StoreWeighings);
   protected readonly participating = computed(() =>
     this.stores.hasValue() ? this.stores.value().filter(({ status }) => status === 'participates') : [],
   );
