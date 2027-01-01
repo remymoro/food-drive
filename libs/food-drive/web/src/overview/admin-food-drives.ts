@@ -8,7 +8,7 @@ import {
   storeListsSchema,
   type FoodDriveView,
 } from '@food-drive/food-drive-contract';
-import { FoodDriveForm } from './food-drive-form.js';
+import { FoodDriveForm } from '../preparation/food-drive-form.js';
 
 @Component({
   selector: 'fd-admin-food-drives',
