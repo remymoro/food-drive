@@ -68,3 +68,31 @@ test('a failed collection read can be retried without signing in again', async (
   await expect(page.getByText('Impossible de charger les collectes.')).toHaveCount(0);
   await expect(page.getByText(`Connecté : ${OFFICE}`)).toBeVisible();
 });
+
+test('navigation keeps an edit form open and long names stay within the grid at every width', async ({ page }) => {
+  await page.goto('/connexion');
+  await signIn(page, OFFICE);
+  await page.getByRole('button', { name: 'Créer une collecte' }).click();
+  const longName = 'CollecteAlimentaireExceptionnelleDeFinDAnneePourLesCentresDuDepartement2035';
+  await page.getByLabel('Nom de la collecte').fill(longName);
+  await page.getByLabel('Premier jour').fill('2035-10-01');
+  await page.getByLabel('Dernier jour').fill('2035-10-03');
+  await page.getByRole('button', { name: 'Enregistrer', exact: true }).click();
+  await page.getByRole('button', { name: longName, exact: true }).click();
+
+  await page.getByRole('button', { name: 'Modifier la collecte' }).click();
+  await page.getByLabel('Nom de la collecte').fill(`${longName}-modifiee`);
+  const collectesLink = page.getByRole('navigation', { name: 'Navigation de l’administration' }).getByRole('link', { name: 'Collectes' });
+  await expect(collectesLink).toHaveAttribute('aria-disabled', 'true');
+  await collectesLink.click({ force: true });
+  await expect(page.getByLabel('Nom de la collecte')).toHaveValue(`${longName}-modifiee`);
+  await page.getByRole('button', { name: 'Annuler', exact: true }).click();
+
+  for (const width of [375, 768, 1024, 1280]) {
+    await page.setViewportSize({ width, height: 812 });
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(overflow).toBe(0);
+  }
+});
