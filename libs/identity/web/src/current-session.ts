@@ -1,5 +1,5 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
-import { inject, Injectable, signal } from '@angular/core';
+import { DOCUMENT, inject, Injectable, signal } from '@angular/core';
 import { type SessionBody, sessionSchema } from '@food-drive/identity-contract';
 import { firstValueFrom } from 'rxjs';
 
@@ -12,8 +12,16 @@ export class CurrentSession {
   private readonly http = inject(HttpClient);
   private readonly current = signal<SessionBody | undefined>(undefined);
   private isKnown = false;
+  /** The other tabs of this browser: they all share one session. */
+  private readonly otherTabs = new BroadcastChannel('session');
 
   readonly account = this.current.asReadonly();
+
+  constructor() {
+    // Opening the page again forgets everything that belonged to the previous account.
+    const { location } = inject(DOCUMENT);
+    this.otherTabs.onmessage = () => location.reload();
+  }
 
   /**
    * Asks the API once, when the page opens or after a sign-in: the session may also have
@@ -36,6 +44,15 @@ export class CurrentSession {
   async signIn(login: string, password: string): Promise<void> {
     await firstValueFrom(this.http.post('/api/session', { login, password }, LONGEST_WAIT));
     this.isKnown = false;
+    this.otherTabs.postMessage('changed');
+  }
+
+  /** Rejects when the API did not answer: the session may then still be open. */
+  async signOut(): Promise<void> {
+    await firstValueFrom(this.http.delete('/api/session', LONGEST_WAIT));
+    this.current.set(undefined);
+    this.isKnown = true;
+    this.otherTabs.postMessage('changed');
   }
 
   private async ask(): Promise<SessionBody | undefined> {

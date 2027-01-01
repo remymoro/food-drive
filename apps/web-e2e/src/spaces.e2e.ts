@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
-import { NORTH, OFFICE, PASSWORD } from './accounts.js';
+import { NORTH, OFFICE } from './accounts.js';
 import { checkAccessibility } from './check-accessibility.js';
+import { signIn } from './sign-in.js';
 
 for (const { login, space, title, other } of [
   { login: OFFICE, space: '/admin', title: 'Administration', other: '/centre' },
@@ -9,9 +10,7 @@ for (const { login, space, title, other } of [
   test(`${login} arrives in ${space}, and stays there`, async ({ page }) => {
     await page.goto(space);
     await expect(page).toHaveURL('/connexion');
-    await page.getByLabel('Identifiant').fill(login);
-    await page.getByLabel('Mot de passe').fill(PASSWORD);
-    await page.getByRole('button', { name: 'Se connecter' }).click();
+    await signIn(page, login);
     await expect(page).toHaveURL(space);
     await expect(page.getByRole('heading', { name: title })).toBeVisible();
     await checkAccessibility(page);

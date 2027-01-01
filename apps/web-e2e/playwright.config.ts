@@ -12,6 +12,8 @@ export default defineConfig({
     baseURL: WEB_ORIGIN,
     locale: 'fr-FR',
     trace: 'retain-on-failure',
+    // Like a real browser, which keeps the last pages in memory for the back button.
+    launchOptions: { ignoreDefaultArgs: ['--disable-back-forward-cache'] },
   },
   webServer: {
     command: 'npx nx run web:serve',
