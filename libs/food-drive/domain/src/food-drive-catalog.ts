@@ -40,7 +40,8 @@ export class FoodDriveCatalog {
     return FoodDriveCatalog.restore({
       foodDriveId,
       frozenAt: now.toISOString(),
-      products: [...products],
+      // Nothing more than these three: a name given along is not part of the picture.
+      products: products.map(({ id, code, familyId }) => ({ id, code, familyId })),
     });
   }
 

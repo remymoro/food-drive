@@ -10,7 +10,7 @@ export {
   DeclareStoreParticipation,
   type DeclareStoreParticipationCommand,
 } from './participation/declare-store-participation.js';
-export type { Directory } from './ports/directory.js';
+export type { Directory, DirectoryProduct } from './ports/directory.js';
 export { EditFoodDrive, type EditFoodDriveCommand } from './preparation/edit-food-drive.js';
 export { EventBus } from './event-bus.js';
 export type { EventPublisher } from './ports/event-publisher.js';
@@ -46,6 +46,7 @@ export {
   type RemoveStoreDuringFoodDriveCommand,
 } from './participation/remove-store-during-food-drive.js';
 export { ReopenCenter, type ReopenCenterCommand } from './closing/reopen-center.js';
+export { ListProductsBeforeStart } from './preparation/list-products-before-start.js';
 export { StartFoodDrive } from './preparation/start-food-drive.js';
 export type { StoreListValidationRepository } from './ports/store-list-validation.repository.js';
 export type { StoreParticipationRepository } from './ports/store-participation.repository.js';

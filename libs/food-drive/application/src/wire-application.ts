@@ -26,6 +26,7 @@ import { RemoveStoreDuringFoodDrive } from './participation/remove-store-during-
 import { ReopenCenter } from './closing/reopen-center.js';
 import { ReopenFoodDrive } from './closing/reopen-food-drive.js';
 import { RequestClosure } from './closing/request-closure.js';
+import { ListProductsBeforeStart } from './preparation/list-products-before-start.js';
 import { StartFoodDrive } from './preparation/start-food-drive.js';
 import type { StoreListValidationRepository } from './ports/store-list-validation.repository.js';
 import type { StoreParticipationRepository } from './ports/store-participation.repository.js';
@@ -77,6 +78,7 @@ export function wireApplication({
     pending: new ListPendingCenters(drives, lists, directory),
     correct: new CorrectStoreAnswer(transaction, drives, stores, directory, clock),
     reassign: new ReassignStore(transaction, drives, stores, directory, clock),
+    productsBeforeStart: new ListProductsBeforeStart(drives, directory),
     start: new StartFoodDrive(transaction, drives, stores, catalogs, directory, clock, events),
     add: new AddStoreDuringFoodDrive(
       transaction,
