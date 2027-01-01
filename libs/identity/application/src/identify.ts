@@ -21,6 +21,8 @@ export class Identify {
       return undefined;
     }
     const account = await this.accounts.findById(session.accountId);
-    return account && { accountId: account.id, login: account.login.value };
+    return account?.isActive
+      ? { accountId: account.id, login: account.login.value }
+      : undefined;
   }
 }

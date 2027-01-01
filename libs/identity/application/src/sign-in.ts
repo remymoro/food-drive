@@ -30,7 +30,7 @@ export class SignIn {
     const account = login && (await this.accounts.findByLogin(login));
     const password = Password.typed(command.password);
     const isRight = await this.hasher.verify(password, account?.passwordHash);
-    if (!account || !isRight) {
+    if (!account?.isActive || !isRight) {
       await this.attempts.markFailed(attempt.id);
       throw new DomainError('sign-in-refused', 'The login or the password is wrong.');
     }

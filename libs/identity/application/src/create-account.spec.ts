@@ -20,7 +20,7 @@ describe('CreateAccount', () => {
     expect(await create.execute({ login: 'Agen', password: 'correct horse' })).toBe('account-1');
 
     expect(accounts.all()).toEqual([
-      { id: 'account-1', login: 'agen', passwordHash: 'hash of correct horse' },
+      { id: 'account-1', login: 'agen', passwordHash: 'hash of correct horse', active: true },
     ]);
   });
 

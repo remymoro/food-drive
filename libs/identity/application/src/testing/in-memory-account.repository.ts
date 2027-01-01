@@ -13,6 +13,12 @@ export class InMemoryAccountRepository implements AccountRepository {
     this.#rows.push(row);
   }
 
+  async save(account: Account): Promise<void> {
+    const row = account.toSnapshot();
+    const index = this.#rows.findIndex(({ id }) => id === row.id);
+    this.#rows[index] = row;
+  }
+
   async findById(id: string): Promise<Account | undefined> {
     const row = this.#rows.find((other) => other.id === id);
     return row && Account.restore(row);
