@@ -5,6 +5,7 @@ import { createServer, type AddressInfo } from 'node:net';
 import { createTestDatabase, type TestDatabase } from '@food-drive/shared-infrastructure/testing';
 import { afterAll, afterEach, beforeAll, expect, it } from 'vitest';
 
+const PUBLIC_ORIGIN = 'https://food-drive.example';
 let test: TestDatabase;
 let running: ChildProcess | undefined;
 
@@ -37,7 +38,7 @@ function start(environment: Record<string, string>): { program: ChildProcess; sa
 }
 
 it('refuses to start without its settings', async () => {
-  const { program, said } = start({});
+  const { program, said } = start({ PUBLIC_ORIGIN });
 
   const [exitCode] = await once(program, 'exit');
 
@@ -48,7 +49,7 @@ it('refuses to start without its settings', async () => {
 it('refuses to start when the database does not let it in, without showing the password', async () => {
   const wrong = new URL(test.url);
   wrong.password = randomUUID();
-  const { program, said } = start({ DATABASE_URL: wrong.toString(), PORT: await freePort() });
+  const { program, said } = start({ DATABASE_URL: wrong.toString(), PORT: await freePort(), PUBLIC_ORIGIN });
 
   const [exitCode] = await once(program, 'exit');
 
@@ -58,11 +59,17 @@ it('refuses to start when the database does not let it in, without showing the p
 
 it('answers on this machine, then stops when asked', async () => {
   const PORT = await freePort();
-  const { program, said } = start({ DATABASE_URL: test.url, PORT });
+  const { program, said } = start({ DATABASE_URL: test.url, PORT, PUBLIC_ORIGIN });
 
   await expect.poll(said, { timeout: 10_000 }).toContain(`Listening on 127.0.0.1, port ${PORT}\n`);
   const response = await fetch(`http://127.0.0.1:${PORT}/api/health`);
   expect([response.status, await response.json()]).toEqual([200, { status: 'ok' }]);
+
+  const signOutFrom = async (origin: string) =>
+    (await fetch(`http://127.0.0.1:${PORT}/api/session`, { method: 'DELETE', headers: { origin } }))
+      .status;
+  expect(await signOutFrom(PUBLIC_ORIGIN)).toBe(204);
+  expect(await signOutFrom(`http://127.0.0.1:${PORT}`)).toBe(403);
 
   program.kill('SIGTERM');
   // At once: an open connection would keep the program alive for some more time.
@@ -72,7 +79,7 @@ it('answers on this machine, then stops when asked', async () => {
 
 it('believes the proxies that the settings announce', async () => {
   const PORT = await freePort();
-  const { said } = start({ DATABASE_URL: test.url, PORT, TRUSTED_PROXY_HOPS: '1' });
+  const { said } = start({ DATABASE_URL: test.url, PORT, PUBLIC_ORIGIN, TRUSTED_PROXY_HOPS: '1' });
   await expect.poll(said, { timeout: 10_000 }).toContain('Listening on');
   const failFrom = async (address: string) => {
     const { status } = await fetch(`http://127.0.0.1:${PORT}/api/session`, {

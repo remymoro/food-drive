@@ -13,6 +13,8 @@ import { sessionProviders } from './session/session.providers.js';
 
 export interface ApiOptions {
   database: Database;
+  /** The address of our own pages, as browsers show it. */
+  publicOrigin: string;
   /** How many proxies of ours stand in front: 0 when browsers talk to the API directly. */
   trustedProxyHops?: number;
   /** Controllers added to those of the API. */
@@ -25,6 +27,7 @@ class ApiModule {}
 /** The whole API, ready to listen. The tests and the program start the same one. */
 export async function createApi({
   database,
+  publicOrigin,
   trustedProxyHops = 0,
   controllers = [],
   logger = ['error', 'warn', 'log'],
@@ -47,6 +50,6 @@ export async function createApi({
   });
   // Only our own proxies are believed when they say where a request comes from.
   api.set('trust proxy', trustedProxyHops);
-  protect(api);
+  protect(api, publicOrigin);
   return api;
 }

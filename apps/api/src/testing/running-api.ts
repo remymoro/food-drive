@@ -16,7 +16,12 @@ export function useRunningApi(options: () => Partial<ApiOptions> = () => ({})) {
   let api: Awaited<ReturnType<typeof createApi>>;
   let address = '';
   beforeAll(async () => {
-    api = await createApi({ database: openDatabase(NOWHERE), logger, ...options() });
+    api = await createApi({
+      database: openDatabase(NOWHERE),
+      publicOrigin: 'https://food-drive.example',
+      logger,
+      ...options(),
+    });
     await api.listen(0, '127.0.0.1');
     address = `http://127.0.0.1:${(api.getHttpServer().address() as AddressInfo).port}`;
   });

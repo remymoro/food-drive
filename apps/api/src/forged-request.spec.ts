@@ -26,7 +26,11 @@ class TrialController {
   }
 }
 
-const { call } = useRunningApi(() => ({ controllers: [TrialController] }));
+const OURS = 'https://food-drive.example';
+const { call } = useRunningApi(() => ({
+  controllers: [TrialController],
+  publicOrigin: OURS,
+}));
 const send = async (method: string, headers: Record<string, string>) => {
   const response = await call('/api/trial', { method, headers });
   return response.status;
@@ -40,10 +44,17 @@ describe.each(['POST', 'DELETE'])('a %s that changes something', (method) => {
     ['another site', { 'sec-fetch-site': 'cross-site' }],
     ['a neighbour under the same domain', { 'sec-fetch-site': 'same-site' }],
     ['another site, in an old browser', { origin: 'https://elsewhere.example' }],
+    ['our name without encryption', { origin: 'http://food-drive.example' }],
+    ['our name on another port', { origin: 'https://food-drive.example:8443' }],
+    ['a name that starts like ours', { origin: 'https://food-drive.example.elsewhere.example' }],
+    [
+      'another site that invents the host',
+      { origin: 'https://elsewhere.example', 'x-forwarded-host': 'elsewhere.example' },
+    ],
     ['a page that hides where it is', { origin: 'null' }],
     [
       'another site that pretends with its origin',
-      { 'sec-fetch-site': 'cross-site', origin: 'http://127.0.0.1' },
+      { 'sec-fetch-site': 'cross-site', origin: OURS },
     ],
   ])('is refused from %s', async (_, headers) => {
     expect(await send(method, headers)).toBe(403);
@@ -52,21 +63,13 @@ describe.each(['POST', 'DELETE'])('a %s that changes something', (method) => {
 
   it.each([
     ['our own pages', { 'sec-fetch-site': 'same-origin' }],
+    ['our own pages, in an old browser', { origin: OURS }],
     ['the person alone, without any page', { 'sec-fetch-site': 'none' }],
     ['a tool that is not a browser', {}],
   ])('is accepted from %s', async (_, headers) => {
     expect(await send(method, headers)).toBeLessThan(300);
     expect(reached).toBe(true);
   });
-});
-
-it('is accepted from our own pages in an old browser', async () => {
-  const response = await call('/api/trial');
-  const { origin } = new URL(response.url);
-  reached = false;
-
-  expect(await send('POST', { origin })).toBe(201);
-  expect(reached).toBe(true);
 });
 
 it('lets every site ask to read: the cookie stays behind and the answer is hidden', async () => {
