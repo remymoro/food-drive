@@ -21,7 +21,7 @@ import { StoreIdentity } from '../participation/store-identity.js';
           }
         </div>
         <div class="flex flex-wrap gap-3">
-          <button class="btn btn-primary fd-btn" type="button" (click)="chosen.emit(store.id)">
+          <button class="btn btn-primary fd-btn" type="button" (click)="chosen.emit(store)">
             Oui, c’est ce magasin
           </button>
           <button
@@ -59,7 +59,7 @@ import { StoreIdentity } from '../participation/store-identity.js';
                 class="btn btn-primary fd-btn w-full"
                 type="button"
                 [attr.aria-describedby]="'pick-' + store.id"
-                (click)="canWeigh() ? ask(store.id) : chosen.emit(store.id)"
+                (click)="canWeigh() ? ask(store.id) : chosen.emit(store)"
               >
                 {{ canWeigh() ? 'Peser pour ce magasin' : 'Voir ses pesées' }}
               </button>
@@ -73,7 +73,7 @@ import { StoreIdentity } from '../participation/store-identity.js';
 export class StorePicker {
   readonly stores = input.required<readonly StoreView[]>();
   readonly canWeigh = input(false);
-  readonly chosen = output<string>();
+  readonly chosen = output<StoreView>();
 
   private readonly injector = inject(Injector);
   private readonly candidateId = signal<string | undefined>(undefined);

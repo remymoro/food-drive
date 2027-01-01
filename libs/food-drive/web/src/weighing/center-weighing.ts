@@ -1,13 +1,14 @@
 import { httpResource } from '@angular/common/http';
-import { Component, computed, effect, input, linkedSignal, output } from '@angular/core';
-import { possibleActionsSchema, storesSchema, type FoodDriveView } from '@food-drive/food-drive-contract';
+import { Component, computed, effect, input, linkedSignal, output, signal } from '@angular/core';
+import { possibleActionsSchema, productsSchema, storesSchema, type FoodDriveView, type StoreView } from '@food-drive/food-drive-contract';
 import { StoreIdentity } from '../participation/store-identity.js';
 import { StorePicker } from './store-picker.js';
+import { WeighingEntry } from './weighing-entry.js';
 
 /** What a center weighs, one store at a time. */
 @Component({
   selector: 'fd-center-weighing',
-  imports: [StoreIdentity, StorePicker],
+  imports: [StoreIdentity, StorePicker, WeighingEntry],
   template: `
     <section class="fd-card grid gap-6 p-5 sm:p-6" aria-labelledby="center-food-drive-title">
       <h2 id="center-food-drive-title" tabindex="-1" class="border-b border-base-300 pb-4 text-xl font-extrabold text-base-content">
@@ -31,7 +32,54 @@ import { StorePicker } from './store-picker.js';
         </p>
       }
 
-      @if (stores.error()) {
+      @if (chosen(); as store) {
+        <div class="flex flex-wrap items-center justify-between gap-4 rounded-xl border-2 border-primary bg-[#e8f1fa] p-4">
+          <div>
+            <p class="text-base text-slate-700">{{ canWeigh() ? 'Vous pesez pour' : 'Pesées de' }}</p>
+            <fd-store-identity [name]="store.name" [address]="store.address" />
+          </div>
+          <button
+            class="btn fd-btn border-slate-300 bg-base-100 text-primary hover:border-primary hover:bg-base-200"
+            type="button"
+            (click)="leaveStore()"
+          >
+            Changer de magasin
+          </button>
+        </div>
+        <div role="alert">
+          @if (isBlocked()) {
+            <p class="fd-alert-error text-base">
+              Ce lot n’est pas enregistré. Enregistrez-le, ou retirez ses produits, avant de changer de magasin.
+            </p>
+          }
+        </div>
+
+        @if (canWeigh()) {
+          @if (products.hasValue()) {
+            <fd-weighing-entry
+              [foodDriveId]="foodDrive().id"
+              [store]="store"
+              [products]="products.value()"
+              (pending)="setPending($event)"
+              (recorded)="stores.reload()"
+              (anotherStore)="leaveStore()"
+            />
+          } @else if (products.error()) {
+            <div class="fd-alert-error grid gap-3 sm:flex sm:items-center sm:justify-between" role="alert">
+              <p>Impossible de charger la liste des produits.</p>
+              <button
+                class="btn fd-btn border-error bg-base-100 text-error hover:bg-red-100"
+                type="button"
+                (click)="products.reload()"
+              >
+                Réessayer les produits
+              </button>
+            </div>
+          } @else {
+            <p class="text-base text-slate-700" role="status">Chargement des produits…</p>
+          }
+        }
+      } @else if (stores.error()) {
         <div class="fd-alert-error grid gap-3 sm:flex sm:items-center sm:justify-between" role="alert">
           <p>Impossible de charger vos magasins.</p>
           <button
@@ -48,22 +96,8 @@ import { StorePicker } from './store-picker.js';
         <p class="rounded-xl border border-base-300 p-5 text-base text-slate-700">
           Aucun de vos magasins ne participe à cette collecte.
         </p>
-      } @else if (chosen(); as store) {
-        <div class="flex flex-wrap items-center justify-between gap-4 rounded-xl border-2 border-primary bg-[#e8f1fa] p-4">
-          <div>
-            <p class="text-base text-slate-700">{{ canWeigh() ? 'Vous pesez pour' : 'Pesées de' }}</p>
-            <fd-store-identity [name]="store.name" [address]="store.address" />
-          </div>
-          <button
-            class="btn fd-btn border-slate-300 bg-base-100 text-primary hover:border-primary hover:bg-base-200"
-            type="button"
-            (click)="leaveStore()"
-          >
-            Changer de magasin
-          </button>
-        </div>
       } @else {
-        <fd-store-picker [stores]="participating()" [canWeigh]="canWeigh()" (chosen)="chosenId.set($event)" />
+        <fd-store-picker [stores]="participating()" [canWeigh]="canWeigh()" (chosen)="chosen.set($event)" />
       }
     </section>
   `,
@@ -79,6 +113,8 @@ export class CenterWeighing {
   });
   protected readonly stores = httpResource(() => this.request('stores'), { parse: storesSchema.parse });
 
+  protected readonly products = httpResource(() => this.request('products'), { parse: productsSchema.parse });
+
   private readonly centerActions = computed(() =>
     this.actions.hasValue() ? (this.actions.value().centers[0]?.actions ?? []) : [],
   );
@@ -86,13 +122,13 @@ export class CenterWeighing {
   protected readonly participating = computed(() =>
     this.stores.hasValue() ? this.stores.value().filter(({ status }) => status === 'participates') : [],
   );
-  protected readonly chosenId = linkedSignal(() => {
+  /** Kept as it was chosen: a lot in progress does not depend on another read. */
+  protected readonly chosen = linkedSignal(() => {
     this.foodDriveId();
-    return undefined as string | undefined;
+    return undefined as StoreView | undefined;
   });
-  protected readonly chosen = computed(() =>
-    this.participating().find(({ id }) => id === this.chosenId()),
-  );
+  private readonly hasPending = signal(false);
+  protected readonly isBlocked = signal(false);
   private readonly syncFocused = effect(() => this.focused.emit(this.chosen() !== undefined));
 
   reload(): void {
@@ -100,8 +136,20 @@ export class CenterWeighing {
     this.stores.reload();
   }
 
+  /** A lot that is not recorded belongs to its store: it is finished before another one. */
   protected leaveStore(): void {
-    this.chosenId.set(undefined);
+    this.isBlocked.set(this.hasPending());
+    if (!this.hasPending()) {
+      this.chosen.set(undefined);
+      this.reload();
+    }
+  }
+
+  protected setPending(isPending: boolean): void {
+    this.hasPending.set(isPending);
+    if (!isPending) {
+      this.isBlocked.set(false);
+    }
   }
 
   private request(part: string): { url: string; timeout: number } {
