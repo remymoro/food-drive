@@ -81,6 +81,12 @@ describe('a center', () => {
     expect(await complete('north', { reason: 'The store was closed' })).toEqual(DONE);
   });
 
+  it('is not done because it sent a list instead of a reason', async () => {
+    expect(await complete('north', [])).toEqual(refused(400, 'request-invalid'));
+
+    expect((await weigh(randomUUID()))[0]).toBe(200);
+  });
+
   it('asks for the closure when it is the last one', async () => {
     await complete('north');
     await complete('south');
