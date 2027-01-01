@@ -5,6 +5,7 @@ import type {
   FoodDriveView,
   ProductFamilyView,
   StoreView,
+  UnansweredStoreView,
   Viewer,
   WeighingView,
 } from '@food-drive/food-drive-application';
@@ -39,6 +40,15 @@ export class FoodDrivesController {
     @Param('foodDriveId') foodDriveId: string,
   ): Promise<StoreView[]> {
     return this.reader.stores(viewer, foodDriveId);
+  }
+
+  @SignedIn()
+  @Get('food-drives/:foodDriveId/unanswered-stores')
+  unansweredStores(
+    @CurrentViewer() viewer: Viewer,
+    @Param('foodDriveId') foodDriveId: string,
+  ): Promise<UnansweredStoreView[]> {
+    return this.reader.unansweredStores(viewer, foodDriveId);
   }
 
   @SignedIn()

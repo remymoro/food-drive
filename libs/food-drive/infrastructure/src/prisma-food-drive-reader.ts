@@ -4,6 +4,7 @@ import type {
   FoodDriveView,
   ProductFamilyView,
   StoreView,
+  UnansweredStoreView,
   Totals,
   Viewer,
   WeighingView,
@@ -56,6 +57,18 @@ export class PrismaFoodDriveReader implements FoodDriveReader {
         status,
         ...(totals.get(storeId) ?? NOTHING),
       }))
+      .sort(byName);
+  }
+
+  async unansweredStores(viewer: Viewer, foodDriveId: string): Promise<UnansweredStoreView[]> {
+    await this.assertFoodDrive(foodDriveId);
+    const answered = await this.participations.findByFoodDrive(foodDriveId);
+    const rows = await connectionOf(this.database).store.findMany({
+      where: { id: { notIn: answered.map(({ storeId }) => storeId) } },
+    });
+    return rows
+      .filter(({ centerId }) => sees(viewer, centerId))
+      .map(({ id, name, centerId }) => ({ id, name, centerId }))
       .sort(byName);
   }
 
