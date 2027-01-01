@@ -157,4 +157,18 @@ describe('the administrator follows food drives', () => {
     expect(page.textContent).not.toContain('Collecte enregistrée');
   });
 
+  it.each([
+    ['food-drive-year-taken', 'Une collecte existe déjà pour cette année.'],
+    ['food-drive-start-in-past', 'Le premier jour ne peut pas être dans le passé.'],
+    ['unknown-refusal', 'L’enregistrement a été refusé.'],
+  ])('explains a clear API refusal: %s', async (code, message) => {
+    fixture.componentRef.setInput('canCreate', true);
+    await answer('/api/food-drives', []);
+    button('Créer')!.click(); await tick();
+    await fill('Autumn', '2027-10-01', '2027-10-03');
+    await answer('/api/food-drives', { code }, 422);
+    expect(page.textContent).toContain(message);
+    expect(page.textContent).not.toContain('pas pu être confirmé');
+  });
+
 });

@@ -82,6 +82,8 @@ export class FoodDriveForm {
 
 function explainRefusal(error: unknown): string {
   const messages: Record<string, string> = {
+    'food-drive-year-taken': 'Une collecte existe déjà pour cette année.',
+    'food-drive-start-in-past': 'Le premier jour ne peut pas être dans le passé.',
     'food-drive-name-required': 'Écrivez le nom de la collecte.',
     'food-drive-name-too-long': 'Le nom doit contenir au plus 100 caractères.',
     'calendar-day-invalid': 'Vérifiez les dates de la collecte.',
@@ -92,5 +94,8 @@ function explainRefusal(error: unknown): string {
     'request-invalid': 'Vérifiez les informations de la collecte.',
   };
   if (error instanceof HttpErrorResponse && messages[error.error?.code]) return messages[error.error.code];
+  if (error instanceof HttpErrorResponse && error.status >= 400 && error.status < 500 && error.status !== 408) {
+    return 'L’enregistrement a été refusé. Vos informations restent ici.';
+  }
   return 'L’enregistrement n’a pas pu être confirmé. Vos informations restent ici. Vérifiez la liste avant de réessayer.';
 }
