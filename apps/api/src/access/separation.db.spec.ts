@@ -12,6 +12,7 @@ const FOR_ANOTHER_CENTER: Record<string, number> = {
   '/api/health': 200,
   '/api/session': 200,
   '/api/product-families': 200,
+  '/api/centers': 200,
   '/api/food-drives': 200,
   '/api/food-drives/:foodDriveId/products': 200,
   '/api/food-drives/:foodDriveId/products/:code': 404,

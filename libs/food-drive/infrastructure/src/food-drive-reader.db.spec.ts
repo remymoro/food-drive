@@ -134,6 +134,20 @@ describe("the stores of a food drive", () => {
   });
 });
 
+describe("the names of the centers", () => {
+  it("are all there for the administrator, even without any store in a food drive", async () => {
+    expect(await read().centerNames(administrator)).toEqual([
+      { id: "east", name: "East" },
+      { id: "north", name: "North" },
+      { id: "south", name: "South" },
+    ]);
+  });
+
+  it("are only its own for a center", async () => {
+    expect(await read().centerNames(south)).toEqual([{ id: "south", name: "South" }]);
+  });
+});
+
 describe("the centers of a food drive", () => {
   const event = { at: NOW };
 

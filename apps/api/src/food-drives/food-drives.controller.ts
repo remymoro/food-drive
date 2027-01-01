@@ -1,5 +1,6 @@
 import { Controller, Get, Inject, Param } from '@nestjs/common';
 import type {
+  CenterNameView,
   CenterView,
   FoodDriveReader,
   FoodDriveView,
@@ -23,6 +24,12 @@ export class FoodDrivesController {
   @Get('food-drives')
   foodDrives(): Promise<FoodDriveView[]> {
     return this.reader.foodDrives();
+  }
+
+  @SignedIn()
+  @Get('centers')
+  centerNames(@CurrentViewer() viewer: Viewer): Promise<CenterNameView[]> {
+    return this.reader.centerNames(viewer);
   }
 
   @SignedIn()

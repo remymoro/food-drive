@@ -43,6 +43,7 @@ export type { WeighingRepository } from './ports/weighing.repository.js';
 export { ValidateStoreList, type ValidateStoreListCommand } from './participation/validate-store-list.js';
 export type {
   AddressView,
+  CenterNameView,
   CenterView,
   FoodDriveReader,
   FoodDriveView,

@@ -1,5 +1,6 @@
 import type {
   AddressView,
+  CenterNameView,
   CenterView,
   FoodDriveReader,
   FoodDriveView,
@@ -87,6 +88,14 @@ export class PrismaFoodDriveReader implements FoodDriveReader {
       }))
       .filter(({ centerId }) => sees(viewer, centerId))
       .sort(byNameThenAddress);
+  }
+
+  async centerNames(viewer: Viewer): Promise<CenterNameView[]> {
+    const rows = await connectionOf(this.database).center.findMany();
+    return rows
+      .filter(({ id }) => sees(viewer, id))
+      .map(({ id, name }) => ({ id, name }))
+      .sort(byName);
   }
 
   async centers(viewer: Viewer, foodDriveId: string): Promise<CenterView[]> {
