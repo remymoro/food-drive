@@ -2,7 +2,39 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { BASKET_STORE, type Basket, type BasketStore } from './basket-store.js';
 import { CenterWeighing } from './center-weighing.js';
+
+/** What a real computer does, without a disk. The real one is tried in apps/web-e2e. */
+class InMemoryBasketStore implements BasketStore {
+  readonly kept = new Map<string, Basket>();
+  isBroken = false;
+  /** Set when another tab holds the basket: calling it gives the turn back. */
+  otherTab: { leave: () => void } | undefined;
+
+  async open(key: string, onBusy: () => void) {
+    if (this.otherTab) {
+      const { otherTab } = this;
+      const left = new Promise<void>((resolve) => (otherTab.leave = resolve));
+      onBusy();
+      await left;
+    }
+    const kept = this.kept;
+    const isBroken = () => this.isBroken;
+    return {
+      get basket() {
+        return kept.get(key);
+      },
+      async keep(basket: Basket | undefined) {
+        if (isBroken()) {
+          throw new Error('The disk is full.');
+        }
+        if (basket) kept.set(key, basket);
+        else kept.delete(key);
+      },
+    };
+  }
+}
 
 const drive = {
   id: 'drive', name: 'Winter', startDay: '2027-01-10', endDay: '2027-01-12',
@@ -22,6 +54,7 @@ let api: HttpTestingController;
 let fixture: ComponentFixture<CenterWeighing>;
 let page: HTMLElement;
 let focused: boolean[];
+let computer: InMemoryBasketStore;
 const tick = async () => { await new Promise((resolve) => setTimeout(resolve)); fixture.detectChanges(); };
 const text = () => page.textContent!.replace(/\s+/g, ' ');
 const button = (name: string) =>
@@ -30,22 +63,36 @@ const answer = async (path: string, body: object | null, status = 200) => {
   api.expectOne(`/api/food-drives/drive/${path}`).flush(body, { status, statusText: 'test' });
   await tick();
 };
-async function open(stores: object[] = [MARKET], actions = ['weigh', 'cancel-weighing', 'complete']) {
+async function open(stores: object[] = [MARKET], actions = ['weigh', 'cancel-weighing', 'complete'], owner = 'account') {
   fixture.componentRef.setInput('foodDrive', drive);
+  fixture.componentRef.setInput('owner', owner);
   await tick();
   await answer('possible-actions', { foodDrive: [], centers: [{ id: 'north', actions }] });
   await answer('stores', stores);
   await answer('products', [RICE, MILK]);
 }
 
-beforeEach(() => {
-  TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
+function openPage() {
+  TestBed.configureTestingModule({
+    providers: [provideHttpClient(), provideHttpClientTesting(), { provide: BASKET_STORE, useValue: computer }],
+  });
   api = TestBed.inject(HttpTestingController);
   fixture = TestBed.createComponent(CenterWeighing);
   focused = [];
   fixture.componentInstance.focused.subscribe((value) => focused.push(value));
   page = fixture.nativeElement;
   document.body.append(page);
+}
+/** The browser was closed, or the page left: only the computer remembers. */
+function openPageAgain() {
+  page.remove();
+  TestBed.resetTestingModule();
+  openPage();
+}
+
+beforeEach(() => {
+  computer = new InMemoryBasketStore();
+  openPage();
 });
 afterEach(() => { try { api.verify(); } finally { page.remove(); TestBed.resetTestingModule(); } });
 
@@ -195,7 +242,7 @@ describe('a lot', () => {
     expect(text()).toContain('Passage n° 1 enregistré');
   });
 
-  it('keeps the lot on the screen after a refusal, and sends it as a new one', async () => {
+  it('keeps the lot on the screen after a refusal, and sends the same one again', async () => {
     await weigh('D000214', '12');
     await click('Enregistrer ce lot (1 produit)');
     const first = sent();
@@ -206,7 +253,7 @@ describe('a lot', () => {
     expect(text()).toContain('12 kg');
     await click('Enregistrer ce lot (1 produit)');
     const second = sent();
-    expect(second.request.url).not.toBe(first.request.url);
+    expect(second.request.url).toBe(first.request.url);
     second.flush({ number: 1 });
     await tick();
     await answer('stores/market/weighings', []);
@@ -216,6 +263,120 @@ describe('a lot', () => {
     button('Changer de magasin')!.focus();
     document.activeElement!.dispatchEvent(new KeyboardEvent('keydown', { key: 'D', bubbles: true }));
     expect(document.activeElement).toBe(field());
+  });
+});
+
+describe('a lot that is left before it is recorded', () => {
+  const field = () => page.querySelector<HTMLInputElement>('#weighing-field')!;
+  const enter = async (typed: string) => {
+    field().value = typed;
+    field().form!.requestSubmit();
+    await tick();
+  };
+  const click = async (name: string) => { button(name)!.click(); await tick(); };
+  const sent = () => api.expectOne(({ url }) => url.startsWith('/api/food-drives/drive/stores/market/weighings/'));
+  const start = async () => {
+    await open();
+    await click('Peser pour ce magasin');
+    await click('Oui, c’est ce magasin');
+    await answer('stores/market/weighings', []);
+  };
+
+  it('comes back with its store, its lines and its identity', async () => {
+    await start();
+    await enter('D000214');
+    await enter('12,3');
+    await enter('D000418');
+    await enter('7');
+    expect(text()).toContain('Gardé sur cet ordinateur');
+    const { weighingId } = [...computer.kept.values()][0]!;
+
+    openPageAgain();
+    await open();
+    await answer('stores/market/weighings', []);
+    expect(text()).toContain('Voici le lot que vous aviez commencé.');
+    expect(text()).toContain('Vous pesez pour');
+    expect(focused.at(-1)).toBe(true);
+    await click('Enregistrer ce lot (2 produits)');
+    const request = sent();
+    expect(request.request.url).toContain(weighingId);
+    expect(request.request.body).toEqual({
+      lines: [{ productId: 'rice', kilograms: 12.3 }, { productId: 'milk', kilograms: 7 }],
+    });
+    request.flush({ number: 1 });
+    await tick();
+    await answer('stores/market/weighings', []);
+
+    // Recorded: nothing comes back, neither here nor after another opening.
+    expect(computer.kept.size).toBe(0);
+    await click('D’un autre magasin');
+    await answer('possible-actions', { foodDrive: [], centers: [{ id: 'north', actions: ['weigh'] }] });
+    await answer('stores', [MARKET]);
+    await click('Peser pour ce magasin');
+    await click('Oui, c’est ce magasin');
+    await answer('stores/market/weighings', []);
+    expect(text()).toContain('Rien pour l’instant. Chaque produit pesé');
+  });
+
+  it('does not change any more once it was sent, even after the browser was closed', async () => {
+    await start();
+    await enter('D000214');
+    await enter('12');
+    await click('Enregistrer ce lot (1 produit)');
+    const first = sent().request.url;
+
+    openPageAgain();
+    // The entries were closed meanwhile: the server may still have kept this lot.
+    await open([MARKET], []);
+    await answer('stores/market/weighings', []);
+    expect(text()).toContain('Ce lot a été envoyé, mais sa réponse s’est perdue.');
+    expect(field()).toBeNull();
+    await click('Réessayer d’enregistrer ce lot');
+    const second = sent();
+    expect(second.request.url).toBe(first);
+    second.flush({ number: 4 });
+    await tick();
+    await answer('stores/market/weighings', []);
+    expect(text()).toContain('Passage n° 4 enregistré');
+  });
+
+  it('stays hidden from another account of the same computer', async () => {
+    await start();
+    await enter('D000214');
+    await enter('12');
+    openPageAgain();
+    await open([MARKET], ['weigh'], 'another-account');
+    expect(text()).toContain('De quel magasin viennent les dons ?');
+    expect(computer.kept.size).toBe(1);
+  });
+
+  it('never says that it is kept when it is not', async () => {
+    computer.isBroken = true;
+    await start();
+    await enter('D000214');
+    await enter('12');
+    expect(text()).not.toContain('Gardé sur cet ordinateur');
+    expect(text()).toContain('Cet ordinateur ne peut pas garder ce lot');
+    // It can still be recorded.
+    await click('Enregistrer ce lot (1 produit)');
+    sent().flush({ number: 1 });
+    await tick();
+    await answer('stores/market/weighings', []);
+    expect(text()).toContain('Passage n° 1 enregistré');
+  });
+
+  it('is weighed in one tab at a time', async () => {
+    computer.otherTab = { leave: () => undefined };
+    await open();
+    expect(text()).toContain('Une pesée est déjà ouverte dans un autre onglet');
+    expect(button('Peser pour ce magasin')).toBeUndefined();
+    await click('Voir ses pesées');
+    await answer('stores/market/weighings', []);
+    expect(field()).toBeNull();
+    computer.otherTab.leave();
+    await tick();
+    expect(text()).not.toContain('autre onglet');
+    expect(field()).not.toBeNull();
   });
 });
 

@@ -116,6 +116,7 @@ async function weighAsACenter(page: Page): Promise<void> {
   await scan('7');
   await expect(page.getByLabel('Scannez un produit')).toBeFocused();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  await keepsTheLot(page, scan);
 
   // The server keeps the lot, but its answer never comes back.
   const record = /\/weighings\/[0-9a-f-]{36}$/;
@@ -141,4 +142,48 @@ async function weighAsACenter(page: Page): Promise<void> {
 
   await page.getByRole('button', { name: 'D’un autre magasin' }).click();
   await expect(page.getByRole('heading', { name: 'De quel magasin viennent les dons ?' })).toBeVisible();
+}
+
+/** With the real storage and the real tabs of a browser: no unit test has them. */
+async function keepsTheLot(page: Page, scan: (typed: string) => Promise<void>): Promise<void> {
+  const kept = page.getByText('Gardé sur cet ordinateur');
+  await expect(kept).toBeVisible();
+  await page.reload();
+  await expect(page.getByText('Voici le lot que vous aviez commencé.')).toBeVisible();
+  await expect(page.getByText('12,3 kg')).toBeVisible();
+  await page.goBack();
+  await page.goForward();
+  await expect(page.getByText('12,3 kg')).toBeVisible();
+  await checkAccessibility(page);
+
+  // The network stops while the page is open: a new product is still known, and still kept.
+  await page.context().setOffline(true);
+  await scan('D000527');
+  await scan('5');
+  await expect(page.getByRole('button', { name: 'Enregistrer ce lot (3 produits)' })).toBeVisible();
+  await expect(kept).toBeVisible();
+  await page.context().setOffline(false);
+
+  // Another tab waits for its turn, then finds the lot.
+  const otherTab = await page.context().newPage();
+  await otherTab.goto(page.url());
+  await expect(otherTab.getByText('Une pesée est déjà ouverte dans un autre onglet')).toBeVisible();
+  const address = page.url();
+  await page.goto('/donnees-conservees');
+  await expect(page.getByText('Le lot en cours de pesée')).toBeVisible();
+  await expect(otherTab.getByText('12,3 kg')).toBeVisible();
+  await otherTab.close();
+  await page.goto(address);
+  await expect(page.getByText('12,3 kg')).toBeVisible();
+
+  // A full disk: the screen never says that the lot is kept.
+  await page.evaluate(() => {
+    const put = IDBObjectStore.prototype.put;
+    IDBObjectStore.prototype.put = () => { throw new DOMException('Full', 'QuotaExceededError'); };
+    Object.assign(window, { repair: () => (IDBObjectStore.prototype.put = put) });
+  });
+  await page.getByRole('button', { name: /^Retirer Petits pots/ }).click();
+  await expect(page.getByText('Cet ordinateur ne peut pas garder ce lot')).toBeVisible();
+  await expect(kept).toHaveCount(0);
+  await page.evaluate(() => (window as unknown as { repair: () => void }).repair());
 }

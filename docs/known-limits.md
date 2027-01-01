@@ -65,6 +65,19 @@ change in between. Nothing can change a product until rule 56, which has to sett
 
 Every product of the directory goes in: none can be turned off until rule 56.
 
+## A lot that is weighed and not recorded yet
+
+It is kept on the computer that weighs, in the storage of the browser, and it comes back there.
+Another computer of the same center does not see it: a center has one account and may use several
+computers. Signing out does not erase it, since it may be the only trace of what was weighed.
+Erasing the data of the browser does, and so may a private window.
+
+Weighing goes on without the network while the page is open. A page that is closed or reloaded
+meanwhile only opens again once the network is back. The lot is still there.
+
+It was tried in Chromium: closing the page, going back, no network, a storage that refuses, two
+tabs. A power cut, Firefox and Safari were not tried.
+
 ## What the website says of the data
 
 The page `/donnees-conservees` says what the code keeps. The association still has to approve

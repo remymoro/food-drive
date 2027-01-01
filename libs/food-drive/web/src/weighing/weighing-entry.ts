@@ -1,14 +1,10 @@
 import { HttpClient } from '@angular/common/http';
-import { afterNextRender, Component, computed, DestroyRef, effect, ElementRef, inject, Injector, input, output, signal, viewChild } from '@angular/core';
-import { recordedWeighingSchema, type ProductView, type StoreView } from '@food-drive/food-drive-contract';
+import { afterNextRender, Component, computed, DestroyRef, effect, ElementRef, inject, Injector, input, type OnInit, output, signal, viewChild } from '@angular/core';
+import { recordedWeighingSchema, type ProductView } from '@food-drive/food-drive-contract';
 import { firstValueFrom } from 'rxjs';
+import type { Basket, BasketHandle, BasketLine } from './basket-store.js';
 import { explainWeighingRefusal, isRefused } from './explain-weighing-refusal.js';
 import { findProduct, readKilograms } from './read-entry.js';
-
-interface EntryLine {
-  product: ProductView;
-  kilograms: number;
-}
 
 const SCAN = 'Visez le code-barres avec la douchette, ou tapez le code puis « Suivant ».';
 
@@ -122,6 +118,16 @@ const SCAN = 'Visez le code-barres avec la douchette, ou tapez le code puis « S
             }
           </ul>
           @if (lines().length > 0) {
+            <p class="text-base font-semibold" [class]="keeping() === 'failed' ? 'text-error' : 'text-success'" role="status">
+              @switch (keeping()) {
+                @case ('kept') {
+                  <span aria-hidden="true">✓</span> Gardé sur cet ordinateur, même si la page se ferme.
+                }
+                @case ('failed') {
+                  Cet ordinateur ne peut pas garder ce lot : ne fermez pas la page avant de l’enregistrer.
+                }
+              }
+            </p>
             <p class="text-base text-slate-700">
               À l’enregistrement, chaque poids est arrondi au kilo supérieur.
             </p>
@@ -139,9 +145,11 @@ const SCAN = 'Visez le code-barres avec la douchette, ou tapez le code puis « S
     }
   `,
 })
-export class WeighingEntry {
+export class WeighingEntry implements OnInit {
   readonly foodDriveId = input.required<string>();
-  readonly store = input.required<StoreView>();
+  readonly store = input.required<Basket['store']>();
+  /** Where the lot is kept. What was left there is shown again. */
+  readonly handle = input.required<BasketHandle>();
   readonly products = input.required<readonly ProductView[]>();
   readonly recorded = output<void>();
   readonly anotherStore = output<void>();
@@ -155,14 +163,16 @@ export class WeighingEntry {
 
   protected readonly product = signal<ProductView | undefined>(undefined);
   /** The last one first: this is the one to check. */
-  protected readonly lines = signal<readonly EntryLine[]>([]);
+  protected readonly lines = signal<readonly BasketLine[]>([]);
   protected readonly message = signal<{ kind: 'hint' | 'good' | 'error'; text: string }>({ kind: 'hint', text: SCAN });
   protected readonly isSending = signal(false);
   /** The answer was lost: the very same lot must be sent again, or it could count twice. */
   protected readonly isInDoubt = signal(false);
   protected readonly recordedNumber = signal<number | undefined>(undefined);
-  /** Chosen once for a lot. The server keeps only one weighing for it. */
-  private weighingId: string | undefined;
+  /** "Kept" is only said after the disk confirmed the very last change. */
+  protected readonly keeping = signal<'waiting' | 'kept' | 'failed'>('waiting');
+  private changes = 0;
+  private weighingId = crypto.randomUUID() as string;
 
   private readonly isPending = computed(() => this.product() !== undefined || this.lines().length > 0);
   private readonly syncPending = effect(() => this.pending.emit(this.isPending()));
@@ -185,6 +195,23 @@ export class WeighingEntry {
   constructor() {
     this.focusField();
     inject(DestroyRef).onDestroy(() => (this.isGone = true));
+  }
+
+  ngOnInit(): void {
+    const { basket } = this.handle();
+    if (basket === undefined) {
+      return;
+    }
+    this.weighingId = basket.weighingId;
+    this.lines.set(basket.lines);
+    this.isInDoubt.set(basket.isInDoubt);
+    this.keeping.set('kept');
+    this.say(
+      basket.isInDoubt ? 'error' : 'hint',
+      basket.isInDoubt
+        ? 'Ce lot a été envoyé, mais sa réponse s’est perdue. Réessayez : il ne sera pas compté deux fois.'
+        : 'Voici le lot que vous aviez commencé. Scannez le produit suivant, ou enregistrez ce lot.',
+    );
   }
 
   protected submit(event: Event): void {
@@ -235,6 +262,7 @@ export class WeighingEntry {
     }
     const line = { product, kilograms };
     this.lines.update((lines) => [line, ...lines]);
+    void this.keep();
     this.product.set(undefined);
     this.say('good', `${product.name}, ${this.shown(line)} : c’est noté. Scannez le produit suivant, ou enregistrez ce lot.`);
   }
@@ -245,13 +273,14 @@ export class WeighingEntry {
     this.focusField();
   }
 
-  protected remove(line: EntryLine): void {
+  protected remove(line: BasketLine): void {
     this.lines.update((lines) => lines.filter((other) => other !== line));
+    void this.keep();
     this.say('good', `${line.product.name}, ${this.shown(line)} : retiré de ce lot.`);
     this.focusField();
   }
 
-  protected shown({ kilograms }: EntryLine): string {
+  protected shown({ kilograms }: BasketLine): string {
     return `${kilograms.toLocaleString('fr-FR', { maximumFractionDigits: 20 })} kg`;
   }
 
@@ -265,9 +294,10 @@ export class WeighingEntry {
     if (this.isSending() || this.lines().length === 0) {
       return;
     }
-    this.weighingId ??= crypto.randomUUID();
     this.isSending.set(true);
     this.say('hint', 'Enregistrement en cours…');
+    // Before it leaves: if this computer stops now, the lot comes back as it was sent.
+    await this.keep(true);
     // In the order of the scale, like the sheet of paper that it replaces.
     const lines = [...this.lines()].reverse().map(({ product, kilograms }) => ({ productId: product.id, kilograms }));
     const url = `/api/food-drives/${encodeURIComponent(this.foodDriveId())}/stores/${encodeURIComponent(this.store().id)}/weighings/${this.weighingId}`;
@@ -277,9 +307,10 @@ export class WeighingEntry {
       if (this.isGone) {
         return;
       }
-      this.weighingId = undefined;
       this.isInDoubt.set(false);
       this.lines.set([]);
+      this.weighingId = crypto.randomUUID();
+      void this.keep();
       this.recordedNumber.set(number);
       this.focus('recorded-title');
       this.recorded.emit();
@@ -288,8 +319,8 @@ export class WeighingEntry {
         return;
       }
       if (isRefused(error)) {
-        this.weighingId = undefined;
         this.isInDoubt.set(false);
+        void this.keep();
         this.say('error', `Rien n’est enregistré, ce lot reste affiché ici. ${explainWeighingRefusal(error)}`);
       } else {
         this.isInDoubt.set(true);
@@ -300,6 +331,21 @@ export class WeighingEntry {
       }
     } finally {
       this.isSending.set(false);
+    }
+  }
+
+  /** Goes on when it fails: the lot is still on the screen, which then says not to close it. */
+  private async keep(isInDoubt = false): Promise<void> {
+    const change = ++this.changes;
+    this.keeping.set('waiting');
+    const lines = this.lines();
+    const { id, name, address } = this.store();
+    const basket = { weighingId: this.weighingId, store: { id, name, address }, lines, isInDoubt };
+    const result = await this.handle()
+      .keep(lines.length > 0 ? basket : undefined)
+      .then(() => 'kept' as const, () => 'failed' as const);
+    if (change === this.changes) {
+      this.keeping.set(result);
     }
   }
 
@@ -319,7 +365,7 @@ export class WeighingEntry {
   }
 
   protected warnBeforeLeaving(event: Event): void {
-    if (this.isPending()) {
+    if (this.product() !== undefined || (this.lines().length > 0 && this.keeping() !== 'kept')) {
       event.preventDefault();
     }
   }
