@@ -33,6 +33,14 @@ describe.each([
     expect(await sessions.find('three')).toBeUndefined();
   });
 
+  it('are removed one by one, and an unknown one is no error', async () => {
+    await sessions.remove('one');
+    await sessions.remove('three');
+
+    expect(await sessions.find('one')).toBeUndefined();
+    expect(await sessions.find('two')).toEqual(later);
+  });
+
   it('are removed once they are over', async () => {
     await sessions.removeOver(session.expiresAt);
 

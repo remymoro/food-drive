@@ -1,14 +1,28 @@
-import { Body, Controller, Get, HttpCode, Inject, Ip, Post, Res } from '@nestjs/common';
-import { SignIn, type SignedInAccount } from '@food-drive/identity-application';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Headers,
+  HttpCode,
+  Inject,
+  Ip,
+  Post,
+  Res,
+} from '@nestjs/common';
+import { type SignedInAccount, SignIn, SignOut } from '@food-drive/identity-application';
 import type { Response } from 'express';
 import { CurrentAccount, Public, SignedIn } from '../access/access.js';
 import { readTexts } from '../read-texts.js';
 import { networkOf } from './network-of.js';
-import { COOKIE_OPTIONS, SESSION_COOKIE } from './session-cookie.js';
+import { COOKIE_OPTIONS, readSessionToken, SESSION_COOKIE } from './session-cookie.js';
 
 @Controller('api/session')
 export class SessionController {
-  constructor(@Inject(SignIn) private readonly signIn: SignIn) {}
+  constructor(
+    @Inject(SignIn) private readonly signIn: SignIn,
+    @Inject(SignOut) private readonly signOut: SignOut,
+  ) {}
 
   @Public()
   @Post()
@@ -16,10 +30,13 @@ export class SessionController {
   async open(
     @Body() body: unknown,
     @Ip() ip: string | undefined,
+    @Headers('cookie') cookies: string | undefined,
     @Res({ passthrough: true }) response: Response,
   ): Promise<void> {
     const { login, password } = readTexts(body, 'login', 'password');
     const session = await this.signIn.execute({ login, password, address: networkOf(ip) });
+    // The browser only keeps the new one: the session it leaves must not live on.
+    await this.end(cookies);
     response.cookie(SESSION_COOKIE, session.token, {
       ...COOKIE_OPTIONS,
       expires: session.expiresAt,
@@ -30,5 +47,24 @@ export class SessionController {
   @Get()
   read(@CurrentAccount() { login }: SignedInAccount): { login: string } {
     return { login };
+  }
+
+  /** Public, so that a session already over can also be left without an error. */
+  @Public()
+  @Delete()
+  @HttpCode(204)
+  async close(
+    @Headers('cookie') cookies: string | undefined,
+    @Res({ passthrough: true }) response: Response,
+  ): Promise<void> {
+    await this.end(cookies);
+    response.clearCookie(SESSION_COOKIE, COOKIE_OPTIONS);
+  }
+
+  private async end(cookies: string | undefined): Promise<void> {
+    const token = readSessionToken(cookies);
+    if (token !== undefined) {
+      await this.signOut.execute(token);
+    }
   }
 }
