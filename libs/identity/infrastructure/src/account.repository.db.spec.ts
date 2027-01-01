@@ -96,13 +96,16 @@ describe.each([
   });
 });
 
-it('keeps one administrator when several are added at the same instant', async () => {
+it.each([
+  ['administrator', first, 'administrator-exists'],
+  ['account of a center', agen, 'center-has-account'],
+])('keeps one %s when several are added at the same instant', async (_, account, code) => {
   const accounts = new PrismaAccountRepository(test.database);
 
   const outcomes = await Promise.all(
     Array.from({ length: 6 }, (_, turn) =>
       accounts
-        .add(Account.restore({ ...first, id: `account-${turn}`, login: `login-${turn}` }))
+        .add(Account.restore({ ...account, id: `account-${turn}`, login: `login-${turn}` }))
         .then(
           () => 'done',
           (error: { code?: string }) => error.code,
@@ -111,7 +114,8 @@ it('keeps one administrator when several are added at the same instant', async (
   );
 
   expect(outcomes.filter((outcome) => outcome === 'done')).toHaveLength(1);
-  expect(outcomes.filter((outcome) => outcome === 'administrator-exists')).toHaveLength(5);
+  expect(outcomes.filter((outcome) => outcome === code)).toHaveLength(5);
+  expect(await test.query('SELECT id FROM identity.account')).toHaveLength(1);
 });
 
 it.each([
