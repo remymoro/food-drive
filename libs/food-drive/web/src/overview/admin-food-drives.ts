@@ -41,7 +41,7 @@ import { FoodDriveForm } from '../preparation/food-drive-form.js';
             <li class="grid gap-2 rounded-lg border border-base-content p-4">
               <button class="link py-2 text-left text-xl font-bold" [disabled]="editing() || creating()"
                 [attr.aria-pressed]="selectedId() === drive.id" (click)="select(drive.id)">{{ drive.name }}</button>
-              <p>Du {{ drive.startDay | date:'dd/MM/yyyy':'UTC' }} au {{ drive.endDay | date:'dd/MM/yyyy':'UTC' }}</p>
+              <p>Du {{ drive.startDay | date:'dd/MM/yyyy' }} au {{ drive.endDay | date:'dd/MM/yyyy' }}</p>
               <p>{{ statuses[drive.status] }}</p>
               @if (drive.closureRequested) { <p class="font-bold">Clôture demandée</p> }
             </li>

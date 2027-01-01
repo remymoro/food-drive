@@ -20,6 +20,7 @@ test('the administrator creates, edits and follows a food drive with the real AP
   await page.getByLabel('Dernier jour').fill('2028-10-03');
   await page.getByRole('button', { name: 'Enregistrer', exact: true }).click();
   await expect(page.getByText('Collecte enregistrée.', { exact: true })).toBeVisible();
+  await expect(page.getByText('Du 01/10/2028 au 03/10/2028', { exact: true })).toBeVisible();
   await page.getByRole('button', { name, exact: true }).click();
   await expect(page.getByRole('heading', { name: `${name} — suivi des centres` })).toBeVisible();
   await expect(page).toHaveURL(/\/admin\/collectes\/[^/]+$/);
