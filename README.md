@@ -91,6 +91,7 @@ libs/shared/domain           the error raised when a business rule says no
 libs/shared/application      the clock port, and the fixed clock used by tests
 tools/demo-data               invented centers, stores and product families
 tools/architecture           tests that the import rules really refuse
+tools/build-cache            checks that a changed website is built again
 tools/glossary               business words, French to code
 ```
 

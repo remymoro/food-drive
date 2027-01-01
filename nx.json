@@ -12,6 +12,10 @@
     ]
   },
   "targetDefaults": {
+    "build": {
+      "cache": true,
+      "inputs": ["default", "^default"]
+    },
     "test": {
       "cache": true,
       "inputs": ["default", "^default"]

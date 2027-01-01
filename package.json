@@ -21,6 +21,7 @@
     "test": "nx run-many -t test",
     "test:database": "vitest run --config vitest.database.config.mts",
     "typecheck": "tsc -p tsconfig.json",
+    "check:build-cache": "node tools/build-cache/check.mjs",
     "lint": "nx show projects > /dev/null && eslint .",
     "db:migrate": "prisma migrate deploy",
     "db:demo": "node tools/demo-data/load.mjs"
