@@ -1,1 +1,1 @@
-export { AdminFoodDrives } from './admin-food-drives/admin-food-drives.js';
+export { AdminFoodDrives } from './overview/admin-food-drives.js';
