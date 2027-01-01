@@ -48,3 +48,36 @@ describe('a store forgotten before the start', () => {
     expect(await history()).toEqual([]);
   });
 });
+
+describe('a store that leaves after the start', () => {
+  const leave = (store?: string, body: unknown = { reason: 'Closed for works' }) =>
+    act('removal', store, body);
+
+  it('can no longer be weighed, and its history stays', async () => {
+    await act('addition');
+
+    expect(await leave()).toEqual(DONE);
+
+    expect(await weigh()).toEqual(refused(422, 'store-not-participating'));
+    expect(await history()).toEqual([
+      { type: 'added', reason: 'Forgotten', by: 'account-1' },
+      { type: 'removed', reason: 'Closed for works', by: 'account-1' },
+    ]);
+  });
+
+  it('stays from its very first weighing', async () => {
+    await act('addition');
+    await weigh();
+
+    expect(await leave()).toEqual(refused(422, 'store-with-weighing'));
+    expect(await history()).toHaveLength(1);
+  });
+
+  it.each([
+    ['no reason', 'silent-north', {}, 400, 'request-invalid'],
+    ['a store that is not in', 'silent-north', { reason: 'x' }, 422, 'store-not-participating'],
+    ['a store of this food drive with a weighing', 'store-south', { reason: 'x' }, 422, 'store-with-weighing'],
+  ])('is not removed with %s', async (_, store, body, status, code) => {
+    expect(await leave(store, body)).toEqual(refused(status, code));
+  });
+});

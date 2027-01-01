@@ -27,6 +27,7 @@ export type FoodDriveAction =
   | 'reassign-store'
   | 'start'
   | 'add-store'
+  | 'remove-store'
   | 'approve-closure'
   | 'reopen';
 
@@ -106,6 +107,7 @@ export class ListPossibleActions {
         FoodDriveCatalog.freeze({ foodDriveId: foodDrive.id, products }, now);
       },
       'add-store': () => foodDrive.assertRunning(),
+      'remove-store': () => foodDrive.assertRunning(),
       'approve-closure': () =>
         copy().approveClosure({ allCentersCompleted: isReady }, trial(now)),
       reopen: () => copy().reopen(TRIAL_REASON, trial(now)),
