@@ -1,5 +1,5 @@
 import type { DomainEvent } from '@food-drive/food-drive-domain';
-import type { EventPublisher } from './event-publisher.js';
+import type { EventPublisher } from './ports/event-publisher.js';
 
 type EventOf<Type extends DomainEvent['type']> = Extract<DomainEvent, { type: Type }>;
 

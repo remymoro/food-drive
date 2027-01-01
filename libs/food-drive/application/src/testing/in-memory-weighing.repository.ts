@@ -1,6 +1,6 @@
 import { Weighing, type WeighingSnapshot } from '@food-drive/food-drive-domain';
 import { DomainError } from '@food-drive/shared-domain';
-import type { WeighingRepository } from '../weighing.repository.js';
+import type { WeighingRepository } from '../ports/weighing.repository.js';
 
 export class InMemoryWeighingRepository implements WeighingRepository {
   readonly #rows: WeighingSnapshot[] = [];

@@ -1,5 +1,5 @@
 import { StoreParticipation, type StoreParticipationSnapshot } from '@food-drive/food-drive-domain';
-import type { StoreParticipationRepository } from '../store-participation.repository.js';
+import type { StoreParticipationRepository } from '../ports/store-participation.repository.js';
 
 export class InMemoryStoreParticipationRepository implements StoreParticipationRepository {
   #rows: StoreParticipationSnapshot[] = [];

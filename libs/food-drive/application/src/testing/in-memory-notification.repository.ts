@@ -1,4 +1,4 @@
-import type { Notification, NotificationRepository } from '../notification.repository.js';
+import type { Notification, NotificationRepository } from '../ports/notification.repository.js';
 
 export class InMemoryNotificationRepository implements NotificationRepository {
   readonly #rows: Notification[] = [];

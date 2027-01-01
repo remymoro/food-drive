@@ -1,4 +1,4 @@
-import type { Directory } from '../directory.js';
+import type { Directory } from '../ports/directory.js';
 
 /** Centers and stores chosen by the test. A center may have no store. */
 export class InMemoryDirectory implements Directory {

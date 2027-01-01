@@ -1,6 +1,6 @@
 import { FoodDrive, type FoodDriveSnapshot } from '@food-drive/food-drive-domain';
 import { DomainError } from '@food-drive/shared-domain';
-import type { FoodDriveRepository } from '../food-drive.repository.js';
+import type { FoodDriveRepository } from '../ports/food-drive.repository.js';
 
 /** Stores plain data and rebuilds the aggregate, as a real database would. */
 export class InMemoryFoodDriveRepository implements FoodDriveRepository {
