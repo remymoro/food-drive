@@ -109,6 +109,12 @@ describe('a route', () => {
   const REAL_ROUTES: Record<string, number[]> = {
     'GET /api/health': [200, 200, 200],
     'GET /api/session': [401, 200, 200],
+    'GET /api/product-families': [401, 200, 200],
+    'GET /api/food-drives': [401, 200, 200],
+    // No food drive has the id ":foodDriveId": whoever gets 404 got in.
+    'GET /api/food-drives/:foodDriveId/centers': [401, 404, 404],
+    'GET /api/food-drives/:foodDriveId/stores': [401, 404, 404],
+    'GET /api/food-drives/:foodDriveId/stores/:storeId/weighings': [401, 404, 404],
     // An empty body: whoever asks got in.
     'POST /api/session': [400, 400, 400],
     // Last: it signs out.
