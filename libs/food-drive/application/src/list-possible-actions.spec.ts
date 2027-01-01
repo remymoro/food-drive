@@ -18,13 +18,14 @@ import { wireApplication } from './wire-application.js';
 const reason = 'Forgotten parcels';
 const ADMINISTRATOR: Viewer = { role: 'administrator' };
 
-/** The centers are north (market and corner), south (plaza) and east, which has no store. */
+/** The centers are north (market and corner), south (plaza) and east (shop, which never answered). */
 async function world() {
   let now = new Date('2027-01-10T09:00:00Z');
   const directory = new InMemoryDirectory(['north', 'south', 'east'])
     .attach('market', 'north')
     .attach('corner', 'north')
-    .attach('plaza', 'south');
+    .attach('plaza', 'south')
+    .attach('shop', 'east');
   const app = wireApplication({
     transaction: new InMemoryFoodDriveTransaction(),
     drives: new InMemoryFoodDriveRepository(),
@@ -84,6 +85,8 @@ async function world() {
           reassignedBy: 'x',
         }),
       start: () => app.start.execute(foodDriveId),
+      'add-store': () =>
+        app.add.execute({ foodDriveId, storeId: 'shop', reason, addedBy: 'x' }),
       'approve-closure': () => app.approve.execute({ foodDriveId, approvedBy: 'x' }),
       reopen: () => app.reopen.execute({ foodDriveId, reason, reopenedBy: 'x' }),
     } satisfies Record<FoodDriveAction, () => Promise<unknown>>,
@@ -247,7 +250,7 @@ describe('the possible actions', () => {
     expect(await app.possible.execute(ADMINISTRATOR, foodDriveId)).toEqual(first);
   });
 
-  it('of a center without any store are only to prepare', async () => {
+  it('of a center without any participating store are only to prepare', async () => {
     const east = { role: 'center', centerId: 'east' } as const;
     const preparing = await reach('just created');
     const running = await reach('running');
