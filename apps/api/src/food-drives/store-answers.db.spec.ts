@@ -153,3 +153,24 @@ describe('a correction of an answer', () => {
     expect(await events()).toEqual([]);
   });
 });
+
+describe('the stores that have not answered', () => {
+  const silent = (login: Login) => send(login, 'GET', `${DRIVE}/unanswered-stores`);
+  const corner = { id: 'corner', name: 'Corner', centerId: 'north' };
+  const plaza = { id: 'plaza', name: 'Plaza', centerId: 'south' };
+
+  it('are its own for a center, and all of them for the administrator', async () => {
+    await answer('north', 'market', { participates: false });
+
+    expect(await silent('north')).toEqual([200, [corner]]);
+    expect(await silent('south')).toEqual([200, [plaza]]);
+    expect(await silent('admin')).toEqual([200, [corner, plaza]]);
+  });
+
+  it('belong to a food drive that exists', async () => {
+    expect(await send('admin', 'GET', '/api/food-drives/other/unanswered-stores')).toEqual([
+      404,
+      { code: 'food-drive-not-found' },
+    ]);
+  });
+});

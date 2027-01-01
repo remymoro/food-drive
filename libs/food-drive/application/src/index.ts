@@ -46,6 +46,7 @@ export type {
   FoodDriveView,
   ProductFamilyView,
   StoreView,
+  UnansweredStoreView,
   Totals,
   WeighingView,
 } from './food-drive-reader.js';

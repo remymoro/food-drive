@@ -25,7 +25,8 @@ export function useTwoCenters() {
     await test.query(`
       INSERT INTO directory.center VALUES ('north', 'North'), ('south', 'South');
       INSERT INTO directory.store VALUES
-        ('store-north', 'Store north', 'north'), ('store-south', 'Store south', 'south');
+        ('store-north', 'Store north', 'north'), ('store-south', 'Store south', 'south'),
+        ('silent-north', 'Silent north', 'north');
       INSERT INTO directory.product_family VALUES ('rice', 'Rice');
       INSERT INTO food_drive.food_drive
         (id, name, year, start_day, end_day, status, closure_requested)

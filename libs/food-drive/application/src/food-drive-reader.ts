@@ -29,6 +29,12 @@ export interface StoreView extends Totals {
   status: ParticipationStatus;
 }
 
+export interface UnansweredStoreView {
+  id: string;
+  name: string;
+  centerId: string;
+}
+
 export interface CenterView extends Totals {
   id: string;
   name: string;
@@ -61,6 +67,8 @@ export interface FoodDriveReader {
   foodDrives(): Promise<FoodDriveView[]>;
   /** The stores that answered, or that the administrator added. */
   stores(viewer: Viewer, foodDriveId: string): Promise<StoreView[]>;
+  /** The stores of the directory that gave no answer for this food drive. */
+  unansweredStores(viewer: Viewer, foodDriveId: string): Promise<UnansweredStoreView[]>;
   /** The centers with a participating store. */
   centers(viewer: Viewer, foodDriveId: string): Promise<CenterView[]>;
   /** In the order of their numbers, cancelled ones included. */
