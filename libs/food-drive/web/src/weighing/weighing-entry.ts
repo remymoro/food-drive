@@ -1,0 +1,338 @@
+import { HttpClient } from '@angular/common/http';
+import { afterNextRender, Component, computed, DestroyRef, effect, ElementRef, inject, Injector, input, output, signal, viewChild } from '@angular/core';
+import { recordedWeighingSchema, type ProductView, type StoreView } from '@food-drive/food-drive-contract';
+import { firstValueFrom } from 'rxjs';
+import { explainWeighingRefusal, isRefused } from './explain-weighing-refusal.js';
+import { findProduct, readKilograms } from './read-entry.js';
+
+interface EntryLine {
+  product: ProductView;
+  kilograms: number;
+}
+
+const SCAN = 'Visez le code-barres avec la douchette, ou tapez le code puis « Suivant ».';
+
+/** One delivery: a product, its weight, and again. Then the whole lot is recorded at once. */
+@Component({
+  selector: 'fd-weighing-entry',
+  host: {
+    '(document:keydown)': 'catchScan($event)',
+    '(window:beforeunload)': 'warnBeforeLeaving($event)',
+  },
+  template: `
+    @if (recordedNumber(); as number) {
+      <section class="grid gap-5 rounded-xl border-2 border-success bg-green-50 p-5" aria-labelledby="recorded-title">
+        <h3 id="recorded-title" class="text-2xl font-extrabold text-success" tabindex="-1">
+          Passage n°&nbsp;{{ number }} enregistré, merci&nbsp;!
+        </h3>
+        <p class="text-lg text-base-content">D’où viennent les prochains dons&nbsp;?</p>
+        <div class="flex flex-wrap gap-3">
+          <button class="btn btn-primary fd-btn" type="button" (click)="weighAgain()">
+            Du même magasin
+          </button>
+          <button
+            class="btn fd-btn border-slate-300 bg-base-100 text-primary hover:border-primary hover:bg-base-200"
+            type="button"
+            (click)="anotherStore.emit()"
+          >
+            D’un autre magasin
+          </button>
+        </div>
+      </section>
+    } @else {
+      <div class="grid gap-6">
+        @if (!isInDoubt()) {
+          <form class="grid gap-3" (submit)="submit($event)" autocomplete="off">
+            <p class="text-base font-bold text-primary">
+              Étape {{ product() ? '2 sur 2 : le poids' : '1 sur 2 : le produit' }}
+            </p>
+            <label for="weighing-field" class="text-2xl font-extrabold text-base-content sm:text-3xl">
+              @if (product(); as scanned) {
+                Combien pèse «&nbsp;{{ scanned.name }}&nbsp;»&nbsp;?
+              } @else {
+                Scannez un produit
+              }
+            </label>
+            <div class="flex flex-wrap gap-3">
+              <div class="relative min-w-0 flex-1 basis-60">
+                <input
+                  #field
+                  id="weighing-field"
+                  class="fd-num h-20 w-full rounded-xl border-4 border-primary bg-base-100 pr-16 pl-5 text-3xl font-extrabold text-base-content"
+                  type="text"
+                  maxlength="60"
+                  spellcheck="false"
+                  [attr.inputmode]="product() ? 'decimal' : 'text'"
+                  [readOnly]="isSending()"
+                  aria-describedby="weighing-message"
+                />
+                @if (product()) {
+                  <span class="absolute top-1/2 right-5 -translate-y-1/2 text-2xl text-slate-700" aria-hidden="true">kg</span>
+                }
+              </div>
+              <button class="btn btn-primary h-20 px-8 text-xl font-bold" type="submit">
+                {{ product() ? 'Ajouter' : 'Suivant' }}
+              </button>
+            </div>
+            @if (product()) {
+              <button
+                class="link min-h-[2.75rem] justify-self-start text-base font-semibold text-primary"
+                type="button"
+                (click)="forgetProduct()"
+              >
+                Ce n’est pas ce produit
+              </button>
+            }
+          </form>
+        }
+
+        <p
+          id="weighing-message"
+          role="status"
+          class="rounded-xl border-2 p-4 text-lg"
+          [class]="messageClass[message().kind]"
+        >
+          {{ message().text }}
+        </p>
+
+        <section class="grid gap-3" aria-labelledby="lot-title">
+          <h3 id="lot-title" class="text-xl font-extrabold text-base-content">Ce lot</h3>
+          <ul class="grid gap-2">
+            @for (line of lines(); track $index) {
+              <li class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-base-300 bg-base-100 px-4 py-3">
+                <strong class="text-lg text-base-content">{{ line.product.name }}</strong>
+                <span class="flex items-center gap-4">
+                  <span class="fd-num text-2xl font-extrabold text-base-content">{{ shown(line) }}</span>
+                  @if (!isInDoubt() && !isSending()) {
+                    <button
+                      class="btn fd-btn border-slate-300 bg-base-100 text-primary hover:border-primary hover:bg-base-200"
+                      type="button"
+                      [attr.aria-label]="'Retirer ' + line.product.name + ', ' + shown(line)"
+                      (click)="remove(line)"
+                    >
+                      Retirer
+                    </button>
+                  }
+                </span>
+              </li>
+            } @empty {
+              <li class="rounded-xl border border-dashed border-slate-400 p-4 text-base text-slate-700">
+                Rien pour l’instant. Chaque produit pesé s’ajoute ici.
+              </li>
+            }
+          </ul>
+          @if (lines().length > 0) {
+            <p class="text-base text-slate-700">
+              À l’enregistrement, chaque poids est arrondi au kilo supérieur.
+            </p>
+            <button
+              class="btn btn-primary min-h-16 text-xl font-bold aria-disabled:opacity-60"
+              type="button"
+              [attr.aria-disabled]="isSending() || null"
+              (click)="record()"
+            >
+              {{ recordLabel() }}
+            </button>
+          }
+        </section>
+      </div>
+    }
+  `,
+})
+export class WeighingEntry {
+  readonly foodDriveId = input.required<string>();
+  readonly store = input.required<StoreView>();
+  readonly products = input.required<readonly ProductView[]>();
+  readonly recorded = output<void>();
+  readonly anotherStore = output<void>();
+  /** Something is weighed and not recorded yet. */
+  readonly pending = output<boolean>();
+
+  private readonly http = inject(HttpClient);
+  private readonly injector = inject(Injector);
+  private readonly field = viewChild<ElementRef<HTMLInputElement>>('field');
+  private isGone = false;
+
+  protected readonly product = signal<ProductView | undefined>(undefined);
+  /** The last one first: this is the one to check. */
+  protected readonly lines = signal<readonly EntryLine[]>([]);
+  protected readonly message = signal<{ kind: 'hint' | 'good' | 'error'; text: string }>({ kind: 'hint', text: SCAN });
+  protected readonly isSending = signal(false);
+  /** The answer was lost: the very same lot must be sent again, or it could count twice. */
+  protected readonly isInDoubt = signal(false);
+  protected readonly recordedNumber = signal<number | undefined>(undefined);
+  /** Chosen once for a lot. The server keeps only one weighing for it. */
+  private weighingId: string | undefined;
+
+  private readonly isPending = computed(() => this.product() !== undefined || this.lines().length > 0);
+  private readonly syncPending = effect(() => this.pending.emit(this.isPending()));
+
+  protected readonly recordLabel = computed(() => {
+    if (this.isSending()) {
+      return 'Enregistrement en cours…';
+    }
+    const count = this.lines().length;
+    return this.isInDoubt()
+      ? 'Réessayer d’enregistrer ce lot'
+      : `Enregistrer ce lot (${count} ${count > 1 ? 'produits' : 'produit'})`;
+  });
+  protected readonly messageClass = {
+    hint: 'border-base-300 bg-base-200 text-base-content',
+    good: 'border-success bg-green-50 font-semibold text-success',
+    error: 'border-error bg-red-50 font-bold text-error',
+  };
+
+  constructor() {
+    this.focusField();
+    inject(DestroyRef).onDestroy(() => (this.isGone = true));
+  }
+
+  protected submit(event: Event): void {
+    event.preventDefault();
+    const field = this.field()?.nativeElement;
+    if (field === undefined || this.isSending()) {
+      return;
+    }
+    const typed = field.value.trim();
+    field.value = '';
+    const product = this.product();
+    if (product === undefined) {
+      this.readCode(typed);
+    } else {
+      this.readWeight(product, typed);
+    }
+    this.focusField();
+  }
+
+  private readCode(typed: string): void {
+    if (typed === '') {
+      this.say('hint', SCAN);
+      return;
+    }
+    const product = findProduct(this.products(), typed);
+    if (product === undefined) {
+      this.say(
+        'error',
+        `Ce code n’est pas dans la liste de la collecte. Reçu : « ${typed} ». Scannez à nouveau. Si cela continue, appelez le responsable.`,
+      );
+      return;
+    }
+    this.product.set(product);
+    this.say('good', 'Posez le produit sur la balance, puis recopiez le poids.');
+  }
+
+  private readWeight(product: ProductView, typed: string): void {
+    const kilograms = readKilograms(typed);
+    if (kilograms === undefined) {
+      const isProduct = findProduct(this.products(), typed) !== undefined;
+      this.say(
+        'error',
+        isProduct
+          ? `Attendez : il manque le poids de « ${product.name} ». Tapez-le, puis scannez le produit suivant.`
+          : 'Ce poids n’est pas possible. Tapez un nombre au-dessus de 0 et de 2 000 au plus, par exemple 12 ou 12,3.',
+      );
+      return;
+    }
+    const line = { product, kilograms };
+    this.lines.update((lines) => [line, ...lines]);
+    this.product.set(undefined);
+    this.say('good', `${product.name}, ${this.shown(line)} : c’est noté. Scannez le produit suivant, ou enregistrez ce lot.`);
+  }
+
+  protected forgetProduct(): void {
+    this.product.set(undefined);
+    this.say('hint', SCAN);
+    this.focusField();
+  }
+
+  protected remove(line: EntryLine): void {
+    this.lines.update((lines) => lines.filter((other) => other !== line));
+    this.say('good', `${line.product.name}, ${this.shown(line)} : retiré de ce lot.`);
+    this.focusField();
+  }
+
+  protected shown({ kilograms }: EntryLine): string {
+    return `${kilograms.toLocaleString('fr-FR', { maximumFractionDigits: 20 })} kg`;
+  }
+
+  protected async record(): Promise<void> {
+    const waiting = this.product();
+    if (waiting !== undefined) {
+      this.say('error', `Il manque encore le poids de « ${waiting.name} ».`);
+      this.focusField();
+      return;
+    }
+    if (this.isSending() || this.lines().length === 0) {
+      return;
+    }
+    this.weighingId ??= crypto.randomUUID();
+    this.isSending.set(true);
+    this.say('hint', 'Enregistrement en cours…');
+    // In the order of the scale, like the sheet of paper that it replaces.
+    const lines = [...this.lines()].reverse().map(({ product, kilograms }) => ({ productId: product.id, kilograms }));
+    const url = `/api/food-drives/${encodeURIComponent(this.foodDriveId())}/stores/${encodeURIComponent(this.store().id)}/weighings/${this.weighingId}`;
+    try {
+      const answer = await firstValueFrom(this.http.put(url, { lines }, { timeout: 15_000 }));
+      const { number } = recordedWeighingSchema.parse(answer);
+      if (this.isGone) {
+        return;
+      }
+      this.weighingId = undefined;
+      this.isInDoubt.set(false);
+      this.lines.set([]);
+      this.recordedNumber.set(number);
+      this.focus('recorded-title');
+      this.recorded.emit();
+    } catch (error) {
+      if (this.isGone) {
+        return;
+      }
+      if (isRefused(error)) {
+        this.weighingId = undefined;
+        this.isInDoubt.set(false);
+        this.say('error', `Rien n’est enregistré, ce lot reste affiché ici. ${explainWeighingRefusal(error)}`);
+      } else {
+        this.isInDoubt.set(true);
+        this.say(
+          'error',
+          'Le serveur n’a pas répondu. Ne fermez pas cette page, et réessayez : ce lot ne sera pas compté deux fois.',
+        );
+      }
+    } finally {
+      this.isSending.set(false);
+    }
+  }
+
+  protected weighAgain(): void {
+    this.recordedNumber.set(undefined);
+    this.say('hint', SCAN);
+    this.focusField();
+  }
+
+  /** A reader of bar codes types like a keyboard: what it sends must not be lost elsewhere. */
+  protected catchScan(event: KeyboardEvent): void {
+    const field = this.field()?.nativeElement;
+    const isTyping = event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement;
+    if (field && !isTyping && !event.ctrlKey && !event.metaKey && !event.altKey && event.key.length === 1 && event.key !== ' ') {
+      field.focus();
+    }
+  }
+
+  protected warnBeforeLeaving(event: Event): void {
+    if (this.isPending()) {
+      event.preventDefault();
+    }
+  }
+
+  private say(kind: 'hint' | 'good' | 'error', text: string): void {
+    this.message.set({ kind, text });
+  }
+
+  private focusField(): void {
+    this.focus('weighing-field');
+  }
+
+  private focus(id: string): void {
+    afterNextRender(() => document.getElementById(id)?.focus(), { injector: this.injector });
+  }
+}
