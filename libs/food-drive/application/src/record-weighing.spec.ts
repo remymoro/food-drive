@@ -1,4 +1,5 @@
 import { FoodDrive, Signature, StoreParticipation } from '@food-drive/food-drive-domain';
+import type { Clock } from '@food-drive/shared-application';
 import { describe, expect, it } from 'vitest';
 import { RecordWeighing } from './index.js';
 import { surveySetup } from './testing/index.js';
@@ -52,7 +53,23 @@ async function setup(status: 'preparation' | 'running' | 'finished' = 'running')
     lines: [{ productFamilyId: 'canned', kilograms: 12.5 }],
     recordedBy: 'center-1-account',
   };
-  return { foodDrives, weighings, record, command };
+  return {
+    foodDrives,
+    weighings,
+    record,
+    command,
+    // The same use case, with a clock chosen by the test.
+    recordWith: (other: Clock) =>
+      new RecordWeighing(
+        transaction,
+        foodDrives,
+        participations,
+        weighings,
+        progresses,
+        directory,
+        other,
+      ),
+  };
 }
 
 describe('RecordWeighing', () => {
@@ -73,6 +90,17 @@ describe('RecordWeighing', () => {
         recordedAt: '2027-02-06T10:00:00.000Z',
       },
     ]);
+  });
+
+  it('is dated with the instant that let it in, even when midnight passes meanwhile', async () => {
+    const { weighings, command, recordWith } = await setup();
+    // 15 March is the last day: the next reading of the clock is already 16 March in Paris.
+    const instants = ['2027-03-15T22:59:59.999Z', '2027-03-15T23:00:00.000Z'];
+    let read = 0;
+
+    await recordWith({ now: () => new Date(instants[read++] ?? instants[1]!) }).execute(command);
+
+    expect(weighings.all()).toMatchObject([{ recordedAt: instants[0] }]);
   });
 
   it('numbers the weighings of each store from 1', async () => {

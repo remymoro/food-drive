@@ -52,10 +52,9 @@ export class RecordWeighing {
 
     const foodDrive = await getFoodDrive(this.foodDrives, foodDriveId);
     const progress = await this.progresses.find(foodDriveId, centerId);
-    foodDrive.assertAcceptsWeighing(
-      { centerReopened: progress?.isReopened ?? false },
-      this.clock.now(),
-    );
+    // Read once: what lets the weighing in also dates it.
+    const now = this.clock.now();
+    foodDrive.assertAcceptsWeighing({ centerReopened: progress?.isReopened ?? false }, now);
     await this.assertCanWeigh(foodDriveId, storeId, centerId);
     progress?.assertCanWeigh();
     await this.assertKnownFamilies(lines);
@@ -67,7 +66,7 @@ export class RecordWeighing {
       centerId,
       number: (await this.weighings.countFor(foodDriveId, storeId)) + 1,
       lines,
-      signature: Signature.create(command.recordedBy, this.clock.now()),
+      signature: Signature.create(command.recordedBy, now),
     });
     await this.weighings.save(weighing);
     return { id: weighing.id, number: weighing.number };
