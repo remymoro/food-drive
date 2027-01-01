@@ -1,0 +1,37 @@
+import { TestBed } from '@angular/core/testing';
+import { provideRouter, Router } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
+import { CurrentSession } from '@food-drive/identity-web';
+import { describe, expect, it } from 'vitest';
+import { routes } from './routes.js';
+
+const NOBODY = undefined;
+const OFFICE = { login: 'office', role: 'administrator' };
+const AGEN = { login: 'agen', role: 'center', centerId: 'center-1' };
+
+describe('the addresses of the website', () => {
+  it.each([
+    [NOBODY, '/', '/connexion', 'Collecte alimentaire'],
+    [NOBODY, '/centre', '/connexion', 'Collecte alimentaire'],
+    [OFFICE, '/', '/admin', 'Administration'],
+    [OFFICE, '/centre', '/admin', 'Administration'],
+    [AGEN, '/', '/centre', 'Mon centre'],
+    [AGEN, '/admin', '/centre', 'Mon centre'],
+    [AGEN, '/nowhere', '/centre', 'Mon centre'],
+  ])('%j asks for %s and gets %s', async (account, asked, url, title) => {
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter(routes),
+        {
+          provide: CurrentSession,
+          useValue: { read: async () => account, account: () => account },
+        },
+      ],
+    });
+
+    const site = await RouterTestingHarness.create(asked);
+
+    expect(TestBed.inject(Router).url).toBe(url);
+    expect(site.routeNativeElement?.querySelector('h1')?.textContent).toBe(title);
+  });
+});

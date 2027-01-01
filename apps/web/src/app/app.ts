@@ -1,21 +1,10 @@
-import { Component, inject } from '@angular/core';
-import { CurrentSession, SignInPage } from '@food-drive/identity-web';
+import { Component } from '@angular/core';
+import { RouterOutlet } from '@angular/router';
 
-/** The whole site. Once signed in, there is no screen yet. */
+/** The whole site. Its screens are in routes.ts. */
 @Component({
   selector: 'fd-root',
-  imports: [SignInPage],
-  template: `
-    @if (session.account(); as account) {
-      <main class="grid gap-2 p-4 text-lg">
-        <h1 class="text-3xl font-bold text-primary">Collecte alimentaire</h1>
-        <p>Vous êtes connecté : {{ account.login }}</p>
-      </main>
-    } @else {
-      <fd-sign-in-page />
-    }
-  `,
+  imports: [RouterOutlet],
+  template: '<router-outlet />',
 })
-export class App {
-  protected readonly session = inject(CurrentSession);
-}
+export class App {}

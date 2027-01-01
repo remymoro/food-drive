@@ -1,19 +1,22 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { provideRouter, Router } from '@angular/router';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CurrentSession } from './current-session.js';
 import { SignInPage } from './sign-in-page.js';
 
 let api: HttpTestingController;
 let page: HTMLElement;
+let goTo: ReturnType<typeof vi.spyOn>;
 let whenStable: () => Promise<unknown>;
 
 beforeEach(async () => {
   TestBed.configureTestingModule({
-    providers: [provideHttpClient(), provideHttpClientTesting()],
+    providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
   });
   api = TestBed.inject(HttpTestingController);
+  goTo = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
   const fixture = TestBed.createComponent(SignInPage);
   page = fixture.nativeElement;
   // Only an element of the document can have the focus.
@@ -48,7 +51,10 @@ async function answer(method: string, body: object | null, status = 200): Promis
 }
 
 describe('signing in', () => {
-  it('sends what was typed, then reads who is signed in', async () => {
+  it.each([
+    [{ login: 'agen', role: 'center', centerId: 'center-1' }, '/centre'],
+    [{ login: 'agen', role: 'administrator' }, '/admin'],
+  ])('sends what was typed, then opens the space of %j', async (session, space) => {
     await send('agen', 'correct horse');
     const [request] = api.match('/api/session');
     expect([request?.request.method, request?.request.body]).toEqual([
@@ -58,10 +64,10 @@ describe('signing in', () => {
     request?.flush(null, { status: 204, statusText: 'x' });
     await new Promise((resolve) => setTimeout(resolve));
 
-    const session = { login: 'agen', role: 'center', centerId: 'center-1' };
     await answer('GET', session);
 
     expect(account()).toEqual(session);
+    expect(goTo.mock.calls).toEqual([[space, { replaceUrl: true }]]);
     expect(alert()).toBe('');
   });
 
@@ -96,6 +102,7 @@ describe('a refusal', () => {
 
     expect(alert()).toContain(message);
     expect(account()).toBeUndefined();
+    expect(goTo).not.toHaveBeenCalled();
   });
 
   it('keeps the login, and waits for the password again', async () => {
