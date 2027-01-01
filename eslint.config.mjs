@@ -26,7 +26,7 @@ const CORE_MESSAGE =
   'The core uses no framework, no package and no Node module. Go through a port.';
 const CONTRACT = [`libs/*/contract/**/*.${CODE}`];
 const CONTRACT_MESSAGE = 'A contract only describes data: Zod and other contracts, nothing else.';
-const WEB = [`apps/web/src/**/*.${CODE}`];
+const WEB = [`apps/web/src/**/*.${CODE}`, `libs/*/web/src/**/*.${CODE}`];
 const WEB_PACKAGES = ['@angular', 'rxjs'];
 const WEB_MESSAGE = 'The website runs in a browser: Angular and our own web code only.';
 
@@ -69,7 +69,13 @@ export default [
               ],
             },
             // The website only knows the API through the network, and through the contract.
-            { sourceTag: 'zone:web-app', onlyDependOnLibsWithTags: ['zone:contract'] },
+            { sourceTag: 'zone:web', onlyDependOnLibsWithTags: ['zone:web', 'zone:contract'] },
+            { sourceTag: 'zone:web-app', onlyDependOnLibsWithTags: ['zone:web', 'zone:contract'] },
+            // The browser tests prepare a database, then only use the website.
+            {
+              sourceTag: 'zone:web-e2e',
+              onlyDependOnLibsWithTags: ['zone:application', 'zone:infrastructure'],
+            },
             { sourceTag: 'context:shared', onlyDependOnLibsWithTags: ['context:shared'] },
             {
               sourceTag: 'context:food-drive',

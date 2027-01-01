@@ -22,7 +22,7 @@ export function readSettings(environment: Record<string, string | undefined>): S
   const {
     DATABASE_URL = '',
     HOST = '127.0.0.1',
-    PORT = '3000',
+    API_PORT = '3000',
     PUBLIC_ORIGIN = '',
     TRUSTED_PROXY_HOPS = '0',
   } = environment;
@@ -33,9 +33,9 @@ export function readSettings(environment: Record<string, string | undefined>): S
   if (HOST.trim() === '') {
     problems.push('HOST must not be empty.');
   }
-  const port = /^\d+$/.test(PORT) ? Number(PORT) : 0;
+  const port = /^\d+$/.test(API_PORT) ? Number(API_PORT) : 0;
   if (port < 1 || port > 65_535) {
-    problems.push('PORT must be a whole number from 1 to 65535.');
+    problems.push('API_PORT must be a whole number from 1 to 65535.');
   }
   if (!isPublicOrigin(PUBLIC_ORIGIN)) {
     problems.push('PUBLIC_ORIGIN must look like https://food-drive.example, without a final slash.');

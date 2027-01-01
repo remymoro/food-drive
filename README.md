@@ -9,7 +9,7 @@ architecture, one business rule per commit.
 **Status:** the rules of the food drive are written and tested, and everything is
 kept in PostgreSQL. Through the API, the administrator starts, follows and closes
 a food drive, and each center says which stores take part, then weighs for its own
-stores. The website only has an empty page for now.
+stores. On the website, an account can sign in: there is no other screen yet.
 
 To see how a food drive goes, from its creation to a corrected closure, read
 [`whole-food-drive.ts`](libs/food-drive/application/src/testing/whole-food-drive.ts). The
@@ -62,10 +62,19 @@ have its own account too, and only one:
 npm run account -- center YOUR-LOGIN demo-north
 ```
 
-To see the website at <http://localhost:4200>:
+To see the website at <http://localhost:4200>, in another terminal, while the API runs:
 
 ```sh
 npm run start:web
+```
+
+Use Chrome, Edge or Firefox there. Safari refuses the session cookie without HTTPS.
+
+The tests in a real browser start their own API and their own database:
+
+```sh
+npx playwright install chromium
+npm run test:browser
 ```
 
 The backup test needs `pg_dump` and `pg_restore` in version 16, like the server.
@@ -82,10 +91,12 @@ Code is organised by bounded context first, then by zone:
 ```
 apps/api                     the program that answers requests, with NestJS
 apps/web                     the website, with Angular, Tailwind CSS and daisyUI
+apps/web-e2e                 the website in a real browser, with the real API
 libs/food-drive/domain       business rules, no framework and no database
 libs/food-drive/application  use cases and ports, tested with in-memory adapters
 libs/food-drive/infrastructure  adapters that keep the food drive in PostgreSQL
 libs/identity                accounts and sign-in, with the same three zones
+libs/identity/web            the sign-in page, and who is signed in on this browser
 libs/identity/contract       what the API answers about a session, checked with Zod on both sides
 libs/shared/infrastructure   the database: Prisma schema, migrations, test databases
 libs/shared/domain           the error raised when a business rule says no

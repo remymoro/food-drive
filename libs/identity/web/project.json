@@ -1,0 +1,18 @@
+{
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "name": "identity-web",
+  "projectType": "library",
+  "sourceRoot": "libs/identity/web/src",
+  "tags": ["context:identity", "zone:web"],
+  "targets": {
+    "test": {
+      "executor": "@angular/build:unit-test",
+      "options": {
+        "buildTarget": "web:build",
+        "tsConfig": "libs/identity/web/tsconfig.json",
+        "runner": "vitest",
+        "watch": false
+      }
+    }
+  }
+}

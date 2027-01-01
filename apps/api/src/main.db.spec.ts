@@ -49,7 +49,7 @@ it('refuses to start without its settings', async () => {
 it('refuses to start when the database does not let it in, without showing the password', async () => {
   const wrong = new URL(test.url);
   wrong.password = randomUUID();
-  const { program, said } = start({ DATABASE_URL: wrong.toString(), PORT: await freePort(), PUBLIC_ORIGIN });
+  const { program, said } = start({ DATABASE_URL: wrong.toString(), API_PORT: await freePort(), PUBLIC_ORIGIN });
 
   const [exitCode] = await once(program, 'exit');
 
@@ -58,18 +58,18 @@ it('refuses to start when the database does not let it in, without showing the p
 }, 20_000);
 
 it('answers on this machine, then stops when asked', async () => {
-  const PORT = await freePort();
-  const { program, said } = start({ DATABASE_URL: test.url, PORT, PUBLIC_ORIGIN });
+  const API_PORT = await freePort();
+  const { program, said } = start({ DATABASE_URL: test.url, API_PORT, PUBLIC_ORIGIN });
 
-  await expect.poll(said, { timeout: 10_000 }).toContain(`Listening on 127.0.0.1, port ${PORT}\n`);
-  const response = await fetch(`http://127.0.0.1:${PORT}/api/health`);
+  await expect.poll(said, { timeout: 10_000 }).toContain(`Listening on 127.0.0.1, port ${API_PORT}\n`);
+  const response = await fetch(`http://127.0.0.1:${API_PORT}/api/health`);
   expect([response.status, await response.json()]).toEqual([200, { status: 'ok' }]);
 
   const signOutFrom = async (origin: string) =>
-    (await fetch(`http://127.0.0.1:${PORT}/api/session`, { method: 'DELETE', headers: { origin } }))
+    (await fetch(`http://127.0.0.1:${API_PORT}/api/session`, { method: 'DELETE', headers: { origin } }))
       .status;
   expect(await signOutFrom(PUBLIC_ORIGIN)).toBe(204);
-  expect(await signOutFrom(`http://127.0.0.1:${PORT}`)).toBe(403);
+  expect(await signOutFrom(`http://127.0.0.1:${API_PORT}`)).toBe(403);
 
   program.kill('SIGTERM');
   // At once: an open connection would keep the program alive for some more time.
@@ -78,11 +78,11 @@ it('answers on this machine, then stops when asked', async () => {
 }, 20_000);
 
 it('believes the proxies that the settings announce', async () => {
-  const PORT = await freePort();
-  const { said } = start({ DATABASE_URL: test.url, PORT, PUBLIC_ORIGIN, TRUSTED_PROXY_HOPS: '1' });
+  const API_PORT = await freePort();
+  const { said } = start({ DATABASE_URL: test.url, API_PORT, PUBLIC_ORIGIN, TRUSTED_PROXY_HOPS: '1' });
   await expect.poll(said, { timeout: 10_000 }).toContain('Listening on');
   const failFrom = async (address: string) => {
-    const { status } = await fetch(`http://127.0.0.1:${PORT}/api/session`, {
+    const { status } = await fetch(`http://127.0.0.1:${API_PORT}/api/session`, {
       method: 'POST',
       headers: { 'content-type': 'application/json', 'x-forwarded-for': address },
       body: JSON.stringify({ login: 'nobody', password: 'battery staple' }),
@@ -141,11 +141,11 @@ it('lets the first accounts be created on the server, then sign in', async () =>
     expect(await create(order, password)).toEqual([1, expect.stringContaining('Usage:')]);
   }
 
-  const PORT = await freePort();
-  const { said } = start({ DATABASE_URL: test.url, PORT, PUBLIC_ORIGIN });
+  const API_PORT = await freePort();
+  const { said } = start({ DATABASE_URL: test.url, API_PORT, PUBLIC_ORIGIN });
   await expect.poll(said, { timeout: 10_000 }).toContain('Listening on');
   for (const login of ['first', 'agen']) {
-    const response = await fetch(`http://127.0.0.1:${PORT}/api/session`, {
+    const response = await fetch(`http://127.0.0.1:${API_PORT}/api/session`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ login, password }),

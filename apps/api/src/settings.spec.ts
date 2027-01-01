@@ -8,7 +8,7 @@ const RIGHT = { DATABASE_URL, PUBLIC_ORIGIN };
 describe('the settings', () => {
   it('come from the environment', () => {
     expect(
-      readSettings({ ...RIGHT, HOST: '0.0.0.0', PORT: '8080', TRUSTED_PROXY_HOPS: '2' }),
+      readSettings({ ...RIGHT, HOST: '0.0.0.0', API_PORT: '8080', TRUSTED_PROXY_HOPS: '2' }),
     ).toEqual({
       databaseUrl: DATABASE_URL,
       host: '0.0.0.0',
@@ -48,8 +48,8 @@ describe('the settings', () => {
     },
   );
 
-  it.each(['0', '65536', '80.5', '-1', 'http', ' ', '1e3'])('need a real port, not %j', (PORT) => {
-    expect(() => readSettings({ ...RIGHT, PORT })).toThrow(/PORT/);
+  it.each(['0', '65536', '80.5', '-1', 'http', ' ', '1e3'])('need a real port, not %j', (API_PORT) => {
+    expect(() => readSettings({ ...RIGHT, API_PORT })).toThrow(/API_PORT/);
   });
 
   it.each(['-1', '6', 'all', '', '1.5'])(
@@ -87,9 +87,9 @@ describe('the settings', () => {
 
   it('say everything that is wrong at once, and never show a value', () => {
     const read = () =>
-      readSettings({ DATABASE_URL: 'mysql://someone:s3cret@database/x', PORT: 'http', HOST: ' ' });
+      readSettings({ DATABASE_URL: 'mysql://someone:s3cret@database/x', API_PORT: 'http', HOST: ' ' });
 
-    expect(read).toThrow(/DATABASE_URL.*\n.*HOST.*\n.*PORT.*\n.*PUBLIC_ORIGIN/);
+    expect(read).toThrow(/DATABASE_URL.*\n.*HOST.*\n.*API_PORT.*\n.*PUBLIC_ORIGIN/);
     expect(read).not.toThrow(/s3cret/);
   });
 });

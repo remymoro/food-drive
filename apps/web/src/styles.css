@@ -15,4 +15,14 @@
   --color-base-content: #14212c;
   --color-primary: #0b4f8a;
   --color-primary-content: #ffffff;
+  --color-error: #b3261e;
+  --color-error-content: #ffffff;
+  --radius-field: 0.6rem;
+  --radius-box: 0.9rem;
+  --radius-selector: 0.5rem;
+  --size-field: 0.25rem;
+  --size-selector: 0.25rem;
+  --border: 2px;
+  --depth: 0;
+  --noise: 0;
 }

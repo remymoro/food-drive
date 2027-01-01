@@ -6,7 +6,9 @@ import { join, resolve } from 'node:path';
 
 const ROOT = resolve(import.meta.dirname, '../..');
 const PAGE = join(ROOT, 'dist/web/browser/index.html');
-const PROBE = join(ROOT, 'apps/web/src/build-cache-probe.txt');
+// One in the website, and one in a library that it uses.
+const PROBES = ['apps/web/src', 'libs/identity/contract/src'];
+const probeIn = (folder) => join(ROOT, folder, 'build-cache-probe.txt');
 const FROM_CACHE = /\[(local|remote) cache\]|existing outputs match the cache/;
 
 /** Builds the website, and says whether Nx took it from its cache. */
@@ -33,9 +35,13 @@ try {
   buildIsCached();
   expect('a website that was deleted is put back', existsSync(PAGE));
 
-  // Git never sees this file: it is removed below, even when a check fails.
-  writeFileSync(PROBE, String(Date.now()));
-  expect('a changed file builds the website again', !buildIsCached());
+  // Git never sees these files: they are removed below, even when a check fails.
+  for (const folder of PROBES) {
+    writeFileSync(probeIn(folder), String(Date.now()));
+    expect(`a changed file in ${folder} builds the website again`, !buildIsCached());
+  }
 } finally {
-  rmSync(PROBE, { force: true });
+  for (const folder of PROBES) {
+    rmSync(probeIn(folder), { force: true });
+  }
 }
