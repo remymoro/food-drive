@@ -108,6 +108,10 @@ const CHANGING_ANOTHER_CENTER: Record<string, { body?: unknown; status?: number;
     status: 400,
     answer: 'request-invalid',
   },
+  'POST /api/food-drives/:foodDriveId/stores/:storeId/correction': {
+    body: { participates: false, reason: 'Not mine' },
+    answer: 'not-allowed',
+  },
 };
 
 /** A new weighing needs a new id. */
