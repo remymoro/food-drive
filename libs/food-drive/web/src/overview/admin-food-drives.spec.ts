@@ -21,6 +21,15 @@ async function open(actions: string[] = ['edit']) {
   await answer('/api/food-drives/drive/possible-actions', { foodDrive: actions, centers: [] });
   await answer('/api/food-drives/drive/store-lists', [{ centerId: 'north', name: 'North' }]);
   await answer('/api/food-drives/drive/centers', []);
+  flushAdminStores();
+}
+function flushAdminStores(id = 'drive') {
+  const base = `/api/food-drives/${encodeURIComponent(id)}`;
+  for (const url of [`${base}/stores`, `${base}/unanswered-stores`, '/api/centers']) {
+    for (const req of api.match(url)) {
+      req.flush([], { status: 200, statusText: 'test' });
+    }
+  }
 }
 async function fill(name: string, startDay: string, endDay: string) {
   for (const [id, value] of Object.entries({ name, startDay, endDay })) {
@@ -71,6 +80,7 @@ describe('the administrator follows food drives', () => {
     await answer('/api/food-drives/drive/possible-actions', { foodDrive: [], centers: [] });
     await answer('/api/food-drives/drive/store-lists', [{ centerId: 'north', name: 'North', validatedAt: '2027-10-01T12:00:00Z' }]);
     await answer('/api/food-drives/drive/centers', [{ id: 'north', name: 'North', completed: true, weighings: 2, kilograms: 15, history: [{ type: 'reopened', at: '2027-10-04T10:00:00Z', reason: 'Forgotten delivery' }] }]);
+    flushAdminStores();
     expect(page.textContent).toContain('Clôture demandée');
     expect(page.textContent).toContain('Terminées');
     expect(page.textContent).toContain('15 kg');
@@ -118,6 +128,7 @@ describe('the administrator follows food drives', () => {
     await answer('/api/food-drives/drive/possible-actions', { foodDrive: [], centers: [] });
     await answer('/api/food-drives/drive/store-lists', []);
     await answer('/api/food-drives/drive/centers', []);
+    flushAdminStores();
     expect(button('Updated')).toBeDefined();
     expect(button('Modifier')).toBeUndefined();
     expect(page.querySelector('form')).toBeNull();
@@ -128,6 +139,7 @@ describe('the administrator follows food drives', () => {
     await answer('/api/food-drives/drive/possible-actions', {}, 503);
     await answer('/api/food-drives/drive/store-lists', []);
     await answer('/api/food-drives/drive/centers', []);
+    flushAdminStores();
     expect(button('Modifier')).toBeUndefined();
     expect(page.textContent).toContain('Impossible de charger les actions');
     button('Réessayer les actions')!.click(); await tick();
@@ -141,6 +153,7 @@ describe('the administrator follows food drives', () => {
     await answer(`${base}/possible-actions`, { foodDrive: ['edit'], centers: [] });
     await answer(`${base}/store-lists`, []);
     await answer(`${base}/centers`, []);
+    flushAdminStores('drive/with?#symbols');
     button('Modifier')!.click(); await tick();
     await fill('Updated', '2027-10-01', '2027-10-04');
     await answer(base, { code: 'request-invalid' }, 400);
@@ -181,6 +194,7 @@ describe('the administrator follows food drives', () => {
       expect(request.request.timeout).toBe(15_000);
       request.error(new ProgressEvent('timeout'));
     }
+    flushAdminStores();
     await tick();
     for (const [label, part, body] of [
       ['Réessayer les actions', 'possible-actions', { foodDrive: [], centers: [] }],
@@ -207,6 +221,7 @@ describe('the administrator follows food drives', () => {
       { id: 'north', name: 'North', completed: true, weighings: 2, kilograms: 15, history: [] },
       { id: 'south', name: 'South', completed: false, weighings: 5, kilograms: 42, history: [] },
     ]);
+    flushAdminStores();
 
     const kpis = [...page.querySelectorAll('.fd-kpi')].map((el) => el.textContent?.replace(/\s+/g, ' ').trim());
     expect(kpis).toEqual([
