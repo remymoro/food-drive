@@ -59,7 +59,7 @@ export const GLOSSARY: readonly Term[] = [
 
   // Products
   { french: 'produit', code: 'Product', definition: 'What is weighed: a name, its code of today and its family. Never a brand.' },
-  { french: 'code produit', code: 'ProductCode', definition: 'What the bar code of a product holds. Capitals and spaces around do not count.' },
+  { french: 'code produit', code: 'ProductCode', definition: 'What the bar code of a product holds: signs without accents, no space inside. Capitals and spaces around do not count.' },
   { french: 'famille', code: 'ProductFamily', definition: 'The main group of a product. A weighing keeps the one of that day.' },
   { french: 'sous-famille', code: 'productName', definition: 'The name of a product: each product is a subfamily of its own.' },
 

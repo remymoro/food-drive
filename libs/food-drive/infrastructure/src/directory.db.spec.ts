@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { ProductCode } from '@food-drive/food-drive-domain';
 import { createTestDatabase, type TestDatabase } from '@food-drive/shared-infrastructure/testing';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { PrismaDirectory } from './index.js';
@@ -78,6 +79,27 @@ describe('the directory, with the invented data', () => {
       test.query(`INSERT INTO directory.product (id, code, name, product_family_id)
         VALUES ${product}`),
     ).rejects.toMatchObject({ constraint: rule });
+  });
+
+  it('accepts the very same codes as the application', async () => {
+    const characters = [
+      ...Array.from({ length: 0x180 }, (_, index) => String.fromCharCode(index + 1)),
+      ...['\u2003', '\u2028', '\u3000', '\ufeff', '\u0130', '\ufb01', '😀'],
+    ];
+    const codes = ['', ...characters.flatMap((one) => [one, `A${one}`, `${one}A`, `A${one}B`])];
+    const [check] = await test.query<{ rule: string }>(`
+      SELECT pg_get_expr(conbin, conrelid) AS rule FROM pg_constraint
+      WHERE conname = 'product_code_check'`);
+
+    const rows = await test.query<{ code: string; accepted: boolean }>(`
+      SELECT code, ${check?.rule} AS accepted
+      FROM json_array_elements_text('${JSON.stringify(codes).replaceAll("'", "''")}') AS t(code)`);
+
+    expect(rows).toHaveLength(codes.length);
+    const disagreements = rows.filter(
+      ({ code, accepted }) => accepted !== (ProductCode.parse(code)?.value === code),
+    );
+    expect(disagreements).toEqual([]);
   });
 
   it('can be loaded twice', async () => {
