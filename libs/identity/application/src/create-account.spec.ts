@@ -1,7 +1,7 @@
 import { SequentialIds } from '@food-drive/shared-application/testing';
 import { describe, expect, it } from 'vitest';
 import { CreateAccount, DeactivateAccount } from './index.js';
-import { InMemoryAccountRepository, ReversibleHasher } from './testing/index.js';
+import { InMemoryAccountRepository, InMemoryCenters, ReversibleHasher } from './testing/index.js';
 
 const role = { kind: 'center', centerId: 'center-1' } as const;
 
@@ -11,6 +11,7 @@ function setup() {
     accounts,
     new ReversibleHasher(),
     new SequentialIds('account'),
+    new InMemoryCenters(['center-1', 'center-2']),
   );
   return { accounts, create };
 }
@@ -64,5 +65,28 @@ describe('CreateAccount', () => {
     await expect(create.execute(second)).rejects.toMatchObject({ code: 'administrator-exists' });
 
     expect(accounts.all().map(({ login }) => login)).toEqual(['agen', 'first']);
+  });
+
+  it('gives one account to each center', async () => {
+    const { accounts, create } = setup();
+    await create.execute({ login: 'agen', password: 'correct horse', role });
+
+    await expect(
+      create.execute({ login: 'agen-2', password: 'battery staple', role }),
+    ).rejects.toMatchObject({ code: 'center-has-account' });
+    const other = { kind: 'center', centerId: 'center-2' } as const;
+    await create.execute({ login: 'tonneins', password: 'battery staple', role: other });
+
+    expect(accounts.all().map(({ login }) => login)).toEqual(['agen', 'tonneins']);
+  });
+
+  it('refuses a center that does not exist', async () => {
+    const { accounts, create } = setup();
+    const nowhere = { kind: 'center', centerId: 'center-3' } as const;
+
+    await expect(
+      create.execute({ login: 'agen', password: 'correct horse', role: nowhere }),
+    ).rejects.toMatchObject({ code: 'center-not-found' });
+    expect(accounts.all()).toEqual([]);
   });
 });

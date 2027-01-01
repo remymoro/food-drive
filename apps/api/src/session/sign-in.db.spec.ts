@@ -1,4 +1,5 @@
 import { CreateAccount } from '@food-drive/identity-application';
+import { InMemoryCenters } from '@food-drive/identity-application/testing';
 import { Argon2PasswordHasher, PrismaAccountRepository } from '@food-drive/identity-infrastructure';
 import { SequentialIds } from '@food-drive/shared-application/testing';
 import { createTestDatabase, type TestDatabase } from '@food-drive/shared-infrastructure/testing';
@@ -14,6 +15,7 @@ beforeAll(async () => {
     new PrismaAccountRepository(test.database),
     new Argon2PasswordHasher(),
     new SequentialIds('account'),
+    new InMemoryCenters(['center-1']),
   ).execute({ ...RIGHT, role: { kind: 'center', centerId: 'center-1' } });
 });
 beforeEach(() => test.query('TRUNCATE identity.sign_in_attempt'));

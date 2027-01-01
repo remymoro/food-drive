@@ -39,3 +39,8 @@ in progress. If a password check crashes, its reservation counts until it expire
 
 Somebody who sends 50 wrong passwords from many places still locks one login for 15
 minutes.
+
+## Somebody who loses a password
+
+There is one administrator, and one account for each center. There is no way yet to change
+a password, nor to open an account again once deactivated. Rule 50 brings both.

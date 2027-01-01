@@ -9,3 +9,4 @@ export type { SessionRepository } from './session.repository.js';
 export type { TokenGenerator } from './token-generator.js';
 export { SignOut } from './sign-out.js';
 export { DeactivateAccount } from './deactivate-account.js';
+export type { Centers } from './centers.js';
