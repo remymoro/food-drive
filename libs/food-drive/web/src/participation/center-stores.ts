@@ -46,14 +46,12 @@ import {
         }
       </div>
 
-      <div role="alert">
-        @if (refusal(); as errorText) {
-          <p class="fd-alert-error flex items-start gap-2 text-base">
-            <span aria-hidden="true">!</span>
-            <span>{{ errorText }}</span>
-          </p>
-        }
-      </div>
+      @if (refusal(); as errorText) {
+        <p class="fd-alert-error flex items-start gap-2 text-base" role="alert">
+          <span aria-hidden="true">!</span>
+          <span>{{ errorText }}</span>
+        </p>
+      }
 
       @if (foodDrives.isLoading()) {
         <p class="fd-card p-5 text-base font-semibold text-slate-700" role="status">
