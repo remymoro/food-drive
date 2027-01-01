@@ -9,6 +9,7 @@ import { useRunningApi } from '../testing/running-api.js';
 import { SignedIn } from './access.js';
 
 const password = 'correct horse';
+const DRIVE = '3f2b8c1e-5d4a-4b6f-9a7e-0c1d2e3f4a5b';
 let test: TestDatabase;
 let done = 0;
 
@@ -19,7 +20,7 @@ class TrialController {
   read(): void {}
 
   @SignedIn()
-  @Post(':id')
+  @Post(':foodDriveId/stores/:storeId')
   act(): void {
     done += 1;
   }
@@ -53,8 +54,8 @@ async function signIn(login: string): Promise<string> {
   });
   return response.headers.getSetCookie()[0]?.split(';')[0] ?? '';
 }
-const act = (cookie: string) =>
-  call('/api/trial/drive-2027?name=Dupont', {
+const act = (cookie: string, store = DRIVE) =>
+  call(`/api/trial/${DRIVE}/stores/${store}?name=Dupont`, {
     method: 'POST',
     headers: { ...headers, cookie },
     body: JSON.stringify({ reason: 'Dupont is ill' }),
@@ -71,7 +72,7 @@ it('writes down what the administrator asks for, without what was typed', async 
   await test.query('TRUNCATE identity.security_event');
 
   await act(cookie);
-  await call('/api/trial/drive-2027', { headers: { cookie } });
+  await call(`/api/trial/${DRIVE}`, { headers: { cookie } });
   await act(center);
 
   expect(done).toBe(2);
@@ -80,10 +81,24 @@ it('writes down what the administrator asks for, without what was typed', async 
       type: 'administrator_acted',
       address: '127.0.0.1',
       account_id: 'account-1',
-      action: 'POST /api/trial/drive-2027',
+      action: `POST /api/trial/${DRIVE}/stores/${DRIVE}`,
     },
   ]);
 });
+
+it.each(['Jean%20Dupont', `${DRIVE}-Dupont`, '%0ADupont'])(
+  'keeps the name of the value instead of %s, which is not an id',
+  async (typed) => {
+    const cookie = await signIn('admin');
+    await test.query('TRUNCATE identity.security_event');
+
+    await act(cookie, typed);
+
+    expect(await logged()).toMatchObject([
+      { action: `POST /api/trial/${DRIVE}/stores/:storeId` },
+    ]);
+  },
+);
 
 it('does not let the administrator act when it cannot be written down', async () => {
   const cookie = await signIn('admin');

@@ -48,5 +48,6 @@ a password, nor to open an account again once deactivated. Rule 50 brings both.
 ## The security log
 
 It keeps network addresses for six months: the association still has to confirm that. Old
-events are removed by the next one. Attempts stopped by the limits are not written down, so
+events are removed by the next one, so the last ones of a season stay longer: a daily
+clean-up has to come before go-live. Attempts stopped by the limits are not written down, so
 that nobody can fill the disk with them: five refusals in a row already show them.
