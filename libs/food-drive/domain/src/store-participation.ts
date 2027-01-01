@@ -118,7 +118,7 @@ export class StoreParticipation {
 
   /** Silence is not a refusal. */
   get status(): ParticipationStatus {
-    const last = this.events.findLast((event) => event.type !== 'reassigned');
+    const last = this.lastDecision;
     if (!last) {
       return 'unanswered';
     }
@@ -128,6 +128,11 @@ export class StoreParticipation {
     return last.type !== 'removed' && last.participates ? 'participates' : 'declines';
   }
 
+  /** When the present answer was given, by the center or by the administrator. */
+  get answeredAt(): string | undefined {
+    return this.lastDecision?.at;
+  }
+
   toSnapshot(): StoreParticipationSnapshot {
     return {
       foodDriveId: this.foodDriveId,
@@ -135,6 +140,11 @@ export class StoreParticipation {
       managingCenterId: this.currentCenterId,
       history: [...this.events],
     };
+  }
+
+  /** A store that only moved to another center has still not answered. */
+  private get lastDecision() {
+    return this.events.findLast((event) => event.type !== 'reassigned');
   }
 
   /** Events are frozen: nobody can rewrite the past, inside or outside. */

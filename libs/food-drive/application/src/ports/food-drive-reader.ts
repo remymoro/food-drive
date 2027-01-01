@@ -35,6 +35,8 @@ export interface StoreView extends Totals {
   address: AddressView;
   centerId: string;
   status: ParticipationStatus;
+  /** When this answer was given, whoever gave it. Absent without any answer. */
+  answeredAt?: string;
 }
 
 export interface UnansweredStoreView {

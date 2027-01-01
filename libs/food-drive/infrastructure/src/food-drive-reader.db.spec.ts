@@ -64,6 +64,7 @@ const market = {
   address: { street: "1 Main Street", postalCode: "00100", city: "Lowtown" },
   centerId: "north",
   status: "participates",
+  answeredAt: NOW,
   weighings: 1,
   kilograms: 12,
 };
@@ -73,6 +74,7 @@ const corner = {
   address: { street: "2 Main Street", postalCode: "00100", city: "Lowtown" },
   centerId: "north",
   status: "declines",
+  answeredAt: NOW,
   weighings: 0,
   kilograms: 0,
 };
@@ -82,6 +84,7 @@ const plaza = {
   address: { street: "3 Main Street", postalCode: "00100", city: "Lowtown" },
   centerId: "south",
   status: "participates",
+  answeredAt: NOW,
   weighings: 1,
   kilograms: 11,
 };

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { type ParticipationEvent, Signature, StoreParticipation } from './index.js';
+import { type ParticipationEvent, Reason, Signature, StoreParticipation } from './index.js';
 
 const signature = Signature.create('manager-1', new Date('2027-01-12T10:00:00Z'));
 const open = () =>
@@ -58,6 +58,26 @@ describe('the participation of a store in a food drive', () => {
     participation.answer(true, Signature.create('manager-1', new Date('2027-01-13T10:00:00Z')));
 
     expect(participation.toSnapshot().history).toHaveLength(1);
+  });
+
+  it('has the date of its present answer, whoever gave it', () => {
+    const on = (day: string) => Signature.create('someone', new Date(`2027-01-${day}T10:00:00Z`));
+    const reason = Reason.create('The store called');
+    const participation = open();
+    participation.reassignTo('center-2', on('11'));
+    expect(participation.answeredAt).toBeUndefined();
+
+    participation.answer(true, on('12'));
+    participation.reassignTo('center-1', on('13'));
+    participation.answer(true, on('14'));
+    expect(participation.answeredAt).toBe('2027-01-12T10:00:00.000Z');
+
+    participation.correct(false, reason, on('15'));
+    expect(participation.answeredAt).toBe('2027-01-15T10:00:00.000Z');
+    participation.add(reason, on('16'));
+    expect(participation.answeredAt).toBe('2027-01-16T10:00:00.000Z');
+    participation.remove(reason, on('17'));
+    expect(participation.answeredAt).toBe('2027-01-17T10:00:00.000Z');
   });
 
   it('changes nothing when it is given to the center it already has', () => {
