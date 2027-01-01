@@ -67,7 +67,10 @@ export interface ProductFamilyView {
   name: string;
 }
 
-/** What a code stands for. The id is the one to send back in a weighing. */
+/**
+ * What a code stands for in one food drive. The id is the one to send back in a weighing.
+ * The code and the family are those of the start; the name is the one of today.
+ */
 export interface ProductView {
   id: string;
   code: string;
@@ -93,8 +96,11 @@ export interface FoodDriveReader {
   /** In the order of their numbers, cancelled ones included. */
   weighings(viewer: Viewer, foodDriveId: string, storeId: string): Promise<WeighingView[]>;
   productFamilies(): Promise<ProductFamilyView[]>;
-  /** All of them, by code: a screen that has them can go on without the network. */
-  products(): Promise<ProductView[]>;
-  /** Refuses with `product-not-found`: an unknown code is never guessed. */
-  product(code: string): Promise<ProductView>;
+  /**
+   * All those that this food drive weighs, by code: a screen that has them can go on without
+   * the network. Refuses with `catalog-not-frozen` before the start.
+   */
+  products(foodDriveId: string): Promise<ProductView[]>;
+  /** Refuses in the same way, or with `product-not-found`: an unknown code is never guessed. */
+  product(foodDriveId: string, code: string): Promise<ProductView>;
 }

@@ -267,14 +267,57 @@ it("always gives the stores in the same order, down to the last detail", async (
 
 describe("the products", () => {
   const rice = { id: "rice", code: "D000214", name: "Long rice", productFamilyId: "starches" };
-  const other = { id: "other", code: "D000999", name: "Other", productFamilyId: "starches" };
+  const wheat = { id: "wheat", code: "D000100", name: "Wheat", productFamilyId: "starches" };
+  /** The directory receives the wheat after the start of both food drives. */
   beforeEach(() =>
     test.current.query(`INSERT INTO directory.product (id, code, name, product_family_id)
-      VALUES ('other', 'D000999', 'Other', 'starches') ON CONFLICT DO NOTHING`),
+      VALUES ('wheat', 'D000100', 'Wheat', 'starches')`),
+  );
+  afterEach(() =>
+    test.current.query(`
+      DELETE FROM food_drive.catalog_product WHERE product_id = 'wheat';
+      DELETE FROM directory.product WHERE id = 'wheat'`),
   );
 
   it("can all be read at once, to weigh later without the network", async () => {
-    expect(await read().products()).toEqual([rice, other]);
+    await test.current.query(`INSERT INTO food_drive.catalog_product
+      (food_drive_id, product_id, code, product_family_id)
+      VALUES ('drive-2028', 'wheat', 'D000100', 'starches')`);
+
+    expect(await read().products("drive-2028")).toEqual([wheat, rice]);
+    expect(await read().products(foodDriveId)).toEqual([rice]);
+  });
+
+  it("are those of the start, under the name of today", async () => {
+    await test.current.query(`
+      INSERT INTO directory.product_family (id, name) VALUES ('cereals', 'Cereals');
+      UPDATE directory.product
+        SET code = 'D000777', product_family_id = 'cereals', name = 'Long rice, corrected'
+        WHERE id = 'rice'`);
+    const renamed = { ...rice, name: "Long rice, corrected" };
+
+    expect(await read().products(foodDriveId)).toEqual([renamed]);
+    expect(await read().product(foodDriveId, "D000214")).toEqual(renamed);
+    for (const code of ["D000777", "D000100"]) {
+      await expect(read().product(foodDriveId, code)).rejects.toMatchObject({
+        code: "product-not-found",
+      });
+    }
+
+    await test.current.query(`
+      UPDATE directory.product
+        SET code = 'D000214', product_family_id = 'starches', name = 'Long rice'
+        WHERE id = 'rice';
+      DELETE FROM directory.product_family WHERE id = 'cereals'`);
+  });
+
+  it("are not known before the start, nor in an unknown food drive", async () => {
+    await test.current.query("TRUNCATE food_drive.food_drive_catalog CASCADE");
+
+    for (const [id, code] of [[foodDriveId, "catalog-not-frozen"], ["drive-1", "food-drive-not-found"]] as const) {
+      await expect(read().products(id)).rejects.toMatchObject({ code });
+      await expect(read().product(id, "D000214")).rejects.toMatchObject({ code });
+    }
   });
 
   it("can change their code and their family without changing what was weighed", async () => {
@@ -313,11 +356,11 @@ describe("the products", () => {
   });
 
   it.each(["D000214", " d000214 "])("are found by their code: %j", async (code) => {
-    expect(await read().product(code)).toEqual(rice);
+    expect(await read().product(foodDriveId, code)).toEqual(rice);
   });
 
   it.each(["D000215", "D00021", "%", " ", "D0002 14"])("are never guessed: %j", async (code) => {
-    await expect(read().product(code)).rejects.toMatchObject({ code: "product-not-found" });
+    await expect(read().product(foodDriveId, code)).rejects.toMatchObject({ code: "product-not-found" });
   });
 });
 

@@ -69,14 +69,17 @@ export class FoodDrivesController {
   }
 
   @SignedIn()
-  @Get('products')
-  products(): Promise<ProductView[]> {
-    return this.reader.products();
+  @Get('food-drives/:foodDriveId/products')
+  products(@Param('foodDriveId') foodDriveId: string): Promise<ProductView[]> {
+    return this.reader.products(foodDriveId);
   }
 
   @SignedIn()
-  @Get('products/:code')
-  product(@Param('code') code: string): Promise<ProductView> {
-    return this.reader.product(code);
+  @Get('food-drives/:foodDriveId/products/:code')
+  product(
+    @Param('foodDriveId') foodDriveId: string,
+    @Param('code') code: string,
+  ): Promise<ProductView> {
+    return this.reader.product(foodDriveId, code);
   }
 }
