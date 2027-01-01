@@ -3,7 +3,6 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { CurrentSession } from './current-session.js';
 import { SignInPage } from './sign-in-page.js';
 
 let api: HttpTestingController;
@@ -32,7 +31,6 @@ afterEach(() => {
 const find = <Found extends Element>(selector: string) => page.querySelector<Found>(selector)!;
 const field = (name: 'login' | 'password') => find<HTMLInputElement>(`#${name}`);
 const alert = () => find('[role=alert]').textContent?.trim();
-const account = () => TestBed.inject(CurrentSession).account();
 
 async function send(login: string, password: string): Promise<void> {
   for (const [input, value] of [[field('login'), login], [field('password'), password]] as const) {
@@ -51,24 +49,18 @@ async function answer(method: string, body: object | null, status = 200): Promis
 }
 
 describe('signing in', () => {
-  it.each([
-    [{ login: 'agen', role: 'center', centerId: 'center-1' }, '/centre'],
-    [{ login: 'agen', role: 'administrator' }, '/admin'],
-  ])('sends what was typed, then opens the space of %j', async (session, space) => {
+  it('sends what was typed, then leaves the guards to open the right space', async () => {
     await send('agen', 'correct horse');
     const [request] = api.match('/api/session');
     expect([request?.request.method, request?.request.body]).toEqual([
       'POST',
       { login: 'agen', password: 'correct horse' },
     ]);
+
     request?.flush(null, { status: 204, statusText: 'x' });
     await new Promise((resolve) => setTimeout(resolve));
 
-    await answer('GET', session);
-
-    expect(account()).toEqual(session);
-    expect(goTo.mock.calls).toEqual([[space, { replaceUrl: true }]]);
-    expect(alert()).toBe('');
+    expect(goTo.mock.calls).toEqual([['/', { replaceUrl: true }]]);
   });
 
   it('sends nothing while something is missing, and goes to the first empty field', async () => {
@@ -101,7 +93,6 @@ describe('a refusal', () => {
     await answer('POST', body, status);
 
     expect(alert()).toContain(message);
-    expect(account()).toBeUndefined();
     expect(goTo).not.toHaveBeenCalled();
   });
 
@@ -123,15 +114,5 @@ describe('a refusal', () => {
 
     expect(alert()).toBe('');
     await answer('POST', { code: 'sign-in-refused' }, 401);
-  });
-
-  it('says so when the API answers something else than a session', async () => {
-    await send('agen', 'correct horse');
-    await answer('POST', null, 204);
-
-    await answer('GET', { login: 'agen', role: 'volunteer' });
-
-    expect(alert()).toContain('La connexion n’a pas marché.');
-    expect(account()).toBeUndefined();
   });
 });

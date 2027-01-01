@@ -11,7 +11,7 @@ const SPACE_OF: Record<SessionBody['role'], string> = {
 };
 
 /** Where this account belongs. Without an account, it is the sign-in page. */
-export const spaceOf = (account: SessionBody | undefined): string =>
+const spaceOf = (account: SessionBody | undefined): string =>
   account ? SPACE_OF[account.role] : '/connexion';
 
 /** Lets in whoever is at home here, and takes everybody else to their own space. */

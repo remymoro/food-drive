@@ -2,8 +2,7 @@ import { Component, inject, signal } from '@angular/core';
 import { form, FormField, FormRoot, required } from '@angular/forms/signals';
 import { Router } from '@angular/router';
 import { CurrentSession } from './current-session.js';
-import { explainRefusal } from './explain-refusal.js';
-import { spaceOf } from './spaces.js';
+import { explainRefusal, NOT_KEPT } from './explain-refusal.js';
 
 @Component({
   selector: 'fd-sign-in-page',
@@ -98,7 +97,10 @@ export class SignInPage {
       field.focusBoundControl();
       return;
     }
-    // The sign-in page is no place to come back to.
-    await this.router.navigateByUrl(spaceOf(this.session.account()), { replaceUrl: true });
+    // The guards read the session and choose the space. Going back must not lead here.
+    await this.router.navigateByUrl('/', { replaceUrl: true });
+    if (this.session.account() === undefined) {
+      this.refusal.set(NOT_KEPT);
+    }
   }
 }
