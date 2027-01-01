@@ -17,18 +17,17 @@ describe('the directory, with the invented data', () => {
   });
   afterAll(() => test.drop());
 
-  it('lists the centers, and finds a product', async () => {
+  it('lists the centers and the products', async () => {
     const directory = new PrismaDirectory(test.database);
 
     expect(await directory.centerIds()).toEqual(['demo-east', 'demo-north', 'demo-south']);
-    expect(await directory.product('demo-spaghetti')).toEqual({
+    const products = await directory.products();
+    expect(products).toHaveLength(6);
+    expect(products).toContainEqual({
       id: 'demo-spaghetti',
       code: 'D000123',
       familyId: 'demo-pasta',
     });
-    expect(await directory.product('unknown')).toBeUndefined();
-    expect(await directory.products()).toHaveLength(6);
-    expect(await directory.products()).toContainEqual(await directory.product('demo-spaghetti'));
   });
 
   it('knows the center of a store', async () => {

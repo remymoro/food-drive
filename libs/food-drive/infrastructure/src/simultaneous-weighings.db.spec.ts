@@ -5,13 +5,13 @@ import { type Database, openDatabase } from '@food-drive/shared-infrastructure';
 import { afterAll, beforeAll, beforeEach, expect, it } from 'vitest';
 import {
   PrismaCenterProgressRepository,
-  PrismaDirectory,
+  PrismaFoodDriveCatalogRepository,
   PrismaFoodDriveRepository,
   PrismaFoodDriveTransaction,
   PrismaStoreParticipationRepository,
   PrismaWeighingRepository,
 } from './index.js';
-import { useFoodDriveDatabase } from './testing/food-drive-database.js';
+import { freezeCatalogs, useFoodDriveDatabase } from './testing/food-drive-database.js';
 
 const test = useFoodDriveDatabase();
 const now = new Date('2027-02-06T10:00:00Z');
@@ -25,6 +25,7 @@ beforeAll(async () => {
       VALUES ('rice', 'R1', 'Rice', 'starches')`);
 });
 beforeEach(async () => {
+  await freezeCatalogs(test.current);
   const store = StoreParticipation.open({
     foodDriveId: 'drive-2027',
     storeId: 'store-1',
@@ -53,7 +54,7 @@ function record(change: Partial<typeof command> = {}, turn = 0) {
     new PrismaStoreParticipationRepository(database),
     new PrismaWeighingRepository(database),
     new PrismaCenterProgressRepository(database),
-    new PrismaDirectory(database),
+    new PrismaFoodDriveCatalogRepository(database),
     new FixedClock(now.toISOString()),
   ).execute({ ...command, ...change });
 }

@@ -20,6 +20,15 @@ describe('the catalog of a food drive', () => {
     });
   });
 
+  it('only knows its own products', () => {
+    const catalog = FoodDriveCatalog.freeze({ foodDriveId: 'drive-2027', products: [beans] }, now);
+
+    expect(catalog.product('beans')).toEqual(beans);
+    expect(() => catalog.product('pasta')).toThrow(
+      expect.objectContaining({ code: 'product-not-found' }),
+    );
+  });
+
   it('is never empty: nothing could be weighed, and nothing can be added', () => {
     expect(() => FoodDriveCatalog.freeze({ foodDriveId: 'drive-2027', products: [] }, now)).toThrow(
       expect.objectContaining({ code: 'food-drive-without-product' }),

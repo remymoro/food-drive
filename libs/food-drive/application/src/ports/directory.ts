@@ -8,6 +8,4 @@ export interface Directory {
   centerOfStore(storeId: string): Promise<string | undefined>;
   /** Every active product, as it is today. */
   products(): Promise<CatalogProduct[]>;
-  /** The product with this id, as it is today. */
-  product(productId: string): Promise<CatalogProduct | undefined>;
 }

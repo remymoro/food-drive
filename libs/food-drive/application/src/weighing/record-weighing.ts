@@ -6,7 +6,7 @@ import {
 import type { Clock } from '@food-drive/shared-application';
 import { DomainError } from '@food-drive/shared-domain';
 import type { CenterProgressRepository } from '../ports/center-progress.repository.js';
-import type { Directory } from '../ports/directory.js';
+import type { FoodDriveCatalogRepository } from '../ports/food-drive-catalog.repository.js';
 import type { FoodDriveRepository } from '../ports/food-drive.repository.js';
 import type { FoodDriveTransaction } from '../ports/food-drive-transaction.js';
 import { getFoodDrive } from '../get-food-drive.js';
@@ -33,7 +33,7 @@ export class RecordWeighing {
     private readonly participations: StoreParticipationRepository,
     private readonly weighings: WeighingRepository,
     private readonly progresses: CenterProgressRepository,
-    private readonly directory: Directory,
+    private readonly catalogs: FoodDriveCatalogRepository,
     private readonly clock: Clock,
   ) {}
 
@@ -43,10 +43,9 @@ export class RecordWeighing {
 
   private async record(command: RecordWeighingCommand): Promise<{ id: string; number: number }> {
     const { weighingId, foodDriveId, storeId, centerId } = command;
-    const lines = await this.identify(command.lines);
     const known = await this.weighings.findById(weighingId);
     if (known) {
-      known.assertSameAs({ foodDriveId, storeId, centerId, lines });
+      known.assertSameAs({ foodDriveId, storeId, centerId, lines: command.lines });
       return { id: known.id, number: known.number };
     }
 
@@ -57,6 +56,7 @@ export class RecordWeighing {
     foodDrive.assertAcceptsWeighing({ centerReopened: progress?.isReopened ?? false }, now);
     await this.assertCanWeigh(foodDriveId, storeId, centerId);
     progress?.assertCanWeigh();
+    const lines = await this.identify(foodDriveId, command.lines);
 
     const weighing = Weighing.record({
       id: weighingId,
@@ -92,15 +92,20 @@ export class RecordWeighing {
     }
   }
 
-  private async identify(lines: RecordWeighingCommand['lines']): Promise<WeighingLines> {
-    const identified = [];
-    for (const { productId, kilograms } of lines) {
-      const product = await this.directory.product(productId);
-      if (!product) {
-        throw new DomainError('product-not-found', `There is no product "${productId}".`);
-      }
-      identified.push({ product, kilograms });
+  /** In the catalog of this food drive only: the directory may already be one year further. */
+  private async identify(
+    foodDriveId: string,
+    lines: RecordWeighingCommand['lines'],
+  ): Promise<WeighingLines> {
+    const catalog = await this.catalogs.find(foodDriveId);
+    if (!catalog) {
+      throw new DomainError('catalog-not-frozen', 'The products are known once it starts.');
     }
-    return WeighingLines.create(identified);
+    return WeighingLines.create(
+      lines.map(({ productId, kilograms }) => ({
+        product: catalog.product(productId),
+        kilograms,
+      })),
+    );
   }
 }

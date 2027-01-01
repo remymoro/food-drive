@@ -17,6 +17,7 @@ async function setup(now: string, status: 'preparation' | 'running' | 'finished'
     foodDrives,
     participations,
     directory,
+    catalogs,
     weighings,
     progresses,
     clock,
@@ -42,7 +43,7 @@ async function setup(now: string, status: 'preparation' | 'running' | 'finished'
     participations,
     weighings,
     progresses,
-    directory,
+    catalogs,
     clock,
   );
   const ids = new SequentialIds('weighing');

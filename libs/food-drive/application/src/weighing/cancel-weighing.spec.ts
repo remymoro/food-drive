@@ -21,6 +21,7 @@ async function setup() {
     weighings,
     progresses,
     directory,
+    catalogs,
     clock,
   } = await surveySetup(
     { status: 'running', now: '2027-02-20T10:00:00Z' },
@@ -38,7 +39,7 @@ async function setup() {
     participations,
     weighings,
     progresses,
-    directory,
+    catalogs,
     clock,
   );
   const weigh = (weighingId: string) =>

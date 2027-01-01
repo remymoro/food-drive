@@ -54,16 +54,11 @@ that nobody can fill the disk with them: five refusals in a row already show the
 
 ## The products during a food drive
 
-The owner decided that no product is added or changed while a food drive runs. Nothing can
-change one yet: rule 56 brings the actions, and has to bring this refusal with them. What
-nobody can put elsewhere is weighed as an "other" product, ready before the start.
+A food drive weighs the products it found at its start, and nothing adds one later, not even
+after a reopening. What nobody can put elsewhere is weighed as an "other" product, which has to
+be in the directory before the start. Nothing checks yet that it is there.
 
-A weighing keeps the code and the family that the product has when it arrives, not when it was
-scanned. Both are the same as long as the rule above holds.
-
-A food drive that is reopened after its products changed would give a new weighing the family of
-today, not the one of its year. Nothing can change a product yet, so this cannot happen. It has
-to be settled before rule 56 brings these actions.
+Every product of the directory goes in: none can be turned off until rule 56.
 
 ## What the website says of the data
 

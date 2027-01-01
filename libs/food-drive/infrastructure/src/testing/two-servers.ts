@@ -2,9 +2,9 @@ import { type FoodDriveCatalogRepository, wireApplication } from '@food-drive/fo
 import type { Clock } from '@food-drive/shared-application';
 import { FixedClock, SequentialIds } from '@food-drive/shared-application/testing';
 import { type Database, openDatabase } from '@food-drive/shared-infrastructure';
-import { afterAll, beforeAll } from 'vitest';
+import { afterAll, beforeAll, beforeEach } from 'vitest';
 import { prismaAdapters, PrismaFoodDriveTransaction } from '../index.js';
-import { useFoodDriveDatabase } from './food-drive-database.js';
+import { freezeCatalogs, useFoodDriveDatabase } from './food-drive-database.js';
 
 /** The application on PostgreSQL. */
 export function serverOn(database: Database, clock: Clock, catalogs?: FoodDriveCatalogRepository) {
@@ -17,7 +17,7 @@ export function serverOn(database: Database, clock: Clock, catalogs?: FoodDriveC
 
 /**
  * Two servers on one database. north has market and corner, south has plaza, east
- * has shop.
+ * has shop. Both food drives have their catalog: one product, rice.
  */
 export function useTwoServers(now: string) {
   const test = useFoodDriveDatabase();
@@ -42,6 +42,7 @@ export function useTwoServers(now: string) {
       INSERT INTO directory.product (id, code, name, product_family_id)
         VALUES ('rice', 'D000214', 'Long rice', 'starches');`);
   });
+  beforeEach(() => freezeCatalogs(test.current));
   afterAll(() => otherDatabase.$disconnect());
 
   /**

@@ -10,6 +10,7 @@ async function setup(status: 'preparation' | 'running' | 'finished' = 'running')
     foodDrives,
     participations,
     directory,
+    catalogs,
     weighings,
     progresses,
     clock,
@@ -42,7 +43,7 @@ async function setup(status: 'preparation' | 'running' | 'finished' = 'running')
     participations,
     weighings,
     progresses,
-    directory,
+    catalogs,
     clock,
   );
   const command = {
@@ -67,13 +68,13 @@ async function setup(status: 'preparation' | 'running' | 'finished' = 'running')
         participations,
         weighings,
         progresses,
-        directory,
+        catalogs,
         other,
       ),
   };
 }
 
-/** What is kept of the beans: the family comes from the directory, never from the screen. */
+/** What is kept of the beans: the family comes from the catalog, never from the screen. */
 const BEANS = { productId: 'beans', productCode: 'B1', productFamilyId: 'canned' };
 
 describe('RecordWeighing', () => {
@@ -142,6 +143,25 @@ describe('RecordWeighing', () => {
     expect(weighings.all()).toEqual([]);
   });
 
+  it('keeps the products of its own year, whatever the directory becomes', async () => {
+    const { directory, weighings, record, command } = await setup();
+
+    directory.changeProduct({ id: 'beans', code: 'B2', familyId: 'vegetables' });
+    await record.execute(command);
+
+    expect(weighings.all().map(({ lines }) => lines)).toEqual([[{ ...BEANS, kilograms: 13 }]]);
+  });
+
+  it('refuses a product that the directory received after the start', async () => {
+    const { directory, weighings, record, command } = await setup();
+    directory.changeProduct({ id: 'honey', code: 'H1', familyId: 'sweets' });
+
+    await expect(
+      record.execute({ ...command, lines: [{ productId: 'honey', kilograms: 1 }] }),
+    ).rejects.toMatchObject({ code: 'product-not-found' });
+    expect(weighings.all()).toEqual([]);
+  });
+
   it.each([
     ['a store that declines', 'center-2', 'store-3'],
     ['a silent store', 'center-1', 'store-4'],
@@ -201,20 +221,6 @@ describe('a weighing sent twice', () => {
     expect(await record.execute(shown(12.8))).toEqual(first);
     expect(weighings.all().map(({ lines }) => lines)).toEqual([
       [{ ...BEANS, kilograms: 13 }],
-    ]);
-  });
-
-  it('stays as it was when its product changes its code or its family afterwards', async () => {
-    const { directory, weighings, record, command } = await setup();
-    const first = await record.execute(command);
-
-    directory.changeProduct({ id: 'beans', code: 'B2', familyId: 'vegetables' });
-
-    expect(await record.execute(command)).toEqual(first);
-    await record.execute({ ...command, weighingId: 'weighing-2' });
-    expect(weighings.all().map(({ lines }) => lines)).toEqual([
-      [{ ...BEANS, kilograms: 13 }],
-      [{ productId: 'beans', productCode: 'B2', productFamilyId: 'vegetables', kilograms: 13 }],
     ]);
   });
 

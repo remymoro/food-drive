@@ -24,11 +24,6 @@ export class PrismaDirectory implements Directory {
     const rows = await connectionOf(this.database).product.findMany({ orderBy: { id: 'asc' } });
     return rows.map(toCatalogProduct);
   }
-
-  async product(productId: string): Promise<CatalogProduct | undefined> {
-    const row = await connectionOf(this.database).product.findUnique({ where: { id: productId } });
-    return row ? toCatalogProduct(row) : undefined;
-  }
 }
 
 function toCatalogProduct(row: {

@@ -44,6 +44,8 @@ it('runs a whole food drive in memory', async () => {
     at: (instant) => {
       now = instant;
     },
+    changeBeans: async () =>
+      adapters.directory.changeProduct({ id: 'beans', code: 'B2', familyId: 'vegetables' }),
     notifiedCenters: async () => notifications.all().map(({ centerId }) => centerId),
   });
 });

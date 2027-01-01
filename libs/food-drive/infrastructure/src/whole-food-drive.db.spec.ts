@@ -41,6 +41,11 @@ it('runs the same whole food drive in PostgreSQL, across restarts', async () => 
     at: (instant) => {
       now = instant;
     },
+    changeBeans: async () => {
+      await test.query(`
+        INSERT INTO directory.product_family (id, name) VALUES ('vegetables', 'Vegetables');
+        UPDATE directory.product SET code = 'B2', product_family_id = 'vegetables'`);
+    },
     notifiedCenters: async () => {
       const rows = await test.query<{ center_id: string }>(
         'SELECT center_id FROM food_drive.notification',
