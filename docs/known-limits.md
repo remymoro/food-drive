@@ -56,7 +56,12 @@ that nobody can fill the disk with them: five refusals in a row already show the
 
 A food drive weighs the products it found at its start, and nothing adds one later, not even
 after a reopening. What nobody can put elsewhere is weighed as an "other" product, which has to
-be in the directory before the start. Nothing checks yet that it is there.
+be in the directory before the start. The administrator can read the list before the start, and
+is reminded of it: nothing refuses a list without an "other" product, since the code cannot tell
+which product is one.
+
+The list that was read and the one that is frozen are the same as long as the directory does not
+change in between. Nothing can change a product until rule 56, which has to settle it.
 
 Every product of the directory goes in: none can be turned off until rule 56.
 
