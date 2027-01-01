@@ -44,6 +44,12 @@ export interface UnansweredStoreView {
   centerId: string;
 }
 
+/** A center of the directory, whether it takes part in a food drive or not. */
+export interface CenterNameView {
+  id: string;
+  name: string;
+}
+
 export interface CenterView extends Totals {
   id: string;
   name: string;
@@ -91,6 +97,8 @@ export interface FoodDriveReader {
   stores(viewer: Viewer, foodDriveId: string): Promise<StoreView[]>;
   /** The stores of the directory that gave no answer for this food drive. */
   unansweredStores(viewer: Viewer, foodDriveId: string): Promise<UnansweredStoreView[]>;
+  /** Every center of the directory for the administrator, only itself for a center. */
+  centerNames(viewer: Viewer): Promise<CenterNameView[]>;
   /** The centers with a participating store. */
   centers(viewer: Viewer, foodDriveId: string): Promise<CenterView[]>;
   /** In the order of their numbers, cancelled ones included. */

@@ -110,6 +110,7 @@ describe('a route', () => {
     'GET /api/health': [200, 200, 200],
     'GET /api/session': [401, 200, 200],
     'GET /api/product-families': [401, 200, 200],
+    'GET /api/centers': [401, 200, 200],
     'GET /api/food-drives': [401, 200, 200],
     // No food drive has the id ":foodDriveId": whoever gets 404 got in.
     'GET /api/food-drives/:foodDriveId/products': [401, 404, 404],
