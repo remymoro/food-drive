@@ -4,6 +4,7 @@ import type {
   ParticipationStatus,
 } from '@food-drive/food-drive-domain';
 import type { Viewer } from '../viewer.js';
+import type { Notification } from './notification.repository.js';
 
 /** What the screens show. Nothing here can be changed: actions go through the use cases. */
 export interface FoodDriveView {
@@ -78,6 +79,15 @@ export interface WeighingView {
   cancellation?: { reason: string; at: string };
 }
 
+/** The screen turns the type into a sentence. */
+export interface NotificationView {
+  id: string;
+  type: Notification['type'];
+  foodDriveId: string;
+  foodDriveName: string;
+  at: string;
+}
+
 export interface ProductFamilyView {
   id: string;
   name: string;
@@ -115,6 +125,8 @@ export interface FoodDriveReader {
   centers(viewer: Viewer, foodDriveId: string): Promise<CenterView[]>;
   /** In the order of their numbers, cancelled ones included. */
   weighings(viewer: Viewer, foodDriveId: string, storeId: string): Promise<WeighingView[]>;
+  /** What this center was told, the most recent first. */
+  notifications(centerId: string): Promise<NotificationView[]>;
   productFamilies(): Promise<ProductFamilyView[]>;
   /**
    * All those that this food drive weighs, by code: a screen that has them can go on without

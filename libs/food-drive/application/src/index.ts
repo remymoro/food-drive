@@ -53,6 +53,7 @@ export type {
   CenterView,
   FoodDriveReader,
   FoodDriveView,
+  NotificationView,
   ProductFamilyView,
   ProductView,
   StoreListView,
