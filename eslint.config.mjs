@@ -33,6 +33,20 @@ const WEB_MESSAGE = 'The website runs in a browser: Angular and our own web code
 const NO_NESTJS = { group: ['@nestjs/*'], message: 'Only the API knows NestJS.' };
 const NO_ANGULAR = { group: ['@angular/*'], message: 'Only the website knows Angular.' };
 
+const NO_REQUIRE = {
+  selector: "CallExpression[callee.name='require']",
+  message: 'There is no require() here. Use import.',
+};
+const NO_DYNAMIC_IMPORT = {
+  selector: 'ImportExpression',
+  message: 'There is no dynamic import here.',
+};
+/** \x2F is a slash, which a selector cannot hold as it is. */
+const ONLY_LAZY_SCREENS = {
+  selector: 'ImportExpression:not([source.value=/^[.]{1,2}\\x2F/])',
+  message: 'A dynamic import only downloads a screen of the same project, by its relative path.',
+};
+
 const readsTheClock = 'The core never reads the computer clock. Use the Clock port.';
 
 export default [
@@ -97,8 +111,8 @@ export default [
       'no-restricted-syntax': [
         'error',
         // import() and require() would slip past the rule above.
-        { selector: 'ImportExpression', message: 'The core has no dynamic import.' },
-        { selector: "CallExpression[callee.name='require']", message: 'The core has no require().' },
+        NO_DYNAMIC_IMPORT,
+        NO_REQUIRE,
         { selector: "NewExpression[callee.name='Date'][arguments.length=0]", message: readsTheClock },
         { selector: "CallExpression[callee.name='Date']", message: readsTheClock },
         { selector: "MemberExpression[object.name='Date'][property.name='now']", message: readsTheClock },
@@ -120,11 +134,17 @@ export default [
   },
   {
     files: CONTRACT,
-    rules: { 'no-restricted-imports': onlyOurCodeAnd(['zod'], CONTRACT_MESSAGE) },
+    rules: {
+      'no-restricted-imports': onlyOurCodeAnd(['zod'], CONTRACT_MESSAGE),
+      'no-restricted-syntax': ['error', NO_DYNAMIC_IMPORT, NO_REQUIRE],
+    },
   },
   {
     files: WEB,
-    rules: { 'no-restricted-imports': onlyOurCodeAnd(WEB_PACKAGES, WEB_MESSAGE) },
+    rules: {
+      'no-restricted-imports': onlyOurCodeAnd(WEB_PACKAGES, WEB_MESSAGE),
+      'no-restricted-syntax': ['error', ONLY_LAZY_SCREENS, NO_REQUIRE],
+    },
   },
   {
     files: inTests(CORE),

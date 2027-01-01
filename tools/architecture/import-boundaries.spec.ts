@@ -201,6 +201,24 @@ describe.each([
     },
   );
 
+  it.each([
+    `await import('node:fs');`,
+    `await import('@nestjs/common');`,
+    'await import(`node:fs`);',
+    `const name = 'node:fs'; await import(name);`,
+    `const fs = require('node:fs');`,
+  ])('has no way around with %s', async (code) => {
+    expect(await brokenRules(PAGE, code)).toEqual(['no-restricted-syntax']);
+    expect(await brokenRules(SPEC, code)).toEqual(['no-restricted-syntax']);
+  });
+
+  it('only downloads later a screen of its own', async () => {
+    expect(await brokenRules(PAGE, `await import('./screen.js');`)).toEqual([]);
+    expect(await brokenRules(PAGE, `await import('${api}/src/settings.js');`)).toEqual([
+      '@nx/enforce-module-boundaries',
+    ]);
+  });
+
   it('accepts vitest in a test, but still no Node module', async () => {
     expect(await brokenRules(SPEC, `import { it } from 'vitest';`)).toEqual([]);
     expect(await brokenRules(SPEC, `import * as x from 'node:fs';`)).toEqual([
@@ -250,6 +268,13 @@ describe('a contract is shared by the API and the website, and knows neither', (
       ]);
     }
   });
+
+  it.each([`await import('zod');`, `const fs = require('node:fs');`])(
+    'has no way around with %s',
+    async (code) => {
+      expect(await brokenRules(CONTRACT, code)).toEqual(['no-restricted-syntax']);
+    },
+  );
 
   it.each(['@angular/core', '@nestjs/common', 'node:fs'])('refuses %s', async (source) => {
     expect(await brokenRules(CONTRACT, `import * as x from '${source}';`)).toEqual([
