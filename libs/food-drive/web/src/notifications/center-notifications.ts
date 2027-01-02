@@ -11,8 +11,11 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { notificationsSchema, type NotificationView } from '@food-drive/food-drive-contract';
-import { firstValueFrom } from 'rxjs';
+import { firstValueFrom, interval } from 'rxjs';
+
+const NOTIFICATION_REFRESH_MS = 3_000;
 
 const SENTENCES: Record<string, (name: string) => string> = {
   'food-drive-started': (name) => `La collecte «\u00a0${name}\u00a0» a démarré.`,
@@ -61,6 +64,16 @@ const SENTENCES: Record<string, (name: string) => string> = {
         </button>
       </div>
 
+      @if (failedReads().length > 0) {
+        <div class="fd-alert-error grid gap-2 sm:flex sm:items-center">
+          <p role="alert">Impossible d’enregistrer la lecture de cette notification. Réessayez.</p>
+          <button type="button" class="btn fd-btn border-error bg-base-100 text-error"
+            [disabled]="retryingRead()" (click)="retryFailedReads()">
+            Réessayer la lecture
+          </button>
+        </div>
+      }
+
       @if (isOpen()) {
         <section
           id="center-notifications-panel"
@@ -92,13 +105,6 @@ const SENTENCES: Record<string, (name: string) => string> = {
               </button>
             </div>
           </div>
-
-          @if (markError(); as message) {
-            <p class="fd-alert-error flex items-start gap-2 text-base" role="alert">
-              <span aria-hidden="true">!</span>
-              <span>{{ message }}</span>
-            </p>
-          }
 
           @if (items() === undefined && notifications.isLoading()) {
             <p class="text-base font-semibold text-slate-700" role="status">
@@ -188,7 +194,7 @@ export class CenterNotifications {
     { parse: notificationsSchema.parse },
   );
   protected readonly isOpen = signal(false);
-  protected readonly markError = signal<string | undefined>(undefined);
+  protected readonly failedReads = signal<readonly string[]>([]);
 
   private readonly http = inject(HttpClient);
   private readonly injector = inject(Injector);
@@ -197,6 +203,16 @@ export class CenterNotifications {
   private readonly markingIds = signal<readonly string[]>([]);
   private readonly locallyReadIds = signal<readonly string[]>([]);
   private lastKnown: readonly NotificationView[] | undefined;
+  protected readonly retryingRead = computed(() =>
+    this.failedReads().some(id => this.isMarking(id)),
+  );
+
+  constructor() {
+    // The existing API is polled only while this bell is mounted.
+    interval(NOTIFICATION_REFRESH_MS).pipe(takeUntilDestroyed()).subscribe(() => {
+      if (!this.notifications.isLoading()) this.notifications.reload();
+    });
+  }
 
   /** Keeps the list visible during reloads so buttons and focus do not flicker. */
   protected readonly items = computed(() => {
@@ -215,7 +231,6 @@ export class CenterNotifications {
   });
 
   reload(): void {
-    this.markError.set(undefined);
     this.notifications.reload();
   }
 
@@ -224,7 +239,6 @@ export class CenterNotifications {
       this.close();
       return;
     }
-    this.markError.set(undefined);
     this.isOpen.set(true);
     this.notifications.reload();
     afterNextRender(
@@ -269,7 +283,7 @@ export class CenterNotifications {
   }
 
   protected sentenceFor(item: NotificationView): string {
-    const format = SENTENCES[item.type];
+    const format = Object.hasOwn(SENTENCES, item.type) ? SENTENCES[item.type] : undefined;
     return format ? format(item.foodDriveName) : `Nouvelle information pour «\u00a0${item.foodDriveName}\u00a0».`;
   }
 
@@ -281,22 +295,26 @@ export class CenterNotifications {
     this.foodDriveSelected.emit(item.foodDriveId);
   }
 
+  protected retryFailedReads(): void {
+    for (const id of this.failedReads()) void this.markAsRead(id);
+  }
+
   protected async markAsRead(id: string): Promise<void> {
     if (this.isMarking(id)) {
       return;
     }
-    this.markError.set(undefined);
     this.markingIds.update((current) => [...current, id]);
     try {
       await firstValueFrom(
-        this.http.post(`/api/notifications/${encodeURIComponent(id)}/read`, {}),
+        this.http.post(`/api/notifications/${encodeURIComponent(id)}/read`, {}, { timeout: 15_000 }),
       );
       this.locallyReadIds.update((current) =>
         current.includes(id) ? current : [...current, id],
       );
+      this.failedReads.update(current => current.filter(item => item !== id));
       this.notifications.reload();
     } catch {
-      this.markError.set('Impossible d’enregistrer la lecture de cette notification. Réessayez.');
+      this.failedReads.update(current => current.includes(id) ? current : [...current, id]);
     } finally {
       this.markingIds.update((current) => current.filter((item) => item !== id));
     }
