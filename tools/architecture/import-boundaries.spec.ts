@@ -156,6 +156,10 @@ describe('dependencies between projects go one way', () => {
   it.each([
     ['food-drive', 'identity'],
     ['identity', 'food-drive'],
+    ['directory', 'food-drive'],
+    ['directory', 'identity'],
+    ['food-drive', 'directory'],
+    ['identity', 'directory'],
   ])('keeps %s apart from %s', async (context, other) => {
     const code = `export * from '@food-drive/${other}-domain';`;
     for (const zone of ['domain', 'application', 'infrastructure']) {

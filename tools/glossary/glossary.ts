@@ -15,6 +15,11 @@ export const GLOSSARY: readonly Term[] = [
   { french: 'magasin', code: 'Store', definition: 'A shop attached to one center at a time. It may move to another center.' },
   { french: 'centre gestionnaire', code: 'managingCenter', definition: 'The center in charge of a store for one given food drive.' },
 
+  // The directory
+  { french: 'référentiel', code: 'Directory', definition: 'The centers, the stores and the products of today. A food drive keeps its own past.' },
+  { french: 'fiche', code: 'EntryDetails', definition: 'What the directory says of a center or a store: its name, its address and its contacts.' },
+  { french: 'doublon', code: 'duplicate', definition: 'The same name at the same address, whatever the capitals, the accents and the short words.' },
+
   // Before the start
   { french: 'recensement', code: 'StoreSurvey', definition: 'The time before the start when each center declares its stores.' },
   { french: 'participation', code: 'StoreParticipation', definition: 'One store in one food drive: its managing center and its answer, if any.' },

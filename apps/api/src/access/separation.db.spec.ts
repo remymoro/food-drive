@@ -15,6 +15,7 @@ const FOR_ANOTHER_CENTER: Record<string, number> = {
   '/api/centers': 200,
   '/api/notifications': 200,
   '/api/food-drives': 200,
+  '/api/directory/centers': 403,
   '/api/food-drives/:foodDriveId/products': 200,
   '/api/food-drives/:foodDriveId/products/:code': 404,
   '/api/food-drives/:foodDriveId/possible-actions': 200,
@@ -25,6 +26,14 @@ const FOR_ANOTHER_CENTER: Record<string, number> = {
   '/api/food-drives/:foodDriveId/pending-centers': 403,
   '/api/food-drives/:foodDriveId/products-before-start': 403,
   '/api/food-drives/:foodDriveId/unanswered-stores': 200,
+};
+const DETAILS = {
+  name: 'Mine',
+  street: '1 Main Street',
+  postalCode: '00100',
+  city: 'Lowtown',
+  phone: '',
+  email: '',
 };
 const ofNorth = (route: string) =>
   route
@@ -71,6 +80,8 @@ describe('a center that asks for what belongs to another one', () => {
 
 /** What each route that changes something answers to south, when it aims at north. */
 const CHANGING_ANOTHER_CENTER: Record<string, { body?: unknown; status?: number; answer: string }> = {
+  'POST /api/directory/centers': { answer: 'not-allowed', body: DETAILS },
+  'PUT /api/directory/centers/:centerId': { answer: 'not-allowed', body: DETAILS },
   'POST /api/food-drives': {
     body: { name: 'Mine', startDay: '2099-02-05', endDay: '2099-03-15' },
     answer: 'not-allowed',

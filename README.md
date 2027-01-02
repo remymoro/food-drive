@@ -123,6 +123,7 @@ libs/food-drive/infrastructure  adapters that keep the food drive in PostgreSQL
 libs/identity                accounts and sign-in, with the same three zones
 libs/identity/web            the sign-in page, and who is signed in on this browser
 libs/identity/contract       what the API answers about a session, checked with Zod on both sides
+libs/directory               what the administrator keeps from one year to the next, with the same three zones
 libs/shared/infrastructure   the database: Prisma schema, migrations, test databases
 libs/shared/domain           the error raised when a business rule says no
 libs/shared/application      the clock port, and the fixed clock used by tests

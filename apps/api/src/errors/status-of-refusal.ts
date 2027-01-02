@@ -6,7 +6,7 @@ const NOT_ALLOWED = [
 
 /** The HTTP status of a business rule that said no. The screens rely on the code. */
 export function statusOfRefusal(code: string): number {
-  if (code === 'food-drive-busy') {
+  if (code === 'food-drive-busy' || code === 'directory-busy') {
     return 503;
   }
   if (code === 'sign-in-refused') {

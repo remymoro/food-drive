@@ -99,6 +99,10 @@ export default [
               sourceTag: 'context:identity',
               onlyDependOnLibsWithTags: ['context:identity', 'context:shared'],
             },
+            {
+              sourceTag: 'context:directory',
+              onlyDependOnLibsWithTags: ['context:directory', 'context:shared'],
+            },
           ],
         },
       ],

@@ -6,6 +6,8 @@ import type { Database } from '@food-drive/shared-infrastructure';
 import { AdministratorLogInterceptor } from './access/administrator-log.interceptor.js';
 import { ClosedByDefaultGuard } from './access/closed-by-default.guard.js';
 import { DATABASE, DatabaseShutdown } from './database.js';
+import { CentersController } from './directory/centers.controller.js';
+import { directoryProviders } from './directory/directory.providers.js';
 import { ErrorFilter } from './errors/error.filter.js';
 import { FoodDriveActionsController } from './food-drives/food-drive-actions.controller.js';
 import { FoodDriveSetupController } from './food-drives/food-drive-setup.controller.js';
@@ -51,6 +53,7 @@ export async function createApi({
       WeighingsController,
       StoresController,
       FoodDriveSetupController,
+      CentersController,
       ...controllers,
     ],
     providers: [
@@ -61,6 +64,7 @@ export async function createApi({
       DatabaseShutdown,
       ...sessionProviders,
       ...foodDrivesProviders,
+      ...directoryProviders,
     ],
   };
   // No global prefix: outside of it, Express would answer with its own error page.
