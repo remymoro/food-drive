@@ -23,6 +23,8 @@ export interface QueuedWeighing {
   readonly basket: Basket;
   /** A definitive refusal is kept for the responsible person, never automatically lost. */
   readonly refusal?: string;
+  /** The server has this lot with another content: sending it again cannot help. */
+  readonly isConflict?: true;
 }
 
 /** The basket and queue of one account in one food drive, held by one tab at a time. */
@@ -36,7 +38,9 @@ export interface BasketHandle {
   /** One durable operation: remove the draft and add the immutable passage. */
   enqueue(basket: Basket): Promise<void>;
   acknowledge(id: string): Promise<void>;
-  refuse(id: string, reason: string): Promise<void>;
+  refuse(id: string, reason: string, isConflict: boolean): Promise<void>;
+  /** The refusal no longer holds: the same passage waits for the server again. */
+  waitAgain(id: string): Promise<void>;
   /** A separate lock covers an outstanding network request even during a tab handover. */
   withSendLock(task: () => Promise<void>): Promise<void>;
 }

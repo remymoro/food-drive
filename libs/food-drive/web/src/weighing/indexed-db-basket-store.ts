@@ -46,8 +46,14 @@ export class IndexedDbBasketStore implements BasketStore {
       acknowledge: (id) => change(() => ({
         basket: current, queued: queued().filter((item) => item.basket.weighingId !== id),
       })),
-      refuse: (id, refusal) => change(() => ({
-        basket: current, queued: queued().map((item) => item.basket.weighingId === id ? { ...item, refusal } : item),
+      refuse: (id, refusal, isConflict) => change(() => ({
+        basket: current,
+        queued: queued().map((item) => item.basket.weighingId === id
+          ? { basket: item.basket, refusal, ...(isConflict && { isConflict }) }
+          : item),
+      })),
+      waitAgain: (id) => change(() => ({
+        basket: current, queued: queued().map((item) => item.basket.weighingId === id ? { basket: item.basket } : item),
       })),
       withSendLock: (task) => navigator.locks.request(`send ${key}`, { signal: lease }, task),
     };

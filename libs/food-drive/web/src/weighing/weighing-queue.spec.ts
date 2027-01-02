@@ -30,7 +30,10 @@ const handle: BasketHandle = {
   async keep() {},
   async enqueue(basket) { queued.update(items => [...items, { basket }]); },
   async acknowledge(id) { queued.update(items => items.filter(x => x.basket.weighingId !== id)); },
-  async refuse(id, refusal) { queued.update(items => items.map(x => x.basket.weighingId === id ? { ...x, refusal } : x)); },
+  async refuse(id, refusal, isConflict) {
+    queued.update(items => items.map(x => x.basket.weighingId === id ? { basket: x.basket, refusal, ...(isConflict && { isConflict }) } : x));
+  },
+  async waitAgain(id) { queued.update(items => items.map(x => x.basket.weighingId === id ? { basket: x.basket } : x)); },
   async withSendLock(task) { await task(); },
 };
 beforeEach(() => {

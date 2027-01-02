@@ -40,7 +40,10 @@ class InMemoryBasketStore implements BasketStore {
         kept.delete(key);
       },
       async acknowledge(id: string) { change(queued().filter(x => x.basket.weighingId !== id)); },
-      async refuse(id: string, refusal: string) { change(queued().map(x => x.basket.weighingId === id ? { ...x, refusal } : x)); },
+      async refuse(id: string, refusal: string, isConflict: boolean) {
+        change(queued().map(x => x.basket.weighingId === id ? { basket: x.basket, refusal, ...(isConflict && { isConflict }) } : x));
+      },
+      async waitAgain(id: string) { change(queued().map(x => x.basket.weighingId === id ? { basket: x.basket } : x)); },
       async withSendLock(task: () => Promise<void>) { await task(); },
       get basket() {
         return kept.get(key);
@@ -294,6 +297,46 @@ describe('a lot', () => {
     api.expectNone(req => req.method === 'PUT');
   });
 
+  it('sends a refused lot again once its center is reopened, as the very same passage', async () => {
+    await weigh('D000214', '12,3');
+    await click('Enregistrer ce lot (1 produit)');
+    const first = sent();
+    first.flush({ code: 'center-entry-completed' }, { status: 422, statusText: 'test' });
+    await tick();
+    expect(text()).toContain('Riz long 12,3 kg');
+
+    // Still closed: it is refused again, and still here.
+    await click('Réessayer ce lot');
+    sent().flush({ code: 'center-entry-completed' }, { status: 422, statusText: 'test' });
+    await tick();
+    expect(pending()[0]!.refusal).toContain('Votre centre a terminé ses saisies.');
+
+    button('Réessayer ce lot')!.focus();
+    await click('Réessayer ce lot');
+    expect(document.activeElement?.id).toBe('queued-title');
+    const second = sent();
+    expect(second.request.url).toBe(first.request.url);
+    expect(second.request.body).toEqual(first.request.body);
+    second.flush({ number: 1 });
+    await tick();
+    await answer('stores/market/weighings', [passage(second.request.url, 1)]);
+    await answer('stores/market/weighings', []);
+    expect(pending()).toHaveLength(0);
+    expect(text()).toContain('Passage n° 1 enregistré');
+    expect(document.activeElement?.id).toBe('recorded-title');
+  });
+
+  it('keeps the refusal when the computer cannot write that the lot waits again', async () => {
+    await weigh('D000214', '12');
+    await click('Enregistrer ce lot (1 produit)');
+    sent().flush({ code: 'center-entry-completed' }, { status: 422, statusText: 'test' });
+    await tick();
+    computer.isBroken = true;
+    await click('Réessayer ce lot');
+    expect(pending()[0]!.refusal).toBeDefined();
+    api.expectNone(req => req.method === 'PUT');
+  });
+
   it('keeps two offline lots and replays them one at a time when online', async () => {
     const network = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
     await weigh('D000214', '12');
@@ -501,6 +544,8 @@ describe('a lot that is left before it is recorded', () => {
     first.flush({ code: 'weighing-already-recorded' }, { status: 422, statusText: 'test' });
     await tick();
     expect(text()).toContain('Un passage existe déjà avec un autre contenu');
+    // The same lot would be refused for ever.
+    expect(button('Réessayer ce lot')).toBeUndefined();
     expect(first.request.url).toContain(pending()[0]!.basket.weighingId);
     expect(pending()[0]!.basket.lines[0]!.kilograms).toBe(12);
   });
