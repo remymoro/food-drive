@@ -292,6 +292,22 @@ describe('the possible actions', () => {
     ]);
   });
 
+  it('of a center that left since are still there to correct a reopened food drive', async () => {
+    const { app, directory, foodDriveId, onCenter, weigh, byCenter } = await reach('in correction');
+    directory.leave('north');
+
+    const before = await app.possible.execute(ADMINISTRATOR, foodDriveId);
+    expect(before.centers.find(({ id }) => id === 'north')?.actions).toEqual(['reopen']);
+
+    await onCenter('north').reopen();
+    await weigh('north', 'late');
+    const north = await app.possible.execute({ role: 'center', centerId: 'north' }, foodDriveId);
+    expect(north.centers[0]?.actions).toEqual(['weigh', 'cancel-weighing', 'complete']);
+    await byCenter('north').complete();
+    const after = await app.possible.execute(ADMINISTRATOR, foodDriveId);
+    expect(after.foodDrive).toContain('approve-closure');
+  });
+
   it('refuse an unknown food drive', async () => {
     const { app } = await world();
 

@@ -3,7 +3,7 @@ import type { Directory, DirectoryProduct } from '../ports/directory.js';
 
 /** Centers and stores chosen by the test. A center may have no store. */
 export class InMemoryDirectory implements Directory {
-  readonly #centers: string[];
+  #centers: string[];
   readonly #centerByStore = new Map<string, string>();
   readonly #products = new Map<string, DirectoryProduct>([
     ['beans', { id: 'beans', code: 'B1', familyId: 'canned', name: 'Beans' }],
@@ -17,6 +17,11 @@ export class InMemoryDirectory implements Directory {
   attach(storeId: string, centerId: string): this {
     this.#centerByStore.set(storeId, centerId);
     return this;
+  }
+
+  /** The center is no longer active. Its stores keep their link. */
+  leave(centerId: string): void {
+    this.#centers = this.#centers.filter((id) => id !== centerId);
   }
 
   /** The directory changes: another code, another family, or one more product. */

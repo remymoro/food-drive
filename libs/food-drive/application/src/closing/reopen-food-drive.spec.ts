@@ -48,7 +48,6 @@ async function setup({ status = 'running' as FoodDriveStatus, now = AFTER } = {}
     participations,
     progresses,
     weighings,
-    directory,
     clock,
     events,
   );
@@ -58,7 +57,6 @@ async function setup({ status = 'running' as FoodDriveStatus, now = AFTER } = {}
     foodDrives,
     participations,
     progresses,
-    directory,
     clock,
     events,
   );

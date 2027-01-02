@@ -73,7 +73,7 @@ export class ListPossibleActions {
     const participating = await participatingCenterIds(this.participations, foodDriveId);
     if (viewer.role === 'center') {
       const id = viewer.centerId;
-      const takesPart = active.includes(id) && participating.includes(id);
+      const takesPart = participating.includes(id);
       return {
         foodDrive: [],
         centers: [
@@ -87,7 +87,8 @@ export class ListPossibleActions {
         ],
       };
     }
-    const centers = active.map(async (id) => ({
+    // A center that left the directory since is still here: its weighings may be corrected.
+    const centers = [...new Set([...active, ...participating])].map(async (id) => ({
       id,
       actions: participating.includes(id) ? await this.onTheCenter(foodDrive, id, now) : [],
     }));
