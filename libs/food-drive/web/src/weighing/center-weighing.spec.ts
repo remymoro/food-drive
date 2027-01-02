@@ -271,6 +271,18 @@ describe('a lot', () => {
     expect(document.activeElement?.id).toBe('recorded-title');
   });
 
+  it('does not say that everything is confirmed while the next lot is weighed', async () => {
+    await weigh('D000214', '12');
+    await click('Enregistrer ce lot (1 produit)');
+    sent().flush({ number: 1 });
+    await tick();
+    await answer('stores/market/weighings', []);
+    expect(text()).toContain('Envois confirmés par le serveur');
+    await click('Du même magasin');
+    await weigh('D000418', '7');
+    expect(text()).not.toContain('Envois confirmés par le serveur');
+  });
+
   it('keeps a definitively refused lot without sending it again', async () => {
     await weigh('D000214', '12');
     await click('Enregistrer ce lot (1 produit)');
