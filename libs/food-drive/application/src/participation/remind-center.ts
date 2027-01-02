@@ -37,7 +37,7 @@ export class RemindCenter {
       throw new DomainError('store-list-already-validated', 'This list is already validated.');
     }
     await assertReminderRead(this.notifications, foodDriveId, centerId);
-    await this.notifications.addReminder({
+    await this.notifications.addAgain({
       centerId,
       foodDriveId,
       type: 'store-list-awaited',

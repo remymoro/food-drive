@@ -170,6 +170,25 @@ describe("the lists of stores", () => {
     ]);
   });
 
+  it("open again with a silent store, and say which answers stay closed", async () => {
+    await servers.here.reassign.execute({
+      foodDriveId,
+      storeId: "shop",
+      toCenterId: "north",
+      reassignedBy: "x",
+    });
+
+    expect(await read().storeLists(north, foodDriveId)).toEqual([
+      { centerId: "north", name: "North" },
+    ]);
+    const stores = await read().stores(north, foodDriveId);
+    expect(stores.map(({ id, answerClosed }) => [id, answerClosed])).toEqual([
+      ["corner", true],
+      ["market", true],
+      ["shop", undefined],
+    ]);
+  });
+
   it("are validated for one food drive only", async () => {
     expect(await read().storeLists(north, "drive-2028")).toEqual([
       { centerId: "north", name: "North" },
@@ -339,6 +358,25 @@ describe("the notifications of a center", () => {
       },
       expect.objectContaining({ foodDriveId: "drive-2027" }),
     ]);
+  });
+
+  it("name the store that moved, and never the other center", async () => {
+    await test.current.query("UPDATE food_drive.food_drive SET status = 'preparation'");
+    await servers.here.reassign.execute({
+      foodDriveId,
+      storeId: "market",
+      toCenterId: "east",
+      reassignedBy: "account-secret",
+    });
+
+    const east = await read().notifications("east");
+    expect(east).toMatchObject([{ type: "store-received", storeName: "Market" }]);
+    expect(JSON.stringify(east)).not.toMatch(/north|secret/i);
+    const [latest] = await read().notifications("north");
+    expect((await read().notifications("north")).map(({ type }) => type)).toContain(
+      "store-handed-over",
+    );
+    expect(JSON.stringify(latest)).not.toMatch(/east|secret/i);
   });
 
   it("are none for a center that was told nothing", async () => {

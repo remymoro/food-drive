@@ -37,4 +37,20 @@ describe.each([
       validation('center-1', 'manager-1'),
     ]);
   });
+
+  it('forgets the validation of one center, which can then validate again', async () => {
+    await validations.save(validation('center-1', 'manager-1'));
+    await validations.save(validation('center-2'));
+    await validations.save(validation('center-1', 'manager-1', 'drive-2028'));
+
+    await validations.remove('drive-2027', 'center-1');
+    await validations.remove('drive-2027', 'center-3');
+    expect(await validations.findByFoodDrive('drive-2027')).toEqual([validation('center-2')]);
+    expect(await validations.findByFoodDrive('drive-2028')).toHaveLength(1);
+
+    await validations.save(validation('center-1', 'manager-2'));
+    expect(await validations.findByFoodDrive('drive-2027')).toContainEqual(
+      validation('center-1', 'manager-2'),
+    );
+  });
 });

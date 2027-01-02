@@ -17,10 +17,14 @@ import { firstValueFrom, interval } from 'rxjs';
 
 const NOTIFICATION_REFRESH_MS = 3_000;
 
-const SENTENCES: Record<string, (name: string) => string> = {
+const SENTENCES: Record<string, (name: string, store: string) => string> = {
   'food-drive-started': (name) => `La collecte «\u00a0${name}\u00a0» a démarré.`,
   'store-list-awaited': (name) =>
     `Votre liste de magasins est attendue pour «\u00a0${name}\u00a0». Répondez pour chaque magasin, puis validez.`,
+  'store-received': (name, store) =>
+    `Le magasin «\u00a0${store}\u00a0» vous est confié pour «\u00a0${name}\u00a0». S’il n’a pas de réponse, répondez puis validez votre liste.`,
+  'store-handed-over': (name, store) =>
+    `Le magasin «\u00a0${store}\u00a0» est confié à un autre centre pour «\u00a0${name}\u00a0». Vous n’avez plus à vous en occuper.`,
 };
 
 /** The notification bell of a center: unread count, messages, and marking one as read. */
@@ -286,7 +290,7 @@ export class CenterNotifications {
 
   protected sentenceFor(item: NotificationView): string {
     const format = Object.hasOwn(SENTENCES, item.type) ? SENTENCES[item.type] : undefined;
-    return format ? format(item.foodDriveName) : `Nouvelle information pour «\u00a0${item.foodDriveName}\u00a0».`;
+    return format ? format(item.foodDriveName, item.storeName ?? '') : `Nouvelle information pour «\u00a0${item.foodDriveName}\u00a0».`;
   }
 
   protected openFoodDrive(item: NotificationView): void {

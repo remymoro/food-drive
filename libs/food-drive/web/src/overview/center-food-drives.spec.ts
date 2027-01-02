@@ -121,6 +121,39 @@ describe('CenterFoodDrives', () => {
     expect(page.textContent).toContain('demandez à l’administrateur');
   });
 
+  it('offers no button for an answer that was already validated', async () => {
+    await answer('/api/food-drives', [drive]);
+    button('Collecte 2027')!.click();
+    await tick();
+    await answer('/api/food-drives/drive/possible-actions', {
+      foodDrive: [],
+      centers: [{ id: 'north', actions: ['answer-for-store'] }],
+    });
+    await answer('/api/food-drives/drive/stores', [
+      {
+        id: 'store-1',
+        name: 'Marché du Centre',
+        address,
+        centerId: 'north',
+        status: 'participates',
+        answeredAt: '2027-09-01T10:00:00Z',
+        answerClosed: true,
+        weighings: 0,
+        kilograms: 0,
+      },
+    ]);
+    await answer('/api/food-drives/drive/unanswered-stores', [
+      { id: 'store-2', name: 'Épicerie du Coin', address, centerId: 'north' },
+    ]);
+    await answer('/api/food-drives/drive/store-lists', [{ centerId: 'north', name: 'Centre Nord' }]);
+
+    const cardOf = (name: string) =>
+      [...page.querySelectorAll('li')].find((li) => li.querySelector('fd-store-identity')?.textContent?.includes(name))!;
+    expect(cardOf('Marché du Centre').querySelectorAll('button')).toHaveLength(0);
+    expect(cardOf('Marché du Centre').textContent).toContain('demandez à l’administrateur');
+    expect(cardOf('Épicerie du Coin').querySelectorAll('button')).toHaveLength(2);
+  });
+
   it('sends participation answers once per click and explains refusals', async () => {
     await openDrive();
 

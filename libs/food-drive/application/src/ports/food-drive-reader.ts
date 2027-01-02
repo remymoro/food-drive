@@ -38,6 +38,8 @@ export interface StoreView extends Totals {
   status: ParticipationStatus;
   /** When this answer was given, whoever gave it. Absent without any answer. */
   answeredAt?: string;
+  /** Only the administrator can still change the answer, even while the list is open. */
+  answerClosed?: boolean;
 }
 
 export interface UnansweredStoreView {
@@ -85,6 +87,8 @@ export interface NotificationView {
   type: Notification['type'];
   foodDriveId: string;
   foodDriveName: string;
+  /** The store that it is about, with its name of today. */
+  storeName?: string;
   at: string;
   /** Absent as long as the center has not marked it as read. */
   readAt?: string;

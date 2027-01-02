@@ -225,6 +225,19 @@ describe('a store that another center takes over', () => {
     ]);
   });
 
+  it('keeps the answer that its first center validated', async () => {
+    await answer('north', 'market');
+    await answer('north', 'corner');
+    await send('north', 'POST', `${DRIVE}/store-list/validate`);
+
+    await reassign({ toCenterId: 'south' });
+
+    expect(await answer('south', 'market', { participates: false })).toEqual([
+      422,
+      { code: 'store-answer-closed' },
+    ]);
+  });
+
   it('stays attached to its own center in the directory', async () => {
     await reassign({ toCenterId: 'south' });
 

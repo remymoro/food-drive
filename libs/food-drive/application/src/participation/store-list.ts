@@ -29,8 +29,8 @@ export function assertEveryStoreAnswered(silent: readonly string[]): void {
 }
 
 /**
- * A validated list belongs to the administrator. Whatever enters it later too: a store that is
- * new, or that another center gave up.
+ * A validated list belongs to the administrator, with the stores that are created later. It only
+ * opens again when another center gives it a silent store.
  */
 export async function assertStoreListOpen(
   validations: StoreListValidationRepository,

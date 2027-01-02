@@ -21,5 +21,5 @@ it('keeps the notifications from before the reminders, read or not', async () =>
 
   await test.update();
 
-  expect(await all()).toEqual(before.map((row) => ({ ...row, occurrence: 1 })));
+  expect(await all()).toEqual(before.map((row) => ({ ...row, occurrence: 1, store_id: null })));
 });

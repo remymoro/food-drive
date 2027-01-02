@@ -12,6 +12,12 @@ export class PrismaStoreListValidationRepository implements StoreListValidationR
     });
   }
 
+  async remove(foodDriveId: string, centerId: string): Promise<void> {
+    await connectionOf(this.database).storeListValidation.deleteMany({
+      where: { foodDriveId, centerId },
+    });
+  }
+
   async findByFoodDrive(foodDriveId: string): Promise<StoreListValidation[]> {
     const rows = await connectionOf(this.database).storeListValidation.findMany({
       where: { foodDriveId },

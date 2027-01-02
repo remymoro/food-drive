@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DeclareStoreParticipation, ReassignStore } from '../index.js';
-import { surveySetup } from '../testing/index.js';
+import { InMemoryNotificationRepository, surveySetup } from '../testing/index.js';
 
 const command = {
   foodDriveId: 'drive-2027',
@@ -12,10 +12,20 @@ const answer = { foodDriveId: 'drive-2027', storeId: 'store-1', participates: tr
 
 async function setup(options?: Parameters<typeof surveySetup>[0]) {
   const { transaction, foodDrives, participations, validations, directory, clock } = await surveySetup(options);
+  const notifications = new InMemoryNotificationRepository();
   return {
     participations,
     directory,
-    reassign: new ReassignStore(transaction, foodDrives, participations, directory, clock),
+    notifications,
+    reassign: new ReassignStore(
+      transaction,
+      foodDrives,
+      participations,
+      validations,
+      notifications,
+      directory,
+      clock,
+    ),
     declare: new DeclareStoreParticipation(transaction, foodDrives, participations, validations, directory, clock),
   };
 }
@@ -49,6 +59,26 @@ describe('ReassignStore', () => {
     await declare.execute({ ...answer, centerId: 'center-3', declaredBy: 'manager-3' });
 
     expect((await participations.find('drive-2027', 'store-1'))?.status).toBe('participates');
+  });
+
+  it('tells both centers, each time', async () => {
+    const { notifications, reassign } = await setup();
+    const about = {
+      foodDriveId: 'drive-2027',
+      storeId: 'store-1',
+      at: '2027-01-12T10:00:00.000Z',
+    };
+
+    await reassign.execute(command);
+    await reassign.execute({ ...command, toCenterId: 'center-1' });
+    await reassign.execute({ ...command, toCenterId: 'center-1' });
+
+    expect(notifications.all()).toEqual([
+      { ...about, type: 'store-received', centerId: 'center-3' },
+      { ...about, type: 'store-handed-over', centerId: 'center-1' },
+      { ...about, type: 'store-received', centerId: 'center-1' },
+      { ...about, type: 'store-handed-over', centerId: 'center-3' },
+    ]);
   });
 
   it('keeps nothing when the center does not change, so the store can still move', async () => {

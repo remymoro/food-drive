@@ -157,7 +157,11 @@ import { StoreIdentity } from './store-identity.js';
                 }
               }
 
-              @if (canAnswer()) {
+              @if (canAnswer() && store.answerClosed) {
+                <p class="text-base text-slate-700">
+                  Réponse déjà validée. Pour la changer, demandez à l’administrateur.
+                </p>
+              } @else if (canAnswer()) {
                 <div class="flex flex-wrap gap-3">
                   <button
                     class="btn fd-btn"

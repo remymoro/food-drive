@@ -134,3 +134,40 @@ describe('the history of a store', () => {
     expect(participation.toSnapshot()).toEqual(before);
   });
 });
+
+describe('an answer that is closed', () => {
+  const at = Signature.create('someone', new Date('2027-01-12T10:00:00Z'));
+  const open = () =>
+    StoreParticipation.open({
+      foodDriveId: 'drive-2027',
+      storeId: 'store-1',
+      managingCenterId: 'center-1',
+    });
+
+  it('is only changed by the administrator, wherever the store goes', () => {
+    const participation = open();
+    participation.answer(true, at);
+    participation.closeAnswer();
+    participation.reassignTo('center-2', at);
+    const reloaded = StoreParticipation.restore(participation.toSnapshot());
+
+    for (const participates of [true, false]) {
+      expect(() => reloaded.answer(participates, at)).toThrow(
+        expect.objectContaining({ code: 'store-answer-closed' }),
+      );
+    }
+
+    reloaded.correct(false, Reason.create('The store called'), at);
+    expect(reloaded.status).toBe('declines');
+    expect(reloaded.isAnswerClosed).toBe(true);
+  });
+
+  it('is never a silence', () => {
+    const participation = open();
+
+    participation.closeAnswer();
+    participation.answer(true, at);
+
+    expect(participation.status).toBe('participates');
+  });
+});

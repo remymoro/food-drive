@@ -68,12 +68,13 @@ export class PrismaFoodDriveReader implements FoodDriveReader {
     });
     const details = new Map(rows.map((row) => [row.id, row]));
     return visible
-      .map(({ storeId, managingCenterId, status, answeredAt }) => ({
+      .map(({ storeId, managingCenterId, status, answeredAt, isAnswerClosed }) => ({
         id: storeId,
         ...nameAndAddress(details.get(storeId) ?? { ...NO_ADDRESS, name: storeId }),
         centerId: managingCenterId,
         status,
         ...(answeredAt !== undefined && { answeredAt }),
+        ...(isAnswerClosed && { answerClosed: true }),
         ...(totals.get(storeId) ?? NOTHING),
       }))
       .sort(byNameThenAddress);
@@ -189,11 +190,16 @@ export class PrismaFoodDriveReader implements FoodDriveReader {
       include: { foodDrive: { select: { name: true } } },
       orderBy: [{ at: 'desc' }, { id: 'desc' }],
     });
-    return rows.map(({ id, type, foodDriveId, foodDrive, at, readAt }) => ({
+    const ids = rows.flatMap(({ storeId }) => storeId ?? []);
+    const names = namesOf(
+      await connectionOf(this.database).store.findMany({ where: { id: { in: ids } } }),
+    );
+    return rows.map(({ id, type, foodDriveId, foodDrive, storeId, at, readAt }) => ({
       id: String(id),
       type: NOTIFICATION_TYPE[type],
       foodDriveId,
       foodDriveName: foodDrive.name,
+      ...(storeId !== null && { storeName: names.get(storeId) ?? storeId }),
       at: at.toISOString(),
       ...(readAt && { readAt: readAt.toISOString() }),
     }));

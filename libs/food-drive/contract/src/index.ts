@@ -84,6 +84,7 @@ export const storesSchema = z.array(z.object({
   centerId: id,
   status: z.enum(['participates', 'declines', 'unanswered']),
   answeredAt: z.iso.datetime({ offset: true }).optional(),
+  answerClosed: z.boolean().optional(),
   weighings: z.number().int().nonnegative(),
   kilograms: z.number().nonnegative(),
 }));
@@ -112,6 +113,7 @@ export const notificationsSchema = z.array(z.object({
   type: z.string().min(1),
   foodDriveId: id,
   foodDriveName: z.string().min(1),
+  storeName: z.string().min(1).optional(),
   at: z.iso.datetime({ offset: true }),
   readAt: z.iso.datetime({ offset: true }).optional(),
 }));

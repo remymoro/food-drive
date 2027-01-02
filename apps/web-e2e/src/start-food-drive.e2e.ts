@@ -57,8 +57,16 @@ test('the administrator is told what is missing, reads the products, starts, the
   await signIn(centerPage, NORTH);
   await centerPage.getByRole('button', { name, exact: true }).click();
   await expect(centerPage.getByRole('heading', { name: `Mes magasins — ${name}` })).toBeVisible();
+  // It is told about the store that it received above.
   const bell = centerPage.getByRole('button', { name: /Notifications/ });
+  await expect(bell).toContainText('1 non lue');
+  await bell.click();
+  const told = centerPage.getByRole('region', { name: 'Notifications' });
+  await expect(told).toContainText('vous est confié');
+  await checkAccessibility(centerPage);
+  await told.getByRole('button', { name: 'Marquer comme lue' }).click();
   await expect(bell).not.toContainText('non lue');
+  await told.getByRole('button', { name: 'Fermer' }).click();
 
   await expect(nextStep).toContainText('3 centres n’ont pas validé leur liste');
   await page.setViewportSize({ width: 375, height: 812 });
@@ -102,7 +110,7 @@ test('the administrator is told what is missing, reads the products, starts, the
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 
   await bell.click();
-  const notificationRow = centerPage.getByRole('region', { name: 'Notifications' }).locator('li', { hasText: name });
+  const notificationRow = centerPage.getByRole('region', { name: 'Notifications' }).locator('li', { hasText: `«\u00a0${name}\u00a0» a démarré` });
   await notificationRow.getByRole('button', { name: 'Ouvrir la collecte' }).click();
   await expect(bell).not.toContainText('non lue');
   await expect(centerPage.getByRole('heading', { name: 'De quel magasin viennent les dons ?' })).toBeVisible();

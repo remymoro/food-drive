@@ -1,4 +1,4 @@
-import type { Notification, NotificationRepository, Reminder } from '../ports/notification.repository.js';
+import type { Notification, NotificationRepository, Repeatable } from '../ports/notification.repository.js';
 
 export class InMemoryNotificationRepository implements NotificationRepository {
   /** The id of a notification is its place, from 1. */
@@ -17,11 +17,15 @@ export class InMemoryNotificationRepository implements NotificationRepository {
     }
   }
 
-  async addReminder(reminder: Reminder): Promise<void> {
-    this.#rows.push(reminder);
+  async addAgain(notification: Repeatable): Promise<void> {
+    this.#rows.push(notification);
   }
 
-  async hasUnread({ centerId, foodDriveId, type }: Omit<Notification, 'at'>): Promise<boolean> {
+  async hasUnread({
+    centerId,
+    foodDriveId,
+    type,
+  }: Pick<Notification, 'centerId' | 'foodDriveId' | 'type'>): Promise<boolean> {
     return this.#rows.some(
       (row, place) =>
         row.centerId === centerId &&

@@ -17,13 +17,19 @@ export class PrismaStoreParticipationRepository implements StoreParticipationRep
   constructor(private readonly database: Database) {}
 
   async save(participation: StoreParticipation): Promise<void> {
-    const { foodDriveId, storeId, managingCenterId, history } = participation.toSnapshot();
+    const {
+      foodDriveId,
+      storeId,
+      managingCenterId,
+      history,
+      answerClosed = false,
+    } = participation.toSnapshot();
     await inTransaction(this.database, async () => {
       const connection = connectionOf(this.database);
       await connection.storeParticipation.upsert({
         where: { foodDriveId_storeId: { foodDriveId, storeId } },
-        create: { foodDriveId, storeId, managingCenterId },
-        update: { managingCenterId },
+        create: { foodDriveId, storeId, managingCenterId, answerClosed },
+        update: { managingCenterId, answerClosed },
       });
       // The past never changes: only the new events are added.
       await connection.participationEvent.createMany({

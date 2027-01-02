@@ -25,7 +25,7 @@ const WORDS: Record<StoreAction, Words> = {
   },
   'reassign-store': {
     title: 'Confier à un autre centre :',
-    hint: 'Ce changement est pour cette collecte seulement. Le magasin garde sa réponse.',
+    hint: 'Ce changement est pour cette collecte seulement. Le magasin garde sa réponse, et les deux centres sont prévenus.',
     missing: 'Choisissez le centre qui s’en occupe.',
     submit: 'Confier le magasin',
   },
