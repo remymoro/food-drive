@@ -59,7 +59,6 @@ async function setup() {
     participations,
     progresses,
     weighings,
-    directory,
     clock,
     events,
   );
@@ -68,7 +67,6 @@ async function setup() {
     foodDrives,
     participations,
     progresses,
-    directory,
     clock,
     events,
   );

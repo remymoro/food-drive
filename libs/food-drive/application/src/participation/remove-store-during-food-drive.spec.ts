@@ -67,7 +67,6 @@ async function setup(status: FoodDriveStatus = 'running') {
     participations,
     progresses,
     weighings,
-    directory,
     clock,
     events,
   );

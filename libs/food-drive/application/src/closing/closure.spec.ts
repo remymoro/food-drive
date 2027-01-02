@@ -42,7 +42,6 @@ async function setup(status: 'preparation' | 'running' | 'finished' = 'running')
     participations,
     progresses,
     weighings,
-    directory,
     clock,
     events,
   );
@@ -51,7 +50,6 @@ async function setup(status: 'preparation' | 'running' | 'finished' = 'running')
     foodDrives,
     participations,
     progresses,
-    directory,
     clock,
     events,
   );
@@ -60,7 +58,6 @@ async function setup(status: 'preparation' | 'running' | 'finished' = 'running')
     foodDrives,
     participations,
     progresses,
-    directory,
     clock,
     events,
   );

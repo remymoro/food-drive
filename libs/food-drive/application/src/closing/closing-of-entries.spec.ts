@@ -65,7 +65,6 @@ async function setup(now: string, status: 'preparation' | 'running' | 'finished'
     participations,
     progresses,
     weighings,
-    directory,
     clock,
     new InMemoryEventBus(),
   );
@@ -79,7 +78,6 @@ async function setup(now: string, status: 'preparation' | 'running' | 'finished'
     foodDrives,
     participations,
     progresses,
-    directory,
     clock,
     new InMemoryEventBus(),
   );
@@ -96,7 +94,6 @@ async function setup(now: string, status: 'preparation' | 'running' | 'finished'
     foodDrives,
     participations,
     progresses,
-    directory,
     clock,
     new InMemoryEventBus(),
   );
@@ -221,7 +218,7 @@ describe('a center that declares its entries done', () => {
 
     await expect(
       complete.execute({ ...completion, centerId: 'center-9', reason: 'Unknown' }),
-    ).rejects.toMatchObject({ code: 'center-not-found' });
+    ).rejects.toMatchObject({ code: 'center-not-participating' });
   });
 });
 
@@ -429,7 +426,7 @@ describe('a center whose end the administrator forces', () => {
     const { force, forcing } = await setup(DURING);
 
     await expect(force.execute({ ...forcing, centerId: 'center-9' })).rejects.toMatchObject({
-      code: 'center-not-found',
+      code: 'center-not-participating',
     });
   });
 });

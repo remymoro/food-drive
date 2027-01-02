@@ -1,17 +1,15 @@
 import { DomainError } from '@food-drive/shared-domain';
-import type { Directory } from '../ports/directory.js';
 import type { StoreParticipationRepository } from '../ports/store-participation.repository.js';
 
-/** An active center that takes care of at least one participating store. */
+/**
+ * A center that takes care of at least one participating store. Once a food drive started, its
+ * own stores say it, never the directory: a center that left since still corrects its weighings.
+ */
 export async function assertParticipatingCenter(
-  directory: Directory,
   participations: StoreParticipationRepository,
   foodDriveId: string,
   centerId: string,
 ): Promise<void> {
-  if (!(await directory.centerIds()).includes(centerId)) {
-    throw new DomainError('center-not-found', `There is no active center "${centerId}".`);
-  }
   if (!(await participatingCenterIds(participations, foodDriveId)).includes(centerId)) {
     throw new DomainError(
       'center-not-participating',
