@@ -8,8 +8,8 @@ import {
 } from '@food-drive/shared-infrastructure';
 
 /**
- * The table of the centers is the lock. Nobody else can write in it meanwhile, but everybody
- * still reads it, a food drive included.
+ * The table of the centers is the lock of the whole directory. Nobody else can change a center
+ * or a store meanwhile, but everybody still reads them, a food drive included.
  */
 export class PrismaDirectoryTransaction implements DirectoryTransaction {
   constructor(

@@ -8,6 +8,7 @@ import { ClosedByDefaultGuard } from './access/closed-by-default.guard.js';
 import { DATABASE, DatabaseShutdown } from './database.js';
 import { CentersController } from './directory/centers.controller.js';
 import { directoryProviders } from './directory/directory.providers.js';
+import { StoresOfTheDirectoryController } from './directory/stores-of-the-directory.controller.js';
 import { ErrorFilter } from './errors/error.filter.js';
 import { FoodDriveActionsController } from './food-drives/food-drive-actions.controller.js';
 import { FoodDriveSetupController } from './food-drives/food-drive-setup.controller.js';
@@ -54,6 +55,7 @@ export async function createApi({
       StoresController,
       FoodDriveSetupController,
       CentersController,
+      StoresOfTheDirectoryController,
       ...controllers,
     ],
     providers: [

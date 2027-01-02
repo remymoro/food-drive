@@ -249,6 +249,8 @@ model Store {
   street     String
   postalCode String @map("postal_code")
   city       String
+  phone      String?
+  email      String?
   center     Center @relation(fields: [centerId], references: [id], onDelete: Restrict)
 
   @@map("store")

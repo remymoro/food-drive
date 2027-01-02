@@ -17,6 +17,7 @@ const details = {
 };
 const address = { street: '3 place de la Halle', postalCode: '00100', city: 'Ville-Basse' };
 const centers = '/api/directory/centers';
+const stores = '/api/directory/stores';
 let test: TestDatabase;
 let cookie = '';
 
@@ -34,7 +35,7 @@ afterAll(() => test.drop());
 
 const { call } = useRunningApi(() => ({ database: test.database }));
 beforeEach(async () => {
-  await test.query('DELETE FROM directory.center');
+  await test.query('DELETE FROM directory.store; DELETE FROM directory.center');
   const signedIn = await call('/api/session', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
@@ -92,6 +93,50 @@ describe('the administrator, with the centers', () => {
     expect(await send('PUT', `${centers}/${id}`, { ...details, ...change })).toEqual([
       400,
       { code: 'request-invalid' },
+    ]);
+  });
+});
+
+describe('the administrator, with the stores', () => {
+  const market = { ...details, name: 'Marché' };
+
+  it('creates one for a center, corrects it, and reads it', async () => {
+    const centerId = await created(centers, details);
+    const [status, body] = await send('POST', stores, { ...market, centerId });
+    const { id } = body as { id: string };
+    expect([status, body]).toEqual([201, { id: expect.any(String) }]);
+
+    const change = { ...market, name: 'Marché du Four', email: '' };
+    expect(await send('PUT', `${stores}/${id}`, change)).toEqual([204, undefined]);
+
+    expect(await send('GET', stores)).toEqual([
+      200,
+      [{ id, centerId, name: 'Marché du Four', address, phone: '01 23 45 67 89' }],
+    ]);
+  });
+
+  it('cannot move a store by correcting it', async () => {
+    const centerId = await created(centers, details);
+    const id = await created(stores, { ...market, centerId });
+
+    expect(await send('PUT', `${stores}/${id}`, { ...market, centerId })).toEqual([
+      400,
+      { code: 'request-invalid' },
+    ]);
+  });
+
+  it.each([
+    ['without a center', market, 400, 'request-invalid'],
+    ['of an unknown center', { ...market, centerId: 'unknown' }, 404, 'center-not-found'],
+    ['that is nothing', undefined, 400, 'request-invalid'],
+  ])('is refused a store %s', async (_, body, status, code) => {
+    expect(await send('POST', stores, body)).toEqual([status, { code }]);
+  });
+
+  it('is refused the correction of an unknown store', async () => {
+    expect(await send('PUT', `${stores}/unknown`, market)).toEqual([
+      404,
+      { code: 'store-not-found' },
     ]);
   });
 });
