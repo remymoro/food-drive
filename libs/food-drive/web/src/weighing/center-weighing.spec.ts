@@ -362,7 +362,8 @@ describe('a lot that is left before it is recorded', () => {
     expect([...computer.kept.values()][0]!.isInDoubt).toBe(false);
   });
 
-  it('says that the server has it with another content, and gives what is left a new identity', async () => {
+  /** The server has the lot already, with something else in it. */
+  const sendRecordedOtherwise = async () => {
     await start();
     await enter('D000214');
     await enter('12');
@@ -372,15 +373,24 @@ describe('a lot that is left before it is recorded', () => {
     const first = sent();
     first.flush({ code: 'weighing-already-recorded' }, { status: 422, statusText: 'test' });
     await tick();
+    // The list is read again: it may be older than this weighing.
     await answer('stores/market/weighings', []);
+    return first.request.url;
+  };
+
+  it('says that the server has it with another content', async () => {
+    await sendRecordedOtherwise();
     expect(text()).toContain('Un passage est déjà enregistré pour ce lot, avec un autre contenu.');
     expect(text()).not.toContain('Rien n’est enregistré');
+  });
 
+  it('gives a new identity to what is left once a line is taken out', async () => {
+    const first = await sendRecordedOtherwise();
     page.querySelector<HTMLButtonElement>('button[aria-label^="Retirer Riz"]')!.click();
     await tick();
     await click('Enregistrer ce lot (1 produit)');
     const second = sent();
-    expect(second.request.url).not.toBe(first.request.url);
+    expect(second.request.url).not.toBe(first);
     second.flush({ number: 2 });
     await tick();
     await answer('stores/market/weighings', []);
