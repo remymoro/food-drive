@@ -109,6 +109,8 @@ async function world() {
       }) satisfies Partial<Record<CenterAction, () => Promise<unknown>>>,
     onCenter: (centerId: string) =>
       ({
+        'validate-store-list': () =>
+          app.validate.execute({ ...center(centerId), validatedBy: 'admin' }),
         'cancel-weighing': () => cancel(centerId, ADMINISTRATOR),
         'force-completion': () => app.force.execute({ ...center(centerId), forcedBy: 'x' }),
         reopen: () => app.reopenCenter.execute({ ...center(centerId), reason, reopenedBy: 'x' }),

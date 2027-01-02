@@ -135,6 +135,22 @@ describe('the list of a center', () => {
     ]);
   });
 
+  it('is validated by the administrator when its center stays silent', async () => {
+    const validateFor = () => send('admin', 'POST', `${DRIVE}/centers/north/store-list/validate`);
+    const correct = (store: string) =>
+      send('admin', 'POST', `${DRIVE}/stores/${store}/correction`, {
+        participates: false,
+        reason: 'No news from the center',
+      });
+    await correct('market');
+    expect(await validateFor()).toEqual([422, { code: 'store-list-incomplete' }]);
+    await correct('corner');
+
+    expect(await validateFor()).toEqual(DONE);
+
+    expect(await validations()).toEqual([{ center_id: 'north', by: 'account-1' }]);
+  });
+
   it('is not chosen by the request', async () => {
     expect(await validate('south', { centerId: 'north' })).toEqual([
       400,

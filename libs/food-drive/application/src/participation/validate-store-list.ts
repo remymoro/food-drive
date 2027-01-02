@@ -18,7 +18,7 @@ export interface ValidateStoreListCommand {
 
 /**
  * The center says that its list is ready: each of its stores has answered. A center without any
- * store validates an empty list.
+ * store validates an empty list. The administrator can do it for a center that stays silent.
  */
 export class ValidateStoreList {
   constructor(
