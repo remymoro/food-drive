@@ -1,5 +1,5 @@
 import { toSignal } from '@angular/core/rxjs-interop';
-import { afterNextRender, Component, computed, inject, Injector, linkedSignal } from '@angular/core';
+import { Component, computed, inject, linkedSignal, viewChild } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { CenterFoodDrives, CenterNotifications } from '@food-drive/food-drive-web';
 import { CurrentSession, SpaceHeader } from '@food-drive/identity-web';
@@ -36,7 +36,7 @@ export class CenterSpace {
   protected readonly currentOwner = () => this.session.account()?.accountId;
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
-  private readonly injector = inject(Injector);
+  private readonly drives = viewChild(CenterFoodDrives);
   private readonly params = toSignal(this.route.paramMap, {
     initialValue: this.route.snapshot.paramMap,
   });
@@ -50,10 +50,8 @@ export class CenterSpace {
     void this.router.navigate(['/centre/collectes', id]);
   }
 
-  protected openFromNotification(id: string): void {
-    void this.router.navigate(['/centre/collectes', id]);
-    afterNextRender(() => document.getElementById('center-food-drive-title')?.focus(), {
-      injector: this.injector,
-    });
+  protected async openFromNotification(id: string): Promise<void> {
+    await this.router.navigate(['/centre/collectes', id]);
+    this.drives()?.refreshFromNotification();
   }
 }

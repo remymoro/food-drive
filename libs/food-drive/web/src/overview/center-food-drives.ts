@@ -1,6 +1,6 @@
 import { DatePipe } from '@angular/common';
 import { httpResource } from '@angular/common/http';
-import { afterNextRender, Component, computed, inject, Injector, input, linkedSignal, output, viewChild } from '@angular/core';
+import { afterNextRender, afterRenderEffect, Component, computed, inject, Injector, input, linkedSignal, output, signal, viewChild } from '@angular/core';
 import { foodDrivesSchema } from '@food-drive/food-drive-contract';
 import { CenterStores } from '../participation/center-stores.js';
 import { CenterWeighing } from '../weighing/center-weighing.js';
@@ -104,8 +104,13 @@ export class CenterFoodDrives {
   readonly selectionChanged = output<string>();
   readonly weighingActive = output<boolean>();
 
+  private readonly notificationRefresh = signal(0);
+  private readonly focusAfterNotification = signal(false);
   protected readonly foodDrives = httpResource(
-    () => ({ url: '/api/food-drives', timeout: 15_000 }),
+    () => {
+      this.notificationRefresh();
+      return { url: '/api/food-drives', timeout: 15_000 };
+    },
     { parse: foodDrivesSchema.parse },
   );
   protected readonly selectedId = linkedSignal(() => this.foodDriveId());
@@ -141,6 +146,19 @@ export class CenterFoodDrives {
       injector: this.injector,
     });
   }
+
+  /** Re-read the list even when the route stays on the same collection. */
+  refreshFromNotification(): void {
+    this.focusAfterNotification.set(true);
+    this.notificationRefresh.update(value => value + 1);
+  }
+
+  private readonly focusRefreshedDrive = afterRenderEffect(() => {
+    if (!this.focusAfterNotification() || this.foodDrives.isLoading()) return;
+    this.focusAfterNotification.set(false);
+    (document.getElementById('center-food-drive-title') ??
+      document.getElementById('center-drives-title'))?.focus();
+  });
 
   protected refresh(): void {
     this.foodDrives.reload();

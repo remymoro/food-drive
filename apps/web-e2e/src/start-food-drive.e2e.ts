@@ -12,7 +12,7 @@ function dayInParis(daysFromNow: number): string {
 const card = (page: Page, name: string) =>
   page.locator('li', { has: page.locator('fd-store-identity', { hasText: name }) });
 
-test('the administrator is told what is missing, reads the products, starts, then corrects the stores', async ({ page }) => {
+test('the administrator is told what is missing, reads the products, starts, then corrects the stores', async ({ page, browser }) => {
   const name = 'Collecte qui démarre';
   await page.goto('/connexion');
   await signIn(page, OFFICE);
@@ -44,6 +44,20 @@ test('the administrator is told what is missing, reads the products, starts, the
   await expect(bridge.getByText('Magasin confié à Centre Nord (démo).')).toBeInViewport();
   await expect(bridge.locator('fd-store-identity')).toContainText('Centre Nord (démo)');
 
+  // Keep the center signed in with the preparation view and its original list.
+  const centerPage = await browser.newPage({
+    baseURL: new URL(page.url()).origin,
+    viewport: { width: 375, height: 812 },
+    locale: 'fr-FR',
+    timezoneId: 'Europe/Paris',
+  });
+  await centerPage.goto('/connexion');
+  await signIn(centerPage, NORTH);
+  await centerPage.getByRole('button', { name, exact: true }).click();
+  await expect(centerPage.getByRole('heading', { name: `Mes magasins — ${name}` })).toBeVisible();
+  const bell = centerPage.getByRole('button', { name: /Notifications/ });
+  await expect(bell).not.toContainText('non lue');
+
   await expect(nextStep).toContainText('3 centres n’ont pas validé leur liste');
   await page.setViewportSize({ width: 375, height: 812 });
   await start.click();
@@ -60,6 +74,8 @@ test('the administrator is told what is missing, reads the products, starts, the
   await confirmation.getByRole('button', { name: 'Oui, démarrer' }).click();
   await expect(page.getByText('La collecte a démarré. Les centres peuvent peser.')).toBeInViewport();
   await expect(nextStep).toHaveCount(0);
+  // No manual reload or click on the bell is needed for the start notification.
+  await expect(bell).toContainText('1 non lue', { timeout: 12_000 });
   await expect(page.getByText('Saisies : Non terminées')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Corriger la réponse' })).toHaveCount(0);
   await checkAccessibility(page);
@@ -83,15 +99,13 @@ test('the administrator is told what is missing, reads the products, starts, the
   await market.getByRole('button', { name: 'Annuler' }).click();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 
-  await page.getByRole('button', { name: 'Se déconnecter' }).click();
-  await signIn(page, NORTH);
-  const bell = page.getByRole('button', { name: /Notifications/ });
-  await expect(bell).toContainText('1 non lue');
   await bell.click();
-  const notificationRow = page.getByRole('region', { name: 'Notifications' }).locator('li', { hasText: name });
+  const notificationRow = centerPage.getByRole('region', { name: 'Notifications' }).locator('li', { hasText: name });
   await notificationRow.getByRole('button', { name: 'Ouvrir la collecte' }).click();
   await expect(bell).not.toContainText('non lue');
-  await weighAsACenter(page);
+  await expect(centerPage.getByRole('heading', { name: 'De quel magasin viennent les dons ?' })).toBeVisible();
+  await weighAsACenter(centerPage);
+  await centerPage.close();
 });
 
 /** With the keyboard only once the store is chosen: a reader of bar codes is nothing else. */

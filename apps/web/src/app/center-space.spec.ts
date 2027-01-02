@@ -81,6 +81,18 @@ describe('CenterSpace notifications', () => {
     await new Promise((resolve) => setTimeout(resolve));
 
     expect(navigate).toHaveBeenCalledWith(['/centre/collectes', 'drive-2027']);
+    fixture.detectChanges();
+    await new Promise((resolve) => setTimeout(resolve));
+    api.expectOne('/api/food-drives').flush([
+      {
+        id: 'drive-2027',
+        name: 'Collecte 2027',
+        startDay: '2027-10-01',
+        endDay: '2027-10-03',
+        status: 'running',
+        closureRequested: false,
+      },
+    ]);
     api.expectOne('/api/notifications/1/read').flush(null, { status: 204, statusText: 'ok' });
     await new Promise((resolve) => setTimeout(resolve));
     fixture.detectChanges();

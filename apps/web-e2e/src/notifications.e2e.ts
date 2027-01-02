@@ -26,6 +26,7 @@ test('administrator has no notification bell, and a center reads, marks as read,
   // 2. Center opens notifications on a 375px phone screen: recovers from a network error, uses Escape, marks as read, and opens the drive.
   let failRead = true;
   let readAt: string | undefined;
+  let failMark = true;
 
   await page.route('/api/notifications', async (route) => {
     if (failRead) {
@@ -47,6 +48,10 @@ test('administrator has no notification bell, and a center reads, marks as read,
     });
   });
   await page.route('/api/notifications/45/read', async (route) => {
+    if (failMark) {
+      await route.fulfill({ status: 503, body: '' });
+      return;
+    }
     readAt ??= '2037-10-01T08:05:00.000Z';
     await route.fulfill({ status: 204, body: '' });
   });
@@ -79,9 +84,14 @@ test('administrator has no notification bell, and a center reads, marks as read,
   // Reopen, mark as read, reload, and navigate to the food drive.
   await bell.click();
   await expect(panel.getByRole('heading', { name: 'Notifications' })).toBeFocused();
-  await row.getByRole('button', { name: 'Marquer comme lue' }).click();
-  await expect(row).toContainText('Lue');
-  await expect(row.getByRole('button', { name: 'Marquer comme lue' })).toHaveCount(0);
+  await row.getByRole('button', { name: 'Ouvrir la collecte' }).click();
+  await expect(page).toHaveURL(`/centre/collectes/${foodDriveId}`);
+  await expect(panel).toHaveCount(0);
+  await expect(page.getByText('Impossible d’enregistrer la lecture de cette notification. Réessayez.')).toBeVisible();
+  await expect(bell).toContainText('1 non lue');
+  failMark = false;
+  await page.getByRole('button', { name: 'Réessayer la lecture' }).click();
+  await expect(page.getByRole('button', { name: 'Réessayer la lecture' })).toHaveCount(0);
   await expect(bell).not.toContainText('non lue');
 
   await page.reload();

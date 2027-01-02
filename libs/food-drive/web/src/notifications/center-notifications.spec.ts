@@ -166,6 +166,34 @@ describe('CenterNotifications', () => {
 
     expect(page.textContent).toContain('Impossible d’enregistrer la lecture de cette notification.');
     expect(button('Notifications')!.textContent).toContain('1 non lue');
+
+    button('Réessayer la lecture')!.click();
+    await tick();
+    api.expectOne('/api/notifications/10/read').flush(null, { status: 204, statusText: 'ok' });
+    await tick();
+    await answer('/api/notifications', [{ ...started, readAt: '2027-10-01T10:00:00.000Z' }]);
+    expect(button('Réessayer la lecture')).toBeUndefined();
+    expect(button('Notifications')!.textContent).not.toContain('non lue');
+  });
+
+  it('keeps the marking error visible after navigating from the closed panel', async () => {
+    await answer('/api/notifications', [started]);
+    button('Notifications')!.click();
+    await tick();
+    await answer('/api/notifications', [started]);
+    button('Ouvrir la collecte')!.click();
+    await tick();
+    api.expectOne('/api/notifications/10/read').flush(null, { status: 503, statusText: 'unavailable' });
+    await tick();
+    expect(page.querySelector('#center-notifications-panel')).toBeNull();
+    expect(page.textContent).toContain('Impossible d’enregistrer la lecture de cette notification.');
+    button('Réessayer la lecture')!.click();
+    await tick();
+    api.expectOne('/api/notifications/10/read').flush(null, { status: 204, statusText: 'ok' });
+    await tick();
+    await answer('/api/notifications', [{ ...started, readAt: '2027-10-01T10:00:00.000Z' }]);
+    expect(button('Réessayer la lecture')).toBeUndefined();
+    expect(button('Notifications')!.textContent).not.toContain('non lue');
   });
 
   it('renders an empty message and supports unknown future notification types', async () => {
