@@ -74,7 +74,45 @@ type CenterSurveyAction = 'remind' | 'validate-store-list';
               </p>
             }
 
-            @if (canRemind(center.id) || canValidate(center.id)) {
+            @if (isConfirming(center.id)) {
+              <div
+                class="grid gap-3 rounded-lg bg-base-200 p-3"
+                role="group"
+                [attr.aria-labelledby]="'survey-confirm-' + center.id"
+              >
+                <p
+                  [id]="'survey-confirm-' + center.id"
+                  class="text-base font-semibold text-base-content"
+                  tabindex="-1"
+                >
+                  Valider la liste à la place de {{ center.name }} ? Ce centre ne pourra plus changer ses
+                  réponses.
+                </p>
+                <div class="flex flex-wrap gap-3">
+                  <button
+                    class="btn btn-primary fd-btn aria-disabled:opacity-60"
+                    type="button"
+                    [attr.aria-disabled]="isSending(center.id, 'validate-store-list') || null"
+                    (click)="validateFor(center.id, center.name)"
+                  >
+                    {{
+                      isSending(center.id, 'validate-store-list')
+                        ? 'Validation en cours…'
+                        : 'Oui, valider la liste'
+                    }}
+                  </button>
+                  @if (!isSending(center.id, 'validate-store-list')) {
+                    <button
+                      class="btn fd-btn border-slate-300 bg-base-100 text-primary hover:border-primary hover:bg-base-200"
+                      type="button"
+                      (click)="cancelValidation(center.id)"
+                    >
+                      Annuler
+                    </button>
+                  }
+                </div>
+              </div>
+            } @else if (canRemind(center.id) || canValidate(center.id)) {
               <div class="flex flex-wrap gap-3">
                 @if (canRemind(center.id)) {
                   <button
@@ -88,16 +126,12 @@ type CenterSurveyAction = 'remind' | 'validate-store-list';
                 }
                 @if (canValidate(center.id)) {
                   <button
-                    class="btn btn-primary fd-btn aria-disabled:opacity-60"
+                    [id]="'survey-validate-' + center.id"
+                    class="btn btn-primary fd-btn"
                     type="button"
-                    [attr.aria-disabled]="isSending(center.id, 'validate-store-list') || null"
-                    (click)="validateFor(center.id, center.name)"
+                    (click)="askValidation(center.id)"
                   >
-                    {{
-                      isSending(center.id, 'validate-store-list')
-                        ? 'Validation en cours…'
-                        : 'Valider à sa place'
-                    }}
+                    Valider à sa place
                   </button>
                 }
               </div>
@@ -126,6 +160,11 @@ export class StoreSurvey {
   private readonly pending = linkedSignal(() => {
     this.foodDriveId();
     return [] as readonly { centerId: string; action: CenterSurveyAction }[];
+  });
+  /** The center whose list is about to be validated: nothing is sent before a second click. */
+  private readonly confirming = linkedSignal(() => {
+    this.foodDriveId();
+    return undefined as string | undefined;
   });
   protected readonly notice = linkedSignal(() => {
     this.foodDriveId();
@@ -169,6 +208,27 @@ export class StoreSurvey {
     );
   }
 
+  /** The question goes away by itself when the API no longer allows the validation. */
+  protected isConfirming(centerId: string): boolean {
+    return this.confirming() === centerId && this.canValidate(centerId);
+  }
+
+  protected askValidation(centerId: string): void {
+    this.notice.set(undefined);
+    this.error.set(undefined);
+    this.confirming.set(centerId);
+    this.focus(`survey-confirm-${centerId}`);
+  }
+
+  protected cancelValidation(centerId: string): void {
+    this.confirming.set(undefined);
+    this.focus(`survey-validate-${centerId}`);
+  }
+
+  private focus(id: string): void {
+    afterNextRender(() => document.getElementById(id)?.focus(), { injector: this.injector });
+  }
+
   protected isSending(centerId: string, action: CenterSurveyAction): boolean {
     return this.pending().some((entry) => entry.centerId === centerId && entry.action === action);
   }
@@ -191,6 +251,15 @@ export class StoreSurvey {
       `Liste validée pour ${centerName}.`,
       'La validation de la liste',
     );
+  }
+
+  /** @returns whether a question was open: its button had the keyboard */
+  private closeConfirmation(centerId: string, action: CenterSurveyAction): boolean {
+    if (action !== 'validate-store-list' || this.confirming() !== centerId) {
+      return false;
+    }
+    this.confirming.set(undefined);
+    return true;
   }
 
   private async send(
@@ -218,10 +287,8 @@ export class StoreSurvey {
         return;
       }
       this.notice.set({ centerId, text: successText });
-      afterNextRender(
-        () => document.getElementById(`survey-center-${centerId}`)?.focus(),
-        { injector: this.injector },
-      );
+      this.closeConfirmation(centerId, action);
+      this.focus(`survey-center-${centerId}`);
       this.changed.emit();
     } catch (error) {
       if (this.foodDriveId() !== driveId) {
@@ -231,6 +298,9 @@ export class StoreSurvey {
         centerId,
         text: explainParticipationRefusal(error, fallbackAction),
       });
+      if (this.closeConfirmation(centerId, action)) {
+        this.focus(`survey-center-${centerId}`);
+      }
       this.refused.emit();
     } finally {
       if (this.foodDriveId() === driveId) {

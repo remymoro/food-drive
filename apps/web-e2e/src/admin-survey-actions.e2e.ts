@@ -72,6 +72,9 @@ test('the administrator reminds a center, the center reads the reminder, and the
     .first();
   await expect(eastSurveyCard.getByRole('button', { name: 'Valider à sa place' })).toBeVisible();
   await eastSurveyCard.getByRole('button', { name: 'Valider à sa place' }).click();
+  await expect(eastSurveyCard).toContainText('Valider la liste à la place de Centre Est (démo) ?');
+  await checkAccessibility(page);
+  await eastSurveyCard.getByRole('button', { name: 'Oui, valider la liste' }).click();
   await expect(eastSurveyCard.getByText('Liste validée pour Centre Est (démo).')).toBeVisible();
   await expect(eastSurveyCard).toContainText('Liste validée');
   await expect(eastSurveyCard.getByRole('button', { name: 'Valider à sa place' })).toHaveCount(0);
