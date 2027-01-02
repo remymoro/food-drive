@@ -3,7 +3,7 @@ import { afterNextRender, Component, computed, DestroyRef, effect, ElementRef, i
 import { recordedWeighingSchema, type ProductView } from '@food-drive/food-drive-contract';
 import { firstValueFrom } from 'rxjs';
 import type { Basket, BasketHandle, BasketLine } from './basket-store.js';
-import { explainWeighingRefusal, isRefused } from './explain-weighing-refusal.js';
+import { endsDoubt, explainWeighingRefusal, isRefused } from './explain-weighing-refusal.js';
 import { findProduct, readKilograms } from './read-entry.js';
 
 const SCAN = 'Visez le code-barres avec la douchette, ou tapez le code puis « Suivant ».';
@@ -294,6 +294,7 @@ export class WeighingEntry implements OnInit {
     if (this.isSending() || this.lines().length === 0) {
       return;
     }
+    const wasInDoubt = this.isInDoubt();
     this.isSending.set(true);
     this.say('hint', 'Enregistrement en cours…');
     // Before it leaves: if this computer stops now, the lot comes back as it was sent.
@@ -318,7 +319,12 @@ export class WeighingEntry implements OnInit {
       if (this.isGone) {
         return;
       }
-      if (isRefused(error)) {
+      if (wasInDoubt && isRefused(error) && !endsDoubt(error)) {
+        this.say(
+          'error',
+          'On ne sait pas encore si ce lot est enregistré. Réessayez : il ne sera pas compté deux fois.',
+        );
+      } else if (isRefused(error)) {
         this.isInDoubt.set(false);
         void this.keep();
         this.say('error', `Rien n’est enregistré, ce lot reste affiché ici. ${explainWeighingRefusal(error)}`);

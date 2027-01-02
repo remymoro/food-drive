@@ -340,6 +340,28 @@ describe('a lot that is left before it is recorded', () => {
     expect(text()).toContain('Passage n° 4 enregistré');
   });
 
+  it('stays in doubt when a refusal says nothing of the lot', async () => {
+    await start();
+    await enter('D000214');
+    await enter('12');
+    await click('Enregistrer ce lot (1 produit)');
+    sent().error(new ProgressEvent('error'));
+    await tick();
+    await click('Réessayer d’enregistrer ce lot');
+    sent().flush({ code: 'not-signed-in' }, { status: 401, statusText: 'test' });
+    await tick();
+    expect(text()).not.toContain('Rien n’est enregistré');
+    expect(text()).toContain('On ne sait pas encore si ce lot est enregistré.');
+    expect([...computer.kept.values()][0]!.isInDoubt).toBe(true);
+
+    // The server looked for it, and has not found it: the lot can change again.
+    await click('Réessayer d’enregistrer ce lot');
+    sent().flush({ code: 'food-drive-entry-closed' }, { status: 422, statusText: 'test' });
+    await tick();
+    expect(text()).toContain('Rien n’est enregistré');
+    expect([...computer.kept.values()][0]!.isInDoubt).toBe(false);
+  });
+
   it('stays hidden from another account of the same computer', async () => {
     await start();
     await enter('D000214');

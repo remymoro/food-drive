@@ -23,7 +23,29 @@ export function isRefused(error: unknown): boolean {
   return error instanceof HttpErrorResponse && error.status >= 400 && error.status < 500 && error.status !== 408;
 }
 
+/** The server looks for the weighing first: these codes only come when it has not found it. */
+const NOT_RECORDED = [
+  'food-drive-not-running',
+  'food-drive-entry-closed',
+  'center-entry-completed',
+  'store-not-participating',
+  'store-managed-by-another-center',
+  'product-not-found',
+  'weight-out-of-range',
+];
+
+/**
+ * Whether the refusal ends the doubt of a lot that was sent before. A session that is over, for
+ * instance, says nothing of it: the first time, the server may have kept it.
+ */
+export function endsDoubt(error: unknown): boolean {
+  return NOT_RECORDED.includes(codeOf(error) ?? '');
+}
+
 export function explainWeighingRefusal(error: unknown): string {
-  const code: string | undefined = error instanceof HttpErrorResponse ? error.error?.code : undefined;
-  return REFUSALS[code ?? ''] ?? 'Le serveur a refusé. Appelez le responsable si cela continue.';
+  return REFUSALS[codeOf(error) ?? ''] ?? 'Le serveur a refusé. Appelez le responsable si cela continue.';
+}
+
+function codeOf(error: unknown): string | undefined {
+  return error instanceof HttpErrorResponse ? error.error?.code : undefined;
 }
