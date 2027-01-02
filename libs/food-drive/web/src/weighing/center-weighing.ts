@@ -41,7 +41,14 @@ import { WeighingEntry } from './weighing-entry.js';
         </p>
       }
 
-      @if (chosen(); as store) {
+      @if (basketReadFailed()) {
+        <div class="fd-alert-error grid gap-3 sm:flex sm:items-center sm:justify-between" role="alert">
+          <p>Impossible de lire le lot gardé sur cet ordinateur. Une nouvelle saisie pourrait remplacer un ancien lot.</p>
+          <button class="btn fd-btn border-error bg-base-100 text-error hover:bg-red-100" type="button" (click)="retryBasket()">
+            Réessayer la lecture du lot
+          </button>
+        </div>
+      } @else if (chosen(); as store) {
         <div class="flex flex-wrap items-center justify-between gap-4 rounded-xl border-2 border-primary bg-[#e8f1fa] p-4">
           <div>
             <p class="text-base text-slate-700">{{ mayWeigh() || isResuming() ? 'Vous pesez pour' : 'Pesées de' }}</p>
@@ -66,6 +73,7 @@ import { WeighingEntry } from './weighing-entry.js';
           @if (products.hasValue() && handle(); as opened) {
             <fd-weighing-entry
               [handle]="opened"
+              [mayWeigh]="mayWeigh()"
               [foodDriveId]="foodDrive().id"
               [store]="store"
               [products]="products.value()"
@@ -137,7 +145,7 @@ export class CenterWeighing {
   );
   protected readonly canWeigh = computed(() => this.centerActions().includes('weigh'));
   /** The other tab has the lot: this one only reads meanwhile. */
-  protected readonly mayWeigh = computed(() => this.canWeigh() && !this.isBusyElsewhere());
+  protected readonly mayWeigh = computed(() => this.canWeigh() && this.handle() !== undefined && !this.isBusyElsewhere());
   protected readonly canCancel = computed(() => this.centerActions().includes('cancel-weighing'));
   protected readonly weighings = viewChild(StoreWeighings);
   protected readonly participating = computed(() =>
@@ -146,6 +154,8 @@ export class CenterWeighing {
   private readonly basketKey = computed(() => `${this.owner()} ${this.foodDriveId()}`);
   protected readonly handle = signal<BasketHandle | undefined>(undefined);
   protected readonly isBusyElsewhere = signal(false);
+  protected readonly basketReadFailed = signal(false);
+  private readonly basketRetry = signal(0);
 
   /** Kept as it was chosen: a lot in progress does not depend on another read. */
   protected readonly chosen = linkedSignal<{ id: string; left?: Basket['store'] }, Basket['store'] | undefined>({
@@ -160,22 +170,33 @@ export class CenterWeighing {
   private readonly baskets = inject(BASKET_STORE);
   private readonly holdBasket = effect((onCleanup) => {
     const key = this.basketKey();
+    this.basketRetry();
     const turn = new AbortController();
     onCleanup(() => turn.abort());
     this.handle.set(undefined);
     this.isBusyElsewhere.set(false);
+    this.basketReadFailed.set(false);
     void this.baskets
-      .open(key, () => this.isBusyElsewhere.set(true), turn.signal)
+      .open(key, () => { if (!turn.signal.aborted) this.isBusyElsewhere.set(true); }, turn.signal)
       .then((handle) => {
         if (!turn.signal.aborted) {
           this.isBusyElsewhere.set(false);
           this.handle.set(handle);
         }
       })
-      // Only when this page lets its turn go before having had it.
-      .catch(() => undefined);
+      .catch(() => {
+        if (!turn.signal.aborted) {
+          this.isBusyElsewhere.set(false);
+          this.basketReadFailed.set(true);
+          turn.abort(); // Give the lock back, so a retry can read the existing lot.
+        }
+      });
   });
   private readonly syncFocused = effect(() => this.focused.emit(this.chosen() !== undefined));
+
+  protected retryBasket(): void {
+    this.basketRetry.update((attempt) => attempt + 1);
+  }
 
   reload(): void {
     this.actions.reload();

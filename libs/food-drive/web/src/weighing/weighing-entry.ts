@@ -21,17 +21,21 @@ const SCAN = 'Visez le code-barres avec la douchette, ou tapez le code puis « S
         <h3 id="recorded-title" class="text-2xl font-extrabold text-success" tabindex="-1">
           Passage n°&nbsp;{{ number }} enregistré, merci&nbsp;!
         </h3>
-        <p class="text-lg text-base-content">D’où viennent les prochains dons&nbsp;?</p>
+        @if (mayWeigh()) {
+          <p class="text-lg text-base-content">D’où viennent les prochains dons&nbsp;?</p>
+        }
         <div class="flex flex-wrap gap-3">
-          <button class="btn btn-primary fd-btn" type="button" (click)="weighAgain()">
-            Du même magasin
-          </button>
+          @if (mayWeigh()) {
+            <button class="btn btn-primary fd-btn" type="button" (click)="weighAgain()">
+              Du même magasin
+            </button>
+          }
           <button
             class="btn fd-btn border-slate-300 bg-base-100 text-primary hover:border-primary hover:bg-base-200"
             type="button"
             (click)="anotherStore.emit()"
           >
-            D’un autre magasin
+            {{ mayWeigh() ? 'D’un autre magasin' : 'Voir un autre magasin' }}
           </button>
         </div>
       </section>
@@ -46,7 +50,7 @@ const SCAN = 'Visez le code-barres avec la douchette, ou tapez le code puis « S
           {{ message().text }}
         </p>
 
-        @if (!isInDoubt()) {
+        @if (!isInDoubt() && mayWeigh()) {
           <form class="grid gap-3" (submit)="submit($event)" autocomplete="off">
             <p class="text-base font-bold text-primary">
               Étape {{ product() ? '2 sur 2 : le poids' : '1 sur 2 : le produit' }}
@@ -131,14 +135,16 @@ const SCAN = 'Visez le code-barres avec la douchette, ou tapez le code puis « S
             <p class="text-base text-slate-700">
               À l’enregistrement, chaque poids est arrondi au kilo supérieur.
             </p>
-            <button
-              class="btn btn-primary min-h-16 text-xl font-bold aria-disabled:opacity-60"
-              type="button"
-              [attr.aria-disabled]="isSending() || null"
-              (click)="record()"
-            >
-              {{ recordLabel() }}
-            </button>
+            @if (mayWeigh() || isInDoubt()) {
+              <button
+                class="btn btn-primary min-h-16 text-xl font-bold aria-disabled:opacity-60"
+                type="button"
+                [attr.aria-disabled]="isSending() || null"
+                (click)="record()"
+              >
+                {{ recordLabel() }}
+              </button>
+            }
           }
         </section>
       </div>
@@ -150,6 +156,8 @@ export class WeighingEntry implements OnInit {
   readonly store = input.required<Basket['store']>();
   /** Where the lot is kept. What was left there is shown again. */
   readonly handle = input.required<BasketHandle>();
+  /** The API authorizes new weighing; retrying an uncertain lot is a separate matter. */
+  readonly mayWeigh = input.required<boolean>();
   readonly products = input.required<readonly ProductView[]>();
   readonly recorded = output<void>();
   readonly anotherStore = output<void>();
@@ -172,6 +180,10 @@ export class WeighingEntry implements OnInit {
   /** "Kept" is only said after the disk confirmed the very last change. */
   protected readonly keeping = signal<'waiting' | 'kept' | 'failed'>('waiting');
   private changes = 0;
+  /** Writes must finish in order: a previous editable copy must never arrive after the marker. */
+  private writes: Promise<unknown> = Promise.resolve();
+  private hasSavedCopy = false;
+  private savedInDoubtId: string | undefined;
   private weighingId = crypto.randomUUID() as string;
 
   private readonly isPending = computed(() => this.product() !== undefined || this.lines().length > 0);
@@ -202,6 +214,8 @@ export class WeighingEntry implements OnInit {
     if (basket === undefined) {
       return;
     }
+    this.hasSavedCopy = true;
+    this.savedInDoubtId = basket.isInDoubt ? basket.weighingId : undefined;
     this.weighingId = basket.weighingId;
     this.lines.set(basket.lines);
     this.isInDoubt.set(basket.isInDoubt);
@@ -210,14 +224,14 @@ export class WeighingEntry implements OnInit {
       basket.isInDoubt ? 'error' : 'hint',
       basket.isInDoubt
         ? 'Ce lot a été envoyé, mais sa réponse s’est perdue. Réessayez : il ne sera pas compté deux fois.'
-        : 'Voici le lot que vous aviez commencé. Scannez le produit suivant, ou enregistrez ce lot.',
+        : 'Voici le lot que vous aviez commencé. Vérifiez les produits avant de continuer.',
     );
   }
 
   protected submit(event: Event): void {
     event.preventDefault();
     const field = this.field()?.nativeElement;
-    if (field === undefined || this.isSending()) {
+    if (field === undefined || this.isSending() || !this.mayWeigh() || this.isInDoubt()) {
       return;
     }
     const typed = field.value.trim();
@@ -293,14 +307,24 @@ export class WeighingEntry implements OnInit {
       this.focusField();
       return;
     }
-    if (this.isSending() || this.lines().length === 0) {
+    if (this.isSending() || this.lines().length === 0 || (!this.mayWeigh() && !this.isInDoubt())) {
       return;
     }
     const wasInDoubt = this.isInDoubt();
     this.isSending.set(true);
     this.say('hint', 'Enregistrement en cours…');
     // Before it leaves: if this computer stops now, the lot comes back as it was sent.
-    await this.keep(true);
+    const kept = await this.keep(true);
+    if (this.isGone) {
+      return;
+    }
+    // With no earlier disk copy there is nothing editable to come back after a crash.
+    // Otherwise an unsuccessful marker must stop the send, rather than restart that old draft.
+    if (!kept && this.hasSavedCopy && !(wasInDoubt && this.savedInDoubtId === this.weighingId)) {
+      this.isSending.set(false);
+      this.say('error', 'Impossible de préparer l’envoi de ce lot. Le stockage n’a pas confirmé : réessayez sans fermer la page.');
+      return;
+    }
     // In the order of the scale, like the sheet of paper that it replaces.
     const lines = [...this.lines()].reverse().map(({ product, kilograms }) => ({ productId: product.id, kilograms }));
     const url = `/api/food-drives/${encodeURIComponent(this.foodDriveId())}/stores/${encodeURIComponent(this.store().id)}/weighings/${this.weighingId}`;
@@ -352,21 +376,33 @@ export class WeighingEntry implements OnInit {
   }
 
   /** Goes on when it fails: the lot is still on the screen, which then says not to close it. */
-  private async keep(isInDoubt = false): Promise<void> {
+  private async keep(isInDoubt = false): Promise<boolean> {
     const change = ++this.changes;
     this.keeping.set('waiting');
     const lines = this.lines();
     const { id, name, address } = this.store();
     const basket = { weighingId: this.weighingId, store: { id, name, address }, lines, isInDoubt };
-    const result = await this.handle()
-      .keep(lines.length > 0 ? basket : undefined)
-      .then(() => 'kept' as const, () => 'failed' as const);
+    const handle = this.handle();
+    const write = this.writes.then(async () => {
+      try {
+        await handle.keep(lines.length > 0 ? basket : undefined);
+        this.hasSavedCopy = lines.length > 0;
+        this.savedInDoubtId = this.hasSavedCopy && isInDoubt ? basket.weighingId : undefined;
+        return true;
+      } catch {
+        return false;
+      }
+    });
+    this.writes = write;
+    const kept = await write;
     if (change === this.changes) {
-      this.keeping.set(result);
+      this.keeping.set(kept ? 'kept' : 'failed');
     }
+    return kept;
   }
 
   protected weighAgain(): void {
+    if (!this.mayWeigh()) return;
     this.recordedNumber.set(undefined);
     this.say('hint', SCAN);
     this.focusField();

@@ -70,7 +70,10 @@ Every product of the directory goes in: none can be turned off until rule 56.
 It is kept on the computer that weighs, in the storage of the browser, and it comes back there.
 Another computer of the same center does not see it: a center has one account and may use several
 computers. Signing out does not erase it, since it may be the only trace of what was weighed.
-Erasing the data of the browser does, and so may a private window.
+Erasing the data of the browser does, and so may a private window. If reading the saved lot fails,
+the screen refuses to start another until a retry reads it. If an editable copy was saved but the
+computer cannot mark it as ready to send, the send waits: a restored draft must not be sent twice.
+A new lot that was never kept can still be recorded while its page stays open.
 
 Weighing goes on without the network while the page is open. A page that is closed or reloaded
 meanwhile only opens again once the network is back. The lot is still there.
