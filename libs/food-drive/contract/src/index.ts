@@ -84,6 +84,7 @@ export const storesSchema = z.array(z.object({
   centerId: id,
   status: z.enum(['participates', 'declines', 'unanswered']),
   answeredAt: z.iso.datetime({ offset: true }).optional(),
+  answerClosed: z.boolean().optional(),
   weighings: z.number().int().nonnegative(),
   kilograms: z.number().nonnegative(),
 }));

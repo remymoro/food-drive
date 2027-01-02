@@ -22,6 +22,8 @@ export interface StoreParticipationSnapshot {
   storeId: string;
   managingCenterId: string;
   history: readonly ParticipationEvent[];
+  /** Present once the answer is closed. */
+  answerClosed?: boolean;
 }
 
 /**
@@ -34,6 +36,7 @@ export class StoreParticipation {
     readonly storeId: string,
     private currentCenterId: string,
     private events: readonly ParticipationEvent[],
+    private isClosed = false,
   ) {}
 
   /** The store enters the food drive with its center. It has not answered yet. */
@@ -51,15 +54,34 @@ export class StoreParticipation {
       snapshot.storeId,
       snapshot.managingCenterId,
       snapshot.history.map((event) => Object.freeze({ ...event })),
+      snapshot.answerClosed,
     );
   }
 
   /** A new answer replaces the previous one, which stays in the history. */
   answer(participates: boolean, { by, at }: Signature): void {
+    if (this.isClosed) {
+      throw new DomainError(
+        'store-answer-closed',
+        `Only the administrator can still change the answer of store "${this.storeId}".`,
+      );
+    }
     if (this.status === (participates ? 'participates' : 'declines')) {
       return;
     }
     this.record({ type: 'answered', participates, by, at });
+  }
+
+  /**
+   * The answer was in a list that its center validated. It stays closed for every center, even
+   * when the store moves or when the list is opened again. Silence is never closed.
+   */
+  closeAnswer(): void {
+    this.isClosed ||= this.status !== 'unanswered';
+  }
+
+  get isAnswerClosed(): boolean {
+    return this.isClosed;
   }
 
   /** The administrator replaces the answer, and says why. */
@@ -139,6 +161,7 @@ export class StoreParticipation {
       storeId: this.storeId,
       managingCenterId: this.currentCenterId,
       history: [...this.events],
+      ...(this.isClosed && { answerClosed: true }),
     };
   }
 

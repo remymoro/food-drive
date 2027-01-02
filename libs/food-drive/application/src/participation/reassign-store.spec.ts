@@ -15,7 +15,7 @@ async function setup(options?: Parameters<typeof surveySetup>[0]) {
   return {
     participations,
     directory,
-    reassign: new ReassignStore(transaction, foodDrives, participations, directory, clock),
+    reassign: new ReassignStore(transaction, foodDrives, participations, validations, directory, clock),
     declare: new DeclareStoreParticipation(transaction, foodDrives, participations, validations, directory, clock),
   };
 }

@@ -8,6 +8,8 @@ export interface ParticipatingStoreRow {
   centerId: string;
   status: StoreView['status'];
   answeredAt?: string;
+  /** Only the administrator can still change it. */
+  answerClosed?: boolean;
   /** Cancelled ones are not counted. */
   weighings: number;
 }
@@ -30,6 +32,7 @@ export function mergeStores(
       status: store.status,
       weighings: store.weighings,
       ...(store.answeredAt !== undefined && { answeredAt: store.answeredAt }),
+      ...(store.answerClosed && { answerClosed: true }),
     });
   }
   for (const store of unanswered) {
@@ -80,6 +83,7 @@ const REFUSALS: Record<string, string> = {
   'food-drive-not-found': 'Cette collecte n’existe plus.',
   'store-not-found': 'Ce magasin n’existe plus.',
   'store-managed-by-another-center': 'Ce magasin est géré par un autre centre pour cette collecte.',
+  'store-answer-closed': 'Cette réponse est déjà validée. Pour la changer, demandez à l’administrateur.',
   'store-not-in-center': 'Ce magasin ne dépend pas de votre centre.',
   'center-not-found': 'Ce centre n’est plus actif. Choisissez-en un autre.',
   'store-already-participating': 'Ce magasin participe déjà.',

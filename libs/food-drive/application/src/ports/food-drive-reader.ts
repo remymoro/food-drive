@@ -38,6 +38,8 @@ export interface StoreView extends Totals {
   status: ParticipationStatus;
   /** When this answer was given, whoever gave it. Absent without any answer. */
   answeredAt?: string;
+  /** Only the administrator can still change the answer, even while the list is open. */
+  answerClosed?: boolean;
 }
 
 export interface UnansweredStoreView {

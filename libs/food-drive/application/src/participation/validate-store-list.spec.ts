@@ -38,7 +38,14 @@ async function setup(options?: Parameters<typeof surveySetup>[0]) {
     directory,
     participations,
     validations,
-    reassign: new ReassignStore(transaction, foodDrives, participations, directory, clock),
+    reassign: new ReassignStore(
+      transaction,
+      foodDrives,
+      participations,
+      validations,
+      directory,
+      clock,
+    ),
     correct: new CorrectStoreAnswer(transaction, foodDrives, participations, directory, clock),
     /** The two stores of center-1 answer: one yes, one no. */
     answerAll: async () => {
@@ -188,35 +195,63 @@ describe('a validated list', () => {
     expect(await statusOf('store-4')).toBe('participates');
   });
 
-  it('leaves a store that comes from another center to the administrator', async () => {
-    const { declare, reassign, statusOf, correct } = await validated();
-    await reassign.execute({
-      foodDriveId: 'drive-2027',
-      storeId: 'store-3',
-      toCenterId: 'center-1',
-      reassignedBy: 'admin-1',
+  describe('when stores move between centers', () => {
+    const give = { foodDriveId: 'drive-2027', reassignedBy: 'admin-1' };
+
+    it('keeps its answer closed in the next center, even one that still answers', async () => {
+      const { declare, reassign, statusOf, correct } = await validated();
+      await reassign.execute({ ...give, storeId: 'store-1', toCenterId: 'center-2' });
+
+      await expect(
+        declare.execute({ ...answer, centerId: 'center-2', participates: false }),
+      ).rejects.toMatchObject({ code: 'store-answer-closed' });
+      expect(await statusOf('store-1')).toBe('participates');
+
+      await correct('store-1', false);
+      expect(await statusOf('store-1')).toBe('declines');
     });
 
-    await expect(declare.execute({ ...answer, storeId: 'store-3' })).rejects.toMatchObject({
-      code: 'store-list-closed',
+    it('opens again for a silent store that comes in, and only for it', async () => {
+      const { validations, validate, declare, reassign, statusOf } = await validated();
+      await reassign.execute({ ...give, storeId: 'store-3', toCenterId: 'center-1' });
+      expect(await validations.findByFoodDrive('drive-2027')).toEqual([]);
+
+      await expect(declare.execute({ ...answer, participates: false })).rejects.toMatchObject({
+        code: 'store-answer-closed',
+      });
+      await expect(validate.execute(command)).rejects.toMatchObject({
+        code: 'store-list-incomplete',
+      });
+      await declare.execute({ ...answer, storeId: 'store-3' });
+      await validate.execute(command);
+
+      expect([await statusOf('store-1'), await statusOf('store-3')]).toEqual([
+        'participates',
+        'participates',
+      ]);
+      expect(await validations.findByFoodDrive('drive-2027')).toHaveLength(1);
     });
 
-    await correct('store-3', true);
-    expect(await statusOf('store-3')).toBe('participates');
-  });
+    it('stays closed when the store that comes in has an answer', async () => {
+      const { validations, declare, reassign } = await validated();
+      await declare.execute({ ...answer, centerId: 'center-2', storeId: 'store-3' });
+      await reassign.execute({ ...give, storeId: 'store-3', toCenterId: 'center-1' });
 
-  it('lets a store go to a center that still answers', async () => {
-    const { declare, reassign, statusOf } = await validated();
-    await reassign.execute({
-      foodDriveId: 'drive-2027',
-      storeId: 'store-1',
-      toCenterId: 'center-2',
-      reassignedBy: 'admin-1',
+      expect(await validations.findByFoodDrive('drive-2027')).toHaveLength(1);
+      await expect(declare.execute({ ...answer, storeId: 'store-3' })).rejects.toMatchObject({
+        code: 'store-list-closed',
+      });
     });
 
-    await declare.execute({ ...answer, centerId: 'center-2', participates: false });
+    it('does not open when one of its stores leaves', async () => {
+      const { validations, reassign } = await validated();
 
-    expect(await statusOf('store-1')).toBe('declines');
+      await reassign.execute({ ...give, storeId: 'store-1', toCenterId: 'center-2' });
+
+      expect(await validations.findByFoodDrive('drive-2027')).toMatchObject([
+        { centerId: 'center-1' },
+      ]);
+    });
   });
 });
 
