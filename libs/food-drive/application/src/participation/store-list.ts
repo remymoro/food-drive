@@ -1,5 +1,6 @@
 import { DomainError } from '@food-drive/shared-domain';
 import type { Directory } from '../ports/directory.js';
+import type { StoreListValidationRepository } from '../ports/store-list-validation.repository.js';
 import type { StoreParticipationRepository } from '../ports/store-participation.repository.js';
 
 /** The stores that a center takes care of in this food drive, and that have not answered. */
@@ -24,5 +25,20 @@ export async function silentStoreIds(
 export function assertEveryStoreAnswered(silent: readonly string[]): void {
   if (silent.length > 0) {
     throw new DomainError('store-list-incomplete', `Without an answer: ${silent.join(', ')}.`);
+  }
+}
+
+/**
+ * A validated list belongs to the administrator. Whatever enters it later too: a store that is
+ * new, or that another center gave up.
+ */
+export async function assertStoreListOpen(
+  validations: StoreListValidationRepository,
+  foodDriveId: string,
+  centerId: string,
+): Promise<void> {
+  const validated = await validations.findByFoodDrive(foodDriveId);
+  if (validated.some((validation) => validation.centerId === centerId)) {
+    throw new DomainError('store-list-closed', 'Only the administrator can still change this list.');
   }
 }

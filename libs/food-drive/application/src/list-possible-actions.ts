@@ -129,7 +129,9 @@ export class ListPossibleActions {
 
   private async beforeTheStart(foodDrive: FoodDrive, centerId: string): Promise<CenterAction[]> {
     const validations = await this.validations.findByFoodDrive(foodDrive.id);
-    const isValidated = validations.some((validation) => validation.centerId === centerId);
+    if (validations.some((validation) => validation.centerId === centerId)) {
+      return [];
+    }
     const silent = await silentStoreIds(
       this.directory,
       this.participations,
@@ -138,12 +140,10 @@ export class ListPossibleActions {
     );
     return possible({
       'answer-for-store': () => foodDrive.assertInPreparation(),
-      ...(!isValidated && {
-        'validate-store-list': () => {
-          foodDrive.assertInPreparation();
-          assertEveryStoreAnswered(silent);
-        },
-      }),
+      'validate-store-list': () => {
+        foodDrive.assertInPreparation();
+        assertEveryStoreAnswered(silent);
+      },
     });
   }
 

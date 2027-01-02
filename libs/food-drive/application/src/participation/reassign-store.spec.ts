@@ -11,12 +11,12 @@ const command = {
 const answer = { foodDriveId: 'drive-2027', storeId: 'store-1', participates: true };
 
 async function setup(options?: Parameters<typeof surveySetup>[0]) {
-  const { transaction, foodDrives, participations, directory, clock } = await surveySetup(options);
+  const { transaction, foodDrives, participations, validations, directory, clock } = await surveySetup(options);
   return {
     participations,
     directory,
     reassign: new ReassignStore(transaction, foodDrives, participations, directory, clock),
-    declare: new DeclareStoreParticipation(transaction, foodDrives, participations, directory, clock),
+    declare: new DeclareStoreParticipation(transaction, foodDrives, participations, validations, directory, clock),
   };
 }
 

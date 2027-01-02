@@ -109,7 +109,7 @@ describe('CenterFoodDrives', () => {
 
     await answer('/api/food-drives/drive/possible-actions', {
       foodDrive: [],
-      centers: [{ id: 'north', actions: ['answer-for-store'] }],
+      centers: [{ id: 'north', actions: [] }],
     });
     await answer('/api/food-drives/drive/store-lists', [
       { centerId: 'north', name: 'Centre Nord', validatedAt: '2027-09-02T11:00:00Z' },
@@ -117,6 +117,8 @@ describe('CenterFoodDrives', () => {
 
     expect(page.textContent).toContain('Liste de magasins validée.');
     expect(button('Valider ma liste de magasins')).toBeUndefined();
+    expect(button('Participe')).toBeUndefined();
+    expect(page.textContent).toContain('demandez à l’administrateur');
   });
 
   it('sends participation answers once per click and explains refusals', async () => {

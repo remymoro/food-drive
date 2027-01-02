@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   DeclareStoreParticipation,
+  CorrectStoreAnswer,
   ListPendingCenters,
   ReassignStore,
   ValidateStoreList,
@@ -29,6 +30,7 @@ async function setup(options?: Parameters<typeof surveySetup>[0]) {
     transaction,
     foodDrives,
     participations,
+    validations,
     directory,
     clock,
   );
@@ -37,6 +39,7 @@ async function setup(options?: Parameters<typeof surveySetup>[0]) {
     participations,
     validations,
     reassign: new ReassignStore(transaction, foodDrives, participations, directory, clock),
+    correct: new CorrectStoreAnswer(transaction, foodDrives, participations, directory, clock),
     /** The two stores of center-1 answer: one yes, one no. */
     answerAll: async () => {
       await declare.execute(answer);
@@ -130,6 +133,90 @@ describe('ValidateStoreList', () => {
     await expect(validate.execute({ ...command, centerId: 'unknown' })).rejects.toMatchObject({
       code: 'center-not-found',
     });
+  });
+});
+
+describe('a validated list', () => {
+  /** center-1 validated its two stores: store-1 takes part, store-2 does not. */
+  async function validated() {
+    const world = await setup();
+    await world.answerAll();
+    await world.validate.execute(command);
+    const statusOf = async (storeId: string) =>
+      (await world.participations.find('drive-2027', storeId))?.status;
+    const correct = (storeId: string, participates: boolean) =>
+      world.correct.execute({
+        foodDriveId: 'drive-2027',
+        storeId,
+        participates,
+        reason: 'The store called',
+        correctedBy: 'admin-1',
+      });
+    return { ...world, statusOf, correct };
+  }
+
+  it('is closed for the center, and still open for the administrator', async () => {
+    const { declare, statusOf, correct } = await validated();
+
+    await expect(declare.execute({ ...answer, participates: false })).rejects.toMatchObject({
+      code: 'store-list-closed',
+    });
+    expect(await statusOf('store-1')).toBe('participates');
+
+    await correct('store-1', false);
+    expect(await statusOf('store-1')).toBe('declines');
+  });
+
+  it('leaves the other centers free to answer', async () => {
+    const { declare, statusOf } = await validated();
+
+    await declare.execute({ ...answer, centerId: 'center-2', storeId: 'store-3' });
+
+    expect(await statusOf('store-3')).toBe('participates');
+  });
+
+  it('leaves a store that is created later to the administrator', async () => {
+    const { directory, declare, statusOf, correct } = await validated();
+    directory.attach('store-4', 'center-1');
+
+    await expect(declare.execute({ ...answer, storeId: 'store-4' })).rejects.toMatchObject({
+      code: 'store-list-closed',
+    });
+    expect(await statusOf('store-4')).toBeUndefined();
+
+    await correct('store-4', true);
+    expect(await statusOf('store-4')).toBe('participates');
+  });
+
+  it('leaves a store that comes from another center to the administrator', async () => {
+    const { declare, reassign, statusOf, correct } = await validated();
+    await reassign.execute({
+      foodDriveId: 'drive-2027',
+      storeId: 'store-3',
+      toCenterId: 'center-1',
+      reassignedBy: 'admin-1',
+    });
+
+    await expect(declare.execute({ ...answer, storeId: 'store-3' })).rejects.toMatchObject({
+      code: 'store-list-closed',
+    });
+
+    await correct('store-3', true);
+    expect(await statusOf('store-3')).toBe('participates');
+  });
+
+  it('lets a store go to a center that still answers', async () => {
+    const { declare, reassign, statusOf } = await validated();
+    await reassign.execute({
+      foodDriveId: 'drive-2027',
+      storeId: 'store-1',
+      toCenterId: 'center-2',
+      reassignedBy: 'admin-1',
+    });
+
+    await declare.execute({ ...answer, centerId: 'center-2', participates: false });
+
+    expect(await statusOf('store-1')).toBe('declines');
   });
 });
 

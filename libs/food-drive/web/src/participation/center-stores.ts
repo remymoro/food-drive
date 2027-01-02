@@ -67,6 +67,12 @@ import { StoreIdentity } from './store-identity.js';
         </p>
       }
 
+      @if (drive.status === 'preparation' && myList()?.validatedAt) {
+        <p class="rounded-xl bg-base-200 p-4 text-base text-slate-700">
+          Votre liste est fermée. Pour changer une réponse, demandez à l’administrateur.
+        </p>
+      }
+
       @if (canValidate() || missesAnswers()) {
         <div class="flex flex-wrap items-center justify-between gap-4 rounded-xl bg-base-200 p-4">
           <div class="grid gap-1">

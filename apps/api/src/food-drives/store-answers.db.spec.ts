@@ -120,6 +120,21 @@ describe('the list of a center', () => {
     expect(await send('admin', 'GET', `${DRIVE}/pending-centers`)).toEqual([200, ['south']]);
   });
 
+  it('is then closed for the center, and no longer offered to it', async () => {
+    await answer('north', 'market');
+    await answer('north', 'corner');
+    await validate('north');
+
+    expect(await answer('north', 'market', { participates: false })).toEqual([
+      422,
+      { code: 'store-list-closed' },
+    ]);
+    expect(await send('north', 'GET', `${DRIVE}/possible-actions`)).toEqual([
+      200,
+      { foodDrive: [], centers: [{ id: 'north', actions: [] }] },
+    ]);
+  });
+
   it('is not chosen by the request', async () => {
     expect(await validate('south', { centerId: 'north' })).toEqual([
       400,

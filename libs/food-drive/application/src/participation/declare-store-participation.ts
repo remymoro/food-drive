@@ -5,7 +5,9 @@ import type { Directory } from '../ports/directory.js';
 import type { FoodDriveRepository } from '../ports/food-drive.repository.js';
 import type { FoodDriveTransaction } from '../ports/food-drive-transaction.js';
 import { getFoodDrive } from '../get-food-drive.js';
+import type { StoreListValidationRepository } from '../ports/store-list-validation.repository.js';
 import type { StoreParticipationRepository } from '../ports/store-participation.repository.js';
+import { assertStoreListOpen } from './store-list.js';
 
 export interface DeclareStoreParticipationCommand {
   foodDriveId: string;
@@ -16,11 +18,13 @@ export interface DeclareStoreParticipationCommand {
   declaredBy: string;
 }
 
+/** Before the start, and until the center validates its list. */
 export class DeclareStoreParticipation {
   constructor(
     private readonly transaction: FoodDriveTransaction,
     private readonly foodDrives: FoodDriveRepository,
     private readonly participations: StoreParticipationRepository,
+    private readonly validations: StoreListValidationRepository,
     private readonly directory: Directory,
     private readonly clock: Clock,
   ) {}
@@ -34,6 +38,7 @@ export class DeclareStoreParticipation {
     foodDrive.assertInPreparation();
 
     const participation = await this.participationFor(command);
+    await assertStoreListOpen(this.validations, command.foodDriveId, command.centerId);
     participation.answer(
       command.participates,
       Signature.create(command.declaredBy, this.clock.now()),

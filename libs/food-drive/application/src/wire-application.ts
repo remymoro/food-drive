@@ -72,7 +72,7 @@ export function wireApplication({
     events,
     create: new CreateFoodDrive(drives, ids, clock),
     edit: new EditFoodDrive(transaction, drives, clock),
-    declare: new DeclareStoreParticipation(transaction, drives, stores, directory, clock),
+    declare: new DeclareStoreParticipation(transaction, drives, stores, lists, directory, clock),
     validate: new ValidateStoreList(transaction, drives, stores, lists, directory, clock),
     possible: new ListPossibleActions(drives, stores, lists, progresses, directory, clock),
     pending: new ListPendingCenters(drives, lists, directory),
