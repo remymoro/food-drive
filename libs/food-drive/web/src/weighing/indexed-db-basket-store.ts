@@ -10,13 +10,15 @@ const LONGEST_WAIT = 3_000;
 /** Tested in a real browser, in apps/web-e2e: nothing else has these two APIs. */
 export class IndexedDbBasketStore implements BasketStore {
   async open(key: string, onBusy: () => void, until: AbortSignal): Promise<BasketHandle> {
-    await takeTurn(`basket ${key}`, onBusy, untilPageLeaves(until));
-    let current = await read(key).catch(() => undefined);
+    const lease = untilPageLeaves(until);
+    await takeTurn(`basket ${key}`, onBusy, lease);
+    let current = await read(key);
     return {
       get basket() {
         return current;
       },
-      keep: (basket) => {
+      keep: async (basket) => {
+        if (lease.aborted) throw new Error('This page no longer holds the basket.');
         current = basket;
         return write(key, basket);
       },
@@ -55,7 +57,8 @@ function takeTurn(name: string, onBusy: () => void, until: AbortSignal): Promise
 
 async function read(key: string): Promise<Basket | undefined> {
   const kept = await inBaskets('readonly', (baskets) => baskets.get(key));
-  return kept?.shape === SHAPE ? kept.basket : undefined;
+  if (kept !== undefined && kept.shape !== SHAPE) throw new Error('This saved lot uses another shape.');
+  return kept?.basket;
 }
 
 async function write(key: string, basket: Basket | undefined): Promise<void> {

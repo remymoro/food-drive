@@ -9,10 +9,12 @@ import { CenterWeighing } from './center-weighing.js';
 class InMemoryBasketStore implements BasketStore {
   readonly kept = new Map<string, Basket>();
   isBroken = false;
+  isReadBroken = false;
   /** Set when another tab holds the basket: calling it gives the turn back. */
   otherTab: { leave: () => void } | undefined;
 
   async open(key: string, onBusy: () => void) {
+    if (this.isReadBroken) throw new Error('The saved lot cannot be read.');
     if (this.otherTab) {
       const { otherTab } = this;
       const left = new Promise<void>((resolve) => (otherTab.leave = resolve));
@@ -282,6 +284,62 @@ describe('a lot that is left before it is recorded', () => {
     await answer('stores/market/weighings', []);
   };
 
+  it('does not send a saved editable lot until its in-doubt state is durable', async () => {
+    await start();
+    await enter('D000214');
+    await enter('12');
+    const before = [...computer.kept.values()][0]!;
+    expect(before.isInDoubt).toBe(false);
+
+    computer.isBroken = true;
+    await click('Enregistrer ce lot (1 produit)');
+    api.expectNone(({ url }) => url.startsWith('/api/food-drives/drive/stores/market/weighings/'));
+    expect(text()).toContain('Impossible de préparer l’envoi de ce lot');
+    expect([...computer.kept.values()][0]).toEqual(before);
+
+    computer.isBroken = false;
+    await click('Enregistrer ce lot (1 produit)');
+    const request = sent();
+    expect(request.request.url).toContain(before.weighingId);
+    expect([...computer.kept.values()][0]!.isInDoubt).toBe(true);
+    request.error(new ProgressEvent('error'));
+    await tick();
+
+    openPageAgain();
+    await open();
+    await answer('stores/market/weighings', []);
+    expect(field()).toBeNull();
+    await click('Réessayer d’enregistrer ce lot');
+    const retry = sent();
+    expect(retry.request.url).toBe(request.request.url);
+    retry.flush({ number: 1 });
+    await tick();
+    await answer('stores/market/weighings', []);
+    expect(text()).toContain('Passage n° 1 enregistré');
+  });
+
+  it('never starts a new lot while the previous local lot cannot be read', async () => {
+    await start();
+    await enter('D000214');
+    await enter('12');
+    const before = [...computer.kept.values()][0]!;
+    openPageAgain();
+    computer.isReadBroken = true;
+    await open();
+
+    expect(text()).toContain('Impossible de lire le lot gardé sur cet ordinateur');
+    expect(button('Peser pour ce magasin')).toBeUndefined();
+    expect(field()).toBeNull();
+    expect([...computer.kept.values()][0]).toEqual(before);
+
+    computer.isReadBroken = false;
+    await click('Réessayer la lecture du lot');
+    await answer('stores/market/weighings', []);
+    expect(text()).toContain('Voici le lot que vous aviez commencé.');
+    expect(text()).toContain('12 kg');
+    expect([...computer.kept.values()][0]).toEqual(before);
+  });
+
   it('comes back with its store, its lines and its identity', async () => {
     await start();
     await enter('D000214');
@@ -338,6 +396,13 @@ describe('a lot that is left before it is recorded', () => {
     await tick();
     await answer('stores/market/weighings', []);
     expect(text()).toContain('Passage n° 4 enregistré');
+    expect(button('Du même magasin')).toBeUndefined();
+    expect(field()).toBeNull();
+    await click('Voir un autre magasin');
+    await answer('possible-actions', { foodDrive: [], centers: [{ id: 'north', actions: [] }] });
+    await answer('stores', [MARKET]);
+    expect(button('Peser pour ce magasin')).toBeUndefined();
+    expect(button('Voir ses pesées')).toBeDefined();
   });
 
   it('stays in doubt when a refusal says nothing of the lot', async () => {

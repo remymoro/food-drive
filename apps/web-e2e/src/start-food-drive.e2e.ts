@@ -151,6 +151,23 @@ async function keepsTheLot(page: Page, scan: (typed: string) => Promise<void>): 
   await page.reload();
   await expect(page.getByText('Voici le lot que vous aviez commencé.')).toBeVisible();
   await expect(page.getByText('12,3 kg')).toBeVisible();
+
+  // A transient read failure must never allow a new lot to overwrite this one.
+  await page.addInitScript(() => {
+    if (sessionStorage.getItem('fail-basket-read') !== 'yes') return;
+    sessionStorage.removeItem('fail-basket-read');
+    const get = IDBObjectStore.prototype.get;
+    IDBObjectStore.prototype.get = () => { throw new DOMException('Read failed', 'UnknownError'); };
+    Object.assign(window, { repairBasketRead: () => (IDBObjectStore.prototype.get = get) });
+  });
+  await page.evaluate(() => sessionStorage.setItem('fail-basket-read', 'yes'));
+  await page.reload();
+  await expect(page.getByText('Impossible de lire le lot gardé sur cet ordinateur')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Peser pour ce magasin' })).toHaveCount(0);
+  await page.evaluate(() => (window as unknown as { repairBasketRead: () => void }).repairBasketRead());
+  await page.getByRole('button', { name: 'Réessayer la lecture du lot' }).click();
+  await expect(page.getByText('12,3 kg')).toBeVisible();
+
   await page.goBack();
   await page.goForward();
   await expect(page.getByText('12,3 kg')).toBeVisible();
@@ -185,5 +202,11 @@ async function keepsTheLot(page: Page, scan: (typed: string) => Promise<void>): 
   await page.getByRole('button', { name: /^Retirer Petits pots/ }).click();
   await expect(page.getByText('Cet ordinateur ne peut pas garder ce lot')).toBeVisible();
   await expect(kept).toHaveCount(0);
+  // A previous editable copy is still on disk: a send must not leave the browser.
+  const pendingWrite = /\/weighings\/[0-9a-f-]{36}$/;
+  await page.route(pendingWrite, async (route) => route.abort());
+  await page.getByRole('button', { name: 'Enregistrer ce lot (2 produits)' }).click();
+  await expect(page.getByText('Impossible de préparer l’envoi de ce lot')).toBeVisible();
+  await page.unroute(pendingWrite);
   await page.evaluate(() => (window as unknown as { repair: () => void }).repair());
 }
