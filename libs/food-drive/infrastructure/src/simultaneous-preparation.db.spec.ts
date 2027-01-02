@@ -12,11 +12,11 @@ beforeEach(async () => {
     TRUNCATE food_drive.food_drive_catalog CASCADE`);
 });
 
-const answer = (participates = true) =>
+const answer = (participates = true, storeId = 'market') =>
   servers.here.declare.execute({
     foodDriveId,
     centerId: 'north',
-    storeId: 'market',
+    storeId,
     participates,
     declaredBy: 'north',
   });
@@ -79,6 +79,9 @@ describe('two answers for the same store', () => {
 it('validates a list once, and tells the second one', async () => {
   const validate = (server: 'here' | 'there') =>
     servers[server].validate.execute({ foodDriveId, centerId: 'north', validatedBy: server });
+
+  await answer();
+  await answer(false, 'corner');
 
   expect(await together(() => validate('here'), () => validate('there'))).toEqual([
     'done',

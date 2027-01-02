@@ -67,7 +67,7 @@ import { StoreIdentity } from './store-identity.js';
         </p>
       }
 
-      @if (canValidate()) {
+      @if (canValidate() || missesAnswers()) {
         <div class="flex flex-wrap items-center justify-between gap-4 rounded-xl bg-base-200 p-4">
           <div class="grid gap-1">
             <p class="text-base font-bold text-base-content">
@@ -79,8 +79,8 @@ import { StoreIdentity } from './store-identity.js';
               </p>
             } @else if (unansweredCount() > 0) {
               <p class="text-base text-slate-700">
-                {{ unansweredCount() }} magasin(s) n’ont pas encore répondu : vous pouvez tout
-                de même valider votre liste.
+                {{ unansweredCount() }} magasin(s) n’ont pas encore répondu. Indiquez pour
+                chacun s’il participe ou non, puis validez votre liste.
               </p>
             } @else {
               <p class="text-base text-slate-700">
@@ -91,7 +91,7 @@ import { StoreIdentity } from './store-identity.js';
           <button
             class="btn btn-primary fd-btn"
             type="button"
-            [disabled]="!storesReady() || isValidating(drive.id)"
+            [disabled]="!canValidate() || !storesReady() || isValidating(drive.id)"
             (click)="validateList(drive.id)"
           >
             {{
@@ -235,6 +235,11 @@ export class CenterStores {
   protected readonly canAnswer = computed(() => this.centerActions().includes('answer-for-store'));
   protected readonly canValidate = computed(() =>
     this.centerActions().includes('validate-store-list'),
+  );
+
+  /** The list is still open, and at least one store is silent. */
+  protected readonly missesAnswers = computed(
+    () => this.canAnswer() && !this.myList()?.validatedAt && this.unansweredCount() > 0,
   );
 
   private readonly busyStoreKeys = signal<ReadonlySet<string>>(new Set());

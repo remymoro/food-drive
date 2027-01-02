@@ -88,6 +88,7 @@ const REFUSALS: Record<string, string> = {
   'food-drive-without-store': 'C’est le dernier magasin participant : il ne peut pas être retiré.',
   'food-drive-not-running': 'La collecte n’est pas en cours.',
   'center-entry-completed': 'Ce centre a terminé ses saisies. Il faut d’abord le rouvrir.',
+  'store-list-incomplete': 'Un magasin n’a pas encore de réponse. Répondez pour chacun avant de valider.',
   'store-list-already-validated': 'Votre liste de magasins est déjà validée.',
   'reason-required': 'Écrivez la raison.',
   'reason-too-long': 'La raison est trop longue.',

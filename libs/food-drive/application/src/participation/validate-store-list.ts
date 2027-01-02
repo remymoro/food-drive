@@ -6,6 +6,8 @@ import type { FoodDriveRepository } from '../ports/food-drive.repository.js';
 import type { FoodDriveTransaction } from '../ports/food-drive-transaction.js';
 import { getFoodDrive } from '../get-food-drive.js';
 import type { StoreListValidationRepository } from '../ports/store-list-validation.repository.js';
+import type { StoreParticipationRepository } from '../ports/store-participation.repository.js';
+import { assertEveryStoreAnswered, silentStoreIds } from './store-list.js';
 
 export interface ValidateStoreListCommand {
   foodDriveId: string;
@@ -15,13 +17,14 @@ export interface ValidateStoreListCommand {
 }
 
 /**
- * The center says that its list is ready. Silent stores do not prevent it, and
- * a store can still answer afterwards.
+ * The center says that its list is ready: each of its stores has answered. A center without any
+ * store validates an empty list.
  */
 export class ValidateStoreList {
   constructor(
     private readonly transaction: FoodDriveTransaction,
     private readonly foodDrives: FoodDriveRepository,
+    private readonly participations: StoreParticipationRepository,
     private readonly validations: StoreListValidationRepository,
     private readonly directory: Directory,
     private readonly clock: Clock,
@@ -46,6 +49,9 @@ export class ValidateStoreList {
     if (validations.some((validation) => validation.centerId === centerId)) {
       throw new DomainError('store-list-already-validated', 'This list is already validated.');
     }
+    assertEveryStoreAnswered(
+      await silentStoreIds(this.directory, this.participations, foodDriveId, centerId),
+    );
     const signature = Signature.create(validatedBy, this.clock.now());
     await this.validations.save({ foodDriveId, centerId, signature });
   }
