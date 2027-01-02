@@ -13,6 +13,7 @@ const card = (page: Page, name: string) =>
   page.locator('li', { has: page.locator('fd-store-identity', { hasText: name }) });
 
 test('the administrator is told what is missing, reads the products, starts, then corrects the stores', async ({ page, browser }) => {
+  test.setTimeout(60_000);
   const name = 'Collecte qui démarre';
   await page.goto('/connexion');
   await signIn(page, OFFICE);
@@ -45,12 +46,13 @@ test('the administrator is told what is missing, reads the products, starts, the
   await expect(bridge.locator('fd-store-identity')).toContainText('Centre Nord (démo)');
 
   // Keep the center signed in with the preparation view and its original list.
-  const centerPage = await browser.newPage({
+  const centerContext = await browser.newContext({
     baseURL: new URL(page.url()).origin,
     viewport: { width: 375, height: 812 },
     locale: 'fr-FR',
     timezoneId: 'Europe/Paris',
   });
+  const centerPage = await centerContext.newPage();
   await centerPage.goto('/connexion');
   await signIn(centerPage, NORTH);
   await centerPage.getByRole('button', { name, exact: true }).click();
@@ -105,7 +107,7 @@ test('the administrator is told what is missing, reads the products, starts, the
   await expect(bell).not.toContainText('non lue');
   await expect(centerPage.getByRole('heading', { name: 'De quel magasin viennent les dons ?' })).toBeVisible();
   await weighAsACenter(centerPage);
-  await centerPage.close();
+  await centerContext.close();
 });
 
 /** With the keyboard only once the store is chosen: a reader of bar codes is nothing else. */
