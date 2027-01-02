@@ -1,0 +1,18 @@
+{
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "name": "directory-application",
+  "projectType": "library",
+  "sourceRoot": "libs/directory/application/src",
+  "tags": [
+    "context:directory",
+    "zone:application"
+  ],
+  "targets": {
+    "test": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "vitest run --config vitest.config.mts libs/directory/application"
+      }
+    }
+  }
+}

@@ -227,11 +227,16 @@ model Notification {
   @@schema("food_drive")
 }
 
-/// The directory context: only what the food drive needs for now.
 model Center {
-  id     String  @id
-  name   String
-  stores Store[]
+  id         String  @id
+  name       String
+  /// The address is there entirely or not at all: a center may be older than the addresses.
+  street     String?
+  postalCode String? @map("postal_code")
+  city       String?
+  phone      String?
+  email      String?
+  stores     Store[]
 
   @@map("center")
   @@schema("directory")

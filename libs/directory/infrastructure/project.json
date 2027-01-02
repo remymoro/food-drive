@@ -1,0 +1,18 @@
+{
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "name": "directory-infrastructure",
+  "projectType": "library",
+  "sourceRoot": "libs/directory/infrastructure/src",
+  "tags": [
+    "context:directory",
+    "zone:infrastructure"
+  ],
+  "targets": {
+    "test": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "vitest run --config vitest.config.mts libs/directory/infrastructure"
+      }
+    }
+  }
+}
