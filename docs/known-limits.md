@@ -10,8 +10,8 @@ each one entirely or not at all. Every use case that changes a food drive goes t
 it, except its creation: there is no row to lock yet, and the database refuses two food
 drives of the same year.
 
-The directory is not locked. A center that leaves it while an action runs is seen by
-the next action only.
+The changes of the directory also run one after the other, but a food drive does not wait for
+them: a center or a store that changes while an action runs is seen by the next action only.
 
 ## The stores that never answered before this was written down
 

@@ -28,6 +28,7 @@ export class CreateStore {
         throw new DomainError('center-not-found', `There is no center "${command.centerId}".`);
       }
       const store = Store.create({ ...command, id: this.ids.next() });
+      await assertOnlyOne(this.stores, store);
       await this.stores.save(store);
       return store.id;
     });
@@ -47,8 +48,21 @@ export class EditStore {
       if (!store) {
         throw new DomainError('store-not-found', `There is no store "${storeId}".`);
       }
+      const before = Store.restore(store.toSnapshot());
       store.edit(details);
+      // Two entries that were already the same can still have their phone changed.
+      if (!store.isSamePlaceAs(before)) {
+        await assertOnlyOne(this.stores, store);
+      }
       await this.stores.save(store);
     });
+  }
+}
+
+/** In the whole directory: two centers never share a store. */
+async function assertOnlyOne(stores: StoreRepository, store: Store): Promise<void> {
+  const others = (await stores.findAll()).filter(({ id }) => id !== store.id);
+  if (others.some((other) => other.isSamePlaceAs(store))) {
+    throw new DomainError('store-duplicate', 'This store is already there, at this address.');
   }
 }

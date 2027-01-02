@@ -49,4 +49,16 @@ describe('the stores in PostgreSQL', () => {
       { ...saved, name: 'Marché du Four', email: 'market@example.org' },
     ]);
   });
+
+  it('are never created twice, even by two servers at once', async () => {
+    const outcomes = await Promise.allSettled([
+      here.createStore.execute(MARKET),
+      there.createStore.execute(MARKET),
+    ]);
+
+    expect(outcomes.map(({ status }) => status).sort()).toEqual(['fulfilled', 'rejected']);
+    expect(outcomes.find(({ status }) => status === 'rejected')).toMatchObject({
+      reason: { code: 'store-duplicate' },
+    });
+  });
 });
