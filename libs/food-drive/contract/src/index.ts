@@ -105,3 +105,14 @@ export type CenterNameView = z.infer<typeof centerNamesSchema>[number];
 
 export type StoreListView = z.infer<typeof storeListsSchema>[number];
 export type PossibleActionsView = z.infer<typeof possibleActionsSchema>;
+
+/** Unknown notification types remain data: a newer API must not break an older screen. */
+export const notificationsSchema = z.array(z.object({
+  id,
+  type: z.string().min(1),
+  foodDriveId: id,
+  foodDriveName: z.string().min(1),
+  at: z.iso.datetime({ offset: true }),
+  readAt: z.iso.datetime({ offset: true }).optional(),
+}));
+export type NotificationView = z.infer<typeof notificationsSchema>[number];
