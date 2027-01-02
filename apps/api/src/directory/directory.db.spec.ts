@@ -133,6 +133,16 @@ describe('the administrator, with the stores', () => {
     expect(await send('POST', stores, body)).toEqual([status, { code }]);
   });
 
+  it('is refused a store that is already there', async () => {
+    const centerId = await created(centers, details);
+    await created(stores, { ...market, centerId });
+
+    expect(await send('POST', stores, { ...market, centerId })).toEqual([
+      422,
+      { code: 'store-duplicate' },
+    ]);
+  });
+
   it('is refused the correction of an unknown store', async () => {
     expect(await send('PUT', `${stores}/unknown`, market)).toEqual([
       404,

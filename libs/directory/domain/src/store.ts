@@ -36,6 +36,10 @@ export class Store {
     this.details = EntryDetails.create(input);
   }
 
+  isSamePlaceAs(other: Store): boolean {
+    return this.details.isSamePlaceAs(other.details);
+  }
+
   toSnapshot(): StoreSnapshot {
     return { id: this.id, centerId: this.centerId, ...this.details.toSnapshot() };
   }
