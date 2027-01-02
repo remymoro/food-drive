@@ -15,6 +15,7 @@ import {
   centerNamesSchema,
   storesSchema,
   unansweredStoresSchema,
+  type PossibleActionsView,
   type StoreListView,
 } from '@food-drive/food-drive-contract';
 import { lastKnownStores } from './last-known-stores.js';
@@ -63,7 +64,14 @@ const STORE_ACTIONS: readonly StoreAction[] = [
       }
       @if (mergedStores(); as rows) {
         @if (lists(); as surveyed) {
-          <fd-store-survey [stores]="rows" [lists]="surveyed" />
+          <fd-store-survey
+            [foodDriveId]="foodDriveId()"
+            [stores]="rows"
+            [lists]="surveyed"
+            [centerActions]="centerActions()"
+            (changed)="surveyChanged()"
+            (refused)="refused.emit()"
+          />
         }
         @if (rows.length === 0) {
           <p class="rounded-xl border border-base-300 p-4 text-base text-slate-700">
@@ -148,6 +156,8 @@ export class AdminStores {
   readonly foodDriveId = input.required<string>();
   /** What the API allows on this food drive. */
   readonly actions = input<readonly string[]>([]);
+  /** What the API allows on each center. */
+  readonly centerActions = input<PossibleActionsView['centers']>([]);
   /** Given before the start only: how far each center is with its stores. */
   readonly lists = input<readonly StoreListView[]>();
   readonly changed = output<void>();
@@ -251,6 +261,11 @@ export class AdminStores {
 
   private focus(id: string): void {
     afterNextRender(() => document.getElementById(id)?.focus(), { injector: this.injector });
+  }
+
+  protected surveyChanged(): void {
+    this.reload();
+    this.changed.emit();
   }
 
   protected done(form: OpenedForm, text: string): void {
