@@ -44,6 +44,16 @@ export class WeighingQueue {
     return this.sending;
   }
 
+  /** After a reopening for instance. It is the same passage: it never counts twice. */
+  async retryRefused(id: string): Promise<void> {
+    try {
+      await this.handle.waitAgain(id);
+    } catch {
+      return; // Nothing changed on the disk: the refusal is still shown.
+    }
+    await this.flush();
+  }
+
   dispose(): void {
     this.disposed = true;
     this.clearRetry();
@@ -112,7 +122,7 @@ export class WeighingQueue {
       if (isRefused(error) && (endsDoubt(error) || isRecordedOtherwise(error))) {
         await this.handle.refuse(id, isRecordedOtherwise(error)
           ? 'Un passage existe déjà avec un autre contenu. Vérifiez les passages enregistrés.'
-          : explainWeighingRefusal(error));
+          : explainWeighingRefusal(error), isRecordedOtherwise(error));
         return true;
       }
       // An unrecognized reply is not proof that nothing was recorded. Keep the

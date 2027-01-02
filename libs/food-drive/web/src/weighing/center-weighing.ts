@@ -3,6 +3,7 @@ import { afterRenderEffect, Component, computed, effect, inject, input, linkedSi
 import { possibleActionsSchema, productsSchema, storesSchema, type FoodDriveView } from '@food-drive/food-drive-contract';
 import { StoreIdentity } from '../participation/store-identity.js';
 import { BASKET_STORE, type Basket, type BasketHandle } from './basket-store.js';
+import { RefusedWeighing } from './refused-weighing.js';
 import { StorePicker } from './store-picker.js';
 import { StoreWeighings } from './store-weighings.js';
 import { WeighingQueue } from './weighing-queue.js';
@@ -12,7 +13,7 @@ import { WeighingEntry } from './weighing-entry.js';
 @Component({
   selector: 'fd-center-weighing',
   host: { '(document:focusin)': 'rememberQueueFocus($event)' },
-  imports: [StoreIdentity, StorePicker, StoreWeighings, WeighingEntry],
+  imports: [RefusedWeighing, StoreIdentity, StorePicker, StoreWeighings, WeighingEntry],
   template: `
     <section class="fd-card grid gap-6 p-5 sm:p-6" aria-labelledby="center-food-drive-title">
       <h2 id="center-food-drive-title" tabindex="-1" class="border-b border-base-300 pb-4 text-xl font-extrabold text-base-content">
@@ -51,7 +52,11 @@ import { WeighingEntry } from './weighing-entry.js';
               @for (item of queued; track item.basket.weighingId) {
                 <li class="rounded-lg bg-base-200 p-3">
                   <fd-store-identity [name]="item.basket.store.name" [address]="item.basket.store.address" />
-                  <p>{{ item.basket.lines.length }} produit(s) — {{ item.refusal ? 'Refusé : ' + item.refusal : 'Gardé sur cet ordinateur, en attente du serveur.' }}</p>
+                  @if (item.refusal === undefined) {
+                    <p>{{ item.basket.lines.length }} produit(s) — Gardé sur cet ordinateur, en attente du serveur.</p>
+                  } @else if (sender(); as queue) {
+                    <fd-refused-weighing [item]="item" [queue]="queue" (retried)="focusQueue()" />
+                  }
                 </li>
               }
             </ul>
@@ -247,6 +252,11 @@ export class CenterWeighing {
     });
     untracked(online);
   });
+
+  /** The button that was pressed leaves: the title of the list takes its place. */
+  protected focusQueue(): void {
+    document.getElementById('queued-title')?.focus();
+  }
 
   protected retryQueue(): void {
     void this.sender()?.flush();
