@@ -61,7 +61,7 @@ test('administrator has no notification bell, and a center reads, marks as read,
 
   const bell = page.getByRole('button', { name: /Notifications/ });
   await bell.click();
-  const panel = page.getByRole('region', { name: 'Notifications' });
+  const panel = page.getByRole('region', { name: 'Notifications', exact: true });
   await expect(panel.getByRole('alert')).toContainText('Impossible de charger les notifications.');
   await checkAccessibility(page);
 
@@ -97,7 +97,7 @@ test('administrator has no notification bell, and a center reads, marks as read,
   await page.reload();
   await expect(bell).not.toContainText('non lue');
   await bell.click();
-  const reloadedRow = page.getByRole('region', { name: 'Notifications' }).locator('li', {
+  const reloadedRow = page.getByRole('region', { name: 'Notifications', exact: true }).locator('li', {
     hasText: driveName,
   });
   await expect(reloadedRow).toContainText('Lue');
