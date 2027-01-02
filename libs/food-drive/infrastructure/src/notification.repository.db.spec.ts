@@ -72,7 +72,7 @@ describe.each([
     const awaited = { ...started, type: 'store-list-awaited' } as const;
     expect(await notifications.hasUnread(awaited)).toBe(false);
 
-    await notifications.addAgain(awaited);
+    await notifications.addReminder(awaited);
     expect(await notifications.hasUnread(awaited)).toBe(true);
     expect(await notifications.hasUnread(started)).toBe(false);
     expect(await notifications.hasUnread({ ...awaited, centerId: 'center-2' })).toBe(false);
@@ -81,10 +81,20 @@ describe.each([
     await notifications.markRead({ id: await firstId(), centerId: 'center-1', at });
     expect(await notifications.hasUnread(awaited)).toBe(false);
 
-    await notifications.addAgain({ ...awaited, at: '2027-02-07T08:00:00.000Z' });
+    await notifications.addReminder({ ...awaited, at: '2027-02-07T08:00:00.000Z' });
     expect(await notifications.hasUnread(awaited)).toBe(true);
     expect(await all()).toHaveLength(2);
   });
+});
+
+it('tells the start only once, even to whoever writes in the database with another number', async () => {
+  await new PrismaNotificationRepository(test.current.database).add(started);
+
+  await expect(
+    test.current.query(`
+      INSERT INTO food_drive.notification (center_id, food_drive_id, type, at, occurrence)
+      SELECT center_id, food_drive_id, type, at, 2 FROM food_drive.notification`),
+  ).rejects.toMatchObject({ constraint: 'notification_start_once_check' });
 });
 
 describe('a notification that is read, in PostgreSQL', () => {

@@ -7,12 +7,15 @@ export interface Notification {
   at: string;
 }
 
+/** The only notification that a center may receive several times for one food drive. */
+export type Reminder = Notification & { type: 'store-list-awaited' };
+
 /** Port: where notifications are kept. */
 export interface NotificationRepository {
   /** A center is told once for each food drive and type: the first notification stays. */
   add(notification: Notification): Promise<void>;
-  /** Tells a center the same thing again: the earlier notifications stay. */
-  addAgain(notification: Notification): Promise<void>;
+  /** The earlier reminders stay. */
+  addReminder(reminder: Reminder): Promise<void>;
   /** Whether the center still has one to read, for this food drive and type. */
   hasUnread(about: Omit<Notification, 'at'>): Promise<boolean>;
   /**

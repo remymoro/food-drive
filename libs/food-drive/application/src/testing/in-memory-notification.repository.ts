@@ -1,4 +1,4 @@
-import type { Notification, NotificationRepository } from '../ports/notification.repository.js';
+import type { Notification, NotificationRepository, Reminder } from '../ports/notification.repository.js';
 
 export class InMemoryNotificationRepository implements NotificationRepository {
   /** The id of a notification is its place, from 1. */
@@ -17,8 +17,8 @@ export class InMemoryNotificationRepository implements NotificationRepository {
     }
   }
 
-  async addAgain(notification: Notification): Promise<void> {
-    this.#rows.push(notification);
+  async addReminder(reminder: Reminder): Promise<void> {
+    this.#rows.push(reminder);
   }
 
   async hasUnread({ centerId, foodDriveId, type }: Omit<Notification, 'at'>): Promise<boolean> {
