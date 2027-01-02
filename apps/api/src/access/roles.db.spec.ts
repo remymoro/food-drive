@@ -145,6 +145,9 @@ describe('a route', () => {
     'GET /api/directory/centers': [401, 403, 200],
     'POST /api/directory/centers': [401, 403, 400],
     'PUT /api/directory/centers/:centerId': [401, 403, 400],
+    'GET /api/directory/stores': [401, 403, 200],
+    'POST /api/directory/stores': [401, 403, 400],
+    'PUT /api/directory/stores/:storeId': [401, 403, 400],
     // An empty body: whoever asks got in.
     'POST /api/session': [400, 400, 400],
     // Last: it signs out.

@@ -2,7 +2,11 @@ import { Center } from '@food-drive/directory-domain';
 import { SequentialIds } from '@food-drive/shared-application/testing';
 import { describe, expect, it } from 'vitest';
 import { wireDirectory } from './index.js';
-import { InMemoryCenterRepository, NoDirectoryTransaction } from './testing/index.js';
+import {
+  InMemoryCenterRepository,
+  InMemoryStoreRepository,
+  NoDirectoryTransaction,
+} from './testing/index.js';
 
 const NORTH = {
   name: 'Centre Nord',
@@ -20,6 +24,7 @@ function setup() {
   const directory = wireDirectory({
     transaction: new NoDirectoryTransaction(),
     centers,
+    stores: new InMemoryStoreRepository(),
     ids: new SequentialIds('center'),
   });
   return { ...directory, centers };
