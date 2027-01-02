@@ -32,6 +32,7 @@ beforeAll(async () => {
 /** Every test starts from a food drive in preparation that nobody answered. */
 beforeEach(() =>
   test.query(`
+    DELETE FROM food_drive.notification;
     DELETE FROM food_drive.participation_event;
     DELETE FROM food_drive.store_participation;
     DELETE FROM food_drive.store_list_validation;
@@ -149,6 +150,21 @@ describe('the list of a center', () => {
     expect(await validateFor()).toEqual(DONE);
 
     expect(await validations()).toEqual([{ center_id: 'north', by: 'account-1' }]);
+  });
+
+  it('is asked for by the administrator, and the center reads it', async () => {
+    const remind = () => send('admin', 'POST', `${DRIVE}/centers/north/reminder`);
+
+    expect(await remind()).toEqual(DONE);
+    expect(await remind()).toEqual([422, { code: 'reminder-not-read' }]);
+
+    const [, told] = await send('north', 'GET', '/api/notifications');
+    expect(told).toMatchObject([{ type: 'store-list-awaited', foodDriveId: 'drive' }]);
+    expect(await send('south', 'GET', '/api/notifications')).toEqual([200, []]);
+
+    const [{ id }] = told as [{ id: string }];
+    expect((await send('north', 'POST', `/api/notifications/${id}/read`))[0]).toBe(204);
+    expect(await remind()).toEqual(DONE);
   });
 
   it('is not chosen by the request', async () => {

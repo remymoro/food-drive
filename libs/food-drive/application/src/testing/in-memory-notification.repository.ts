@@ -17,6 +17,20 @@ export class InMemoryNotificationRepository implements NotificationRepository {
     }
   }
 
+  async addAgain(notification: Notification): Promise<void> {
+    this.#rows.push(notification);
+  }
+
+  async hasUnread({ centerId, foodDriveId, type }: Omit<Notification, 'at'>): Promise<boolean> {
+    return this.#rows.some(
+      (row, place) =>
+        row.centerId === centerId &&
+        row.foodDriveId === foodDriveId &&
+        row.type === type &&
+        !this.#readAt.has(String(place + 1)),
+    );
+  }
+
   async markRead({ id, centerId, at }: { id: string; centerId: string; at: Date }) {
     const index = this.#rows.findIndex((_, place) => String(place + 1) === id);
     if (this.#rows[index]?.centerId !== centerId) {

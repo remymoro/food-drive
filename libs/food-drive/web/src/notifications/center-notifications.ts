@@ -19,6 +19,8 @@ const NOTIFICATION_REFRESH_MS = 3_000;
 
 const SENTENCES: Record<string, (name: string) => string> = {
   'food-drive-started': (name) => `La collecte «\u00a0${name}\u00a0» a démarré.`,
+  'store-list-awaited': (name) =>
+    `Votre liste de magasins est attendue pour «\u00a0${name}\u00a0». Répondez pour chaque magasin, puis validez.`,
 };
 
 /** The notification bell of a center: unread count, messages, and marking one as read. */

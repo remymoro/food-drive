@@ -14,6 +14,7 @@ import { assertEveryStoreAnswered, silentStoreIds } from './participation/store-
 import type { CenterProgressRepository } from './ports/center-progress.repository.js';
 import type { Directory } from './ports/directory.js';
 import type { FoodDriveRepository } from './ports/food-drive.repository.js';
+import type { NotificationRepository } from './ports/notification.repository.js';
 import type { StoreListValidationRepository } from './ports/store-list-validation.repository.js';
 import type { StoreParticipationRepository } from './ports/store-participation.repository.js';
 import type { Viewer } from './viewer.js';
@@ -36,6 +37,7 @@ export type FoodDriveAction =
 export type CenterAction =
   | 'answer-for-store'
   | 'validate-store-list'
+  | 'remind'
   | 'weigh'
   | 'cancel-weighing'
   | 'complete'
@@ -62,6 +64,7 @@ export class ListPossibleActions {
     private readonly participations: StoreParticipationRepository,
     private readonly validations: StoreListValidationRepository,
     private readonly progresses: CenterProgressRepository,
+    private readonly notifications: NotificationRepository,
     private readonly directory: Directory,
     private readonly clock: Clock,
   ) {}
@@ -92,10 +95,7 @@ export class ListPossibleActions {
     const centers = [...new Set([...active, ...participating])].map(async (id) => ({
       id,
       actions: [
-        ...(active.includes(id) ? await this.beforeTheStart(foodDrive, id) : []).filter(
-          // The administrator answers store by store, by correcting.
-          (action) => action !== 'answer-for-store',
-        ),
+        ...(active.includes(id) ? await this.onTheList(foodDrive, id) : []),
         ...(participating.includes(id) ? await this.onTheCenter(foodDrive, id, now) : []),
       ],
     }));
@@ -151,6 +151,18 @@ export class ListPossibleActions {
         assertEveryStoreAnswered(silent);
       },
     });
+  }
+
+  /** The administrator answers store by store, by correcting. */
+  private async onTheList(foodDrive: FoodDrive, centerId: string): Promise<CenterAction[]> {
+    const ofTheCenter = await this.beforeTheStart(foodDrive, centerId);
+    // Nothing is left to do on a closed list.
+    if (!ofTheCenter.includes('answer-for-store')) {
+      return [];
+    }
+    const validate = ofTheCenter.filter((action) => action === 'validate-store-list');
+    const awaited = { foodDriveId: foodDrive.id, centerId, type: 'store-list-awaited' } as const;
+    return (await this.notifications.hasUnread(awaited)) ? validate : [...validate, 'remind'];
   }
 
   private async byTheCenter(

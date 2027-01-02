@@ -111,6 +111,7 @@ async function world() {
       ({
         'validate-store-list': () =>
           app.validate.execute({ ...center(centerId), validatedBy: 'admin' }),
+        remind: () => app.remind.execute(center(centerId)),
         'cancel-weighing': () => cancel(centerId, ADMINISTRATOR),
         'force-completion': () => app.force.execute({ ...center(centerId), forcedBy: 'x' }),
         reopen: () => app.reopenCenter.execute({ ...center(centerId), reason, reopenedBy: 'x' }),
@@ -126,6 +127,7 @@ const SITUATIONS: Record<string, (world: World) => Promise<unknown>> = {
     await w.answer('north', 'market');
     await w.answer('north', 'corner');
   },
+  'created, with north reminded': async (w) => w.onCenter('north').remind(),
   'waiting for its first day': async (w) => {
     await SITUATIONS['created, with every answer of north']?.(w);
     await w.answer('south', 'plaza');
