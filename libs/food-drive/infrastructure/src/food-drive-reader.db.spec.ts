@@ -524,14 +524,41 @@ describe("the stores that have not answered", () => {
   );
 });
 
-describe("a food drive of the past", () => {
+async function close(): Promise<void> {
+  const { here } = servers;
+  for (const centerId of ["north", "south"]) {
+    await here.force.execute({ foodDriveId, centerId, forcedBy: "x" });
+  }
+  await here.approve.execute({ foodDriveId, approvedBy: "x" });
+}
+
+describe("the centers without any store", () => {
   beforeEach(async () => {
-    const { here } = servers;
-    for (const centerId of ["north", "south"]) {
-      await here.force.execute({ foodDriveId, centerId, forcedBy: "x" });
-    }
-    await here.approve.execute({ foodDriveId, approvedBy: "x" });
+    await test.current.query(`
+      INSERT INTO directory.center (id, name) VALUES ('silent', 'Silent'), ('careful', 'Careful');
+      UPDATE food_drive.food_drive SET status = 'preparation' WHERE id = '${foodDriveId}'`);
+    await servers.here.validate.execute({ foodDriveId, centerId: "careful", validatedBy: "x" });
+    await test.current.query(
+      `UPDATE food_drive.food_drive SET status = 'running' WHERE id = '${foodDriveId}'`,
+    );
   });
+  afterEach(() =>
+    test.current.query("DELETE FROM directory.center WHERE id IN ('silent', 'careful')"),
+  );
+  const listed = async () =>
+    (await read().storeLists(administrator, foodDriveId)).map(({ centerId }) => centerId).sort();
+
+  it("only stay after the closure when they validated their list", async () => {
+    expect(await listed()).toEqual(["careful", "east", "north", "silent", "south"]);
+
+    await close();
+
+    expect(await listed()).toEqual(["careful", "east", "north", "south"]);
+  });
+});
+
+describe("a food drive of the past", () => {
+  beforeEach(close);
   /** The next food drive shares the same directory: nothing added here may stay. */
   afterEach(() =>
     test.current.query(`

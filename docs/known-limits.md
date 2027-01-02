@@ -19,6 +19,12 @@ The first closure of a food drive writes down its silent stores, with their cent
 The food drives that were closed before received the stores of the day of the migration: a store
 created in between is among them. They were all invented.
 
+## A center that did nothing leaves no trace in a past food drive
+
+A past food drive shows the centers that have at least one store in it, or that validated their
+list. A center without any store that validated nothing is shown until the closure, then no longer:
+nothing proves afterwards that it existed that year.
+
 ## Listeners only write in the database
 
 An event is published inside the transaction of the action that caused it. The action
