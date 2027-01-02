@@ -41,10 +41,10 @@ const KEPT: readonly KeptData[] = [
   },
   {
     title: 'Le lot en cours de pesée',
-    what: 'Seulement sur l’ordinateur qui pèse : le magasin, les produits et les poids qui ne sont pas encore enregistrés.',
+    what: 'Sur l’ordinateur qui pèse : le magasin, les produits et les poids du lot en cours et des passages validés en attente de confirmation.',
     why: 'Ne rien perdre si la page se ferme ou si l’ordinateur s’éteint.',
     howLong:
-      'Jusqu’à son enregistrement, ou jusqu’à ce que ses produits soient retirés. La déconnexion ne l’efface pas, mais un autre compte ne le voit pas sur le site.',
+      'Le lot en cours reste jusqu’à sa validation ou au retrait de ses produits. Les passages validés restent sur cet ordinateur jusqu’à confirmation du serveur, même en cas de refus. La déconnexion ne les efface pas, mais un autre compte ne les voit pas sur le site.',
   },
   {
     title: 'La collecte',

@@ -5,6 +5,7 @@ import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { BASKET_STORE, type Basket, type BasketStore, type QueuedWeighing } from './basket-store.js';
 import { CenterWeighing } from './center-weighing.js';
+import { WeighingQueue } from './weighing-queue.js';
 
 /** What a real computer does, without a disk. The real one is tried in apps/web-e2e. */
 class InMemoryBasketStore implements BasketStore {
@@ -257,6 +258,7 @@ describe('a lot', () => {
     expect(field()).toBeNull();
     expect(page.querySelector('[aria-label^="Retirer"]')).toBeNull();
 
+    button('Réessayer les envois')!.focus();
     await click('Réessayer les envois');
     const second = sent();
     expect(second.request.url).toBe(first.request.url);
@@ -266,6 +268,7 @@ describe('a lot', () => {
     await answer('stores/market/weighings', [passage(second.request.url, 1)]);
     await answer('stores/market/weighings', []);
     expect(text()).toContain('Passage n° 1 enregistré');
+    expect(document.activeElement?.id).toBe('recorded-title');
   });
 
   it('keeps a definitively refused lot without sending it again', async () => {
@@ -275,7 +278,7 @@ describe('a lot', () => {
     await tick();
     expect(text()).toContain('Votre centre a terminé ses saisies.');
     expect(pending()[0]!.basket.lines[0]!.kilograms).toBe(12);
-    await click('Réessayer les envois');
+    expect(button('Réessayer les envois')).toBeUndefined();
     api.expectNone(req => req.method === 'PUT');
   });
 
@@ -307,6 +310,22 @@ describe('a lot', () => {
     await answer('stores/market/weighings', [passage(second.request.url, 2)]);
     await answer('stores/market/weighings', []);
     expect(pending()).toHaveLength(0);
+  });
+
+  it('stops the current sender immediately when the session changes', async () => {
+    const currentOwner = signal<string | undefined>('account');
+    fixture.componentRef.setInput('currentOwner', () => currentOwner());
+    await tick();
+    const dispose = vi.spyOn(WeighingQueue.prototype, 'dispose');
+    await weigh('D000214', '12');
+    await click('Enregistrer ce lot (1 produit)');
+    sent().error(new ProgressEvent('error'));
+    await tick();
+    currentOwner.set(undefined);
+    await tick();
+    expect(dispose).toHaveBeenCalledOnce();
+    expect(pending()).toHaveLength(1);
+    api.expectNone(req => req.method === 'PUT');
   });
 
   it('catches a scan when the keyboard is elsewhere', async () => {
@@ -472,6 +491,42 @@ describe('a lot that is left before it is recorded', () => {
     expect(text()).toContain('Un passage existe déjà avec un autre contenu');
     expect(first.request.url).toContain(pending()[0]!.basket.weighingId);
     expect(pending()[0]!.basket.lines[0]!.kilograms).toBe(12);
+  });
+
+  /** The server has the lot already, with something else in it. */
+  const sendRecordedOtherwise = async () => {
+    computer.isBroken = true;
+    await start();
+    await enter('D000214');
+    await enter('12');
+    await enter('D000418');
+    await enter('7');
+    await click('Enregistrer ce lot (2 produits)');
+    const first = sent();
+    first.flush({ code: 'weighing-already-recorded' }, { status: 422, statusText: 'test' });
+    await tick();
+    // The list is read again: it may be older than this weighing.
+    await answer('stores/market/weighings', []);
+    return first.request.url;
+  };
+
+  it('says that the server has it with another content', async () => {
+    await sendRecordedOtherwise();
+    expect(text()).toContain('Un passage est déjà enregistré pour ce lot, avec un autre contenu.');
+    expect(text()).not.toContain('Rien n’est enregistré');
+  });
+
+  it('gives a new identity to what is left once a line is taken out', async () => {
+    const first = await sendRecordedOtherwise();
+    page.querySelector<HTMLButtonElement>('button[aria-label^="Retirer Riz"]')!.click();
+    await tick();
+    await click('Enregistrer ce lot (1 produit)');
+    const second = sent();
+    expect(second.request.url).not.toBe(first);
+    second.flush({ number: 2 });
+    await tick();
+    await answer('stores/market/weighings', []);
+    expect(text()).toContain('Passage n° 2 enregistré');
   });
 
   it('stays hidden from another account of the same computer', async () => {

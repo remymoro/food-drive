@@ -1,5 +1,5 @@
 import { HttpClient, httpResource } from '@angular/common/http';
-import { Component, computed, effect, inject, input, linkedSignal, output, signal, untracked, viewChild } from '@angular/core';
+import { afterRenderEffect, Component, computed, effect, inject, input, linkedSignal, output, signal, untracked, viewChild } from '@angular/core';
 import { possibleActionsSchema, productsSchema, storesSchema, type FoodDriveView } from '@food-drive/food-drive-contract';
 import { StoreIdentity } from '../participation/store-identity.js';
 import { BASKET_STORE, type Basket, type BasketHandle } from './basket-store.js';
@@ -11,6 +11,7 @@ import { WeighingEntry } from './weighing-entry.js';
 /** What a center weighs, one store at a time. */
 @Component({
   selector: 'fd-center-weighing',
+  host: { '(document:focusin)': 'rememberQueueFocus($event)' },
   imports: [StoreIdentity, StorePicker, StoreWeighings, WeighingEntry],
   template: `
     <section class="fd-card grid gap-6 p-5 sm:p-6" aria-labelledby="center-food-drive-title">
@@ -45,7 +46,7 @@ import { WeighingEntry } from './weighing-entry.js';
       @if (handle()?.queued(); as queued) {
         @if (queued.length > 0) {
           <section class="grid gap-3 rounded-xl border border-base-300 p-4" aria-labelledby="queued-title">
-            <h3 id="queued-title" class="text-xl font-extrabold">Passages en attente d’envoi ({{ queued.length }})</h3>
+            <h3 id="queued-title" tabindex="-1" class="text-xl font-extrabold">Passages en attente d’envoi ({{ queued.length }})</h3>
             <ul class="grid gap-2">
               @for (item of queued; track item.basket.weighingId) {
                 <li class="rounded-lg bg-base-200 p-3">
@@ -54,11 +55,16 @@ import { WeighingEntry } from './weighing-entry.js';
                 </li>
               }
             </ul>
-            <button type="button" class="btn fd-btn border-primary text-primary" (click)="retryQueue()">
-              Réessayer les envois
-            </button>
+            @if (hasPendingSends()) {
+              <button type="button" class="btn fd-btn border-primary text-primary" (click)="retryQueue()">
+                Réessayer les envois
+              </button>
+            }
           </section>
         }
+      }
+      @if (!handle()?.queued()?.length && sender()?.confirmed()?.size) {
+        <h3 id="queue-result-title" class="text-lg font-bold" tabindex="-1">Envois confirmés par le serveur</h3>
       }
       @for (passage of sender()?.confirmed()?.values() ?? []; track passage) {
         @if (passage.cancelled) {
@@ -196,13 +202,35 @@ export class CenterWeighing {
   private readonly baskets = inject(BASKET_STORE);
   private readonly http = inject(HttpClient);
   protected readonly sender = signal<WeighingQueue | undefined>(undefined);
+  protected readonly hasPendingSends = computed(() =>
+    this.handle()?.queued().some(item => item.refusal === undefined) ?? false);
+  private queueHadFocus = false;
+
+  protected rememberQueueFocus(event: FocusEvent): void {
+    this.queueHadFocus = event.target instanceof Element &&
+      event.target.closest('[aria-labelledby="queued-title"]') !== null;
+  }
+
+  // The retry button disappears after acknowledgement or a definitive refusal.
+  // Never steal focus if the volunteer has already moved to another control.
+  private readonly restoreQueueFocus = afterRenderEffect(() => {
+    if (this.hasPendingSends() || !this.queueHadFocus) return;
+    this.queueHadFocus = false;
+    const active = document.activeElement;
+    if (active && active !== document.body && !active.closest('[aria-labelledby="queued-title"]')) return;
+    const title = document.getElementById('recorded-title') ??
+      document.getElementById('queue-result-title') ??
+      document.getElementById('queued-title');
+    title?.focus();
+  });
+
   private readonly sendQueued = effect((onCleanup) => {
     const handle = this.handle();
     const owner = this.owner();
     const driveId = this.foodDriveId();
     const currentOwner = this.currentOwner();
     this.sender.set(undefined);
-    if (!handle) return;
+    if (!handle || owner === '' || currentOwner() !== owner) return;
     let active = true;
     const queue = new WeighingQueue(this.http, handle, driveId,
       () => active && owner !== '' && currentOwner() === owner,
@@ -211,7 +239,12 @@ export class CenterWeighing {
     this.sender.set(queue);
     const online = () => { void queue.flush(); };
     window.addEventListener('online', online);
-    onCleanup(() => { active = false; window.removeEventListener('online', online); });
+    onCleanup(() => {
+      active = false;
+      queue.dispose();
+      this.queueHadFocus = false;
+      window.removeEventListener('online', online);
+    });
     untracked(online);
   });
 
