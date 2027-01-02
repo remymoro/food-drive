@@ -92,6 +92,17 @@ it('validates a list once, and tells the second one', async () => {
   expect(validations.map(({ signature }) => signature.by)).toEqual(['here']);
 });
 
+it('does not let an answer slip in behind a validation', async () => {
+  await answer();
+  await answer(false, 'corner');
+  const validate = () =>
+    servers.there.validate.execute({ foodDriveId, centerId: 'north', validatedBy: 'there' });
+
+  expect(await together(validate, () => answer(false))).toEqual(['done', 'store-list-closed']);
+
+  expect((await market())?.history).toHaveLength(1);
+});
+
 describe('the start', () => {
   beforeEach(() => answer(true));
 

@@ -6,12 +6,12 @@ async function setup(status?: 'preparation' | 'running') {
   const {
     transaction,
     foodDrives,
-    participations,
+    participations, validations,
     directory,
     clock,
   } = await surveySetup({ status });
   const correct = new CorrectStoreAnswer(transaction, foodDrives, participations, directory, clock);
-  const declare = new DeclareStoreParticipation(transaction, foodDrives, participations, directory, clock);
+  const declare = new DeclareStoreParticipation(transaction, foodDrives, participations, validations, directory, clock);
   const command = {
     foodDriveId: 'drive-2027',
     storeId: 'store-1',

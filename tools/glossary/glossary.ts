@@ -25,7 +25,7 @@ export const GLOSSARY: readonly Term[] = [
   { french: 'participation', code: 'StoreParticipation', definition: 'One store in one food drive: its managing center and its answer, if any.' },
   { french: 'échange', code: 'reassignment', definition: 'Another center takes care of a store, for one food drive only.' },
   { french: 'transfert', code: 'transfer', definition: 'A store moves to another center for good, in the directory.' },
-  { french: 'validation de la liste', code: 'StoreListValidation', definition: 'A center says, once, that its list of stores is ready.' },
+  { french: 'validation de la liste', code: 'StoreListValidation', definition: 'Says, once, that every store of a center has answered. Only the administrator changes the list afterwards.' },
   { french: 'correction', code: 'correction', definition: 'The administrator replaces the answer a center gave for a store.' },
   { french: 'raison', code: 'Reason', definition: 'Why an administrator did something unusual.' },
   { french: 'ajout pendant la collecte', code: 'AddStoreDuringFoodDrive', definition: 'The administrator brings a store in after the start, with a reason.' },

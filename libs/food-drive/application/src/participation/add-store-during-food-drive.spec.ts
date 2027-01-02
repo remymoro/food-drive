@@ -7,7 +7,7 @@ async function setup(status: 'preparation' | 'running' = 'running') {
   const {
     transaction,
     foodDrives,
-    participations,
+    participations, validations,
     progresses,
     directory,
     clock,
@@ -40,6 +40,7 @@ async function setup(status: 'preparation' | 'running' = 'running') {
     transaction,
     foodDrives,
     participations,
+    validations,
     progresses,
     directory,
     clock,
@@ -64,11 +65,12 @@ describe('AddStoreDuringFoodDrive', () => {
   it('keeps the earlier refusal and the center of a store known to the food drive', async () => {
     const context = await setup('preparation');
     const { transaction, foodDrives, participations, progresses, directory, clock } = context;
-    const { command, added } = context;
+    const { validations, command, added } = context;
     const declare = new DeclareStoreParticipation(
       transaction,
       foodDrives,
       participations,
+      validations,
       directory,
       clock,
     );

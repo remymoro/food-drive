@@ -84,6 +84,8 @@ test('a center answers for every store, validates, uses Back and mobile, then ad
   await expect(page.getByText('Liste de magasins validée.')).toBeVisible();
   await expect(page.getByText(/Liste validée le/)).toBeVisible();
   await expect(page.getByRole('button', { name: 'Valider ma liste de magasins' })).toHaveCount(0);
+  await expect(page.getByText(/Votre liste est fermée/)).toBeVisible();
+  await expect(myStores.getByRole('button', { name: 'Participe', exact: true })).toHaveCount(0);
 
   // Phone viewport check (375px) without horizontal overflow.
   await page.setViewportSize({ width: 375, height: 812 });
