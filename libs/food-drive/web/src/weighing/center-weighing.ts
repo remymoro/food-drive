@@ -1,10 +1,11 @@
-import { httpResource } from '@angular/common/http';
-import { Component, computed, effect, inject, input, linkedSignal, output, signal, viewChild } from '@angular/core';
+import { HttpClient, httpResource } from '@angular/common/http';
+import { Component, computed, effect, inject, input, linkedSignal, output, signal, untracked, viewChild } from '@angular/core';
 import { possibleActionsSchema, productsSchema, storesSchema, type FoodDriveView } from '@food-drive/food-drive-contract';
 import { StoreIdentity } from '../participation/store-identity.js';
 import { BASKET_STORE, type Basket, type BasketHandle } from './basket-store.js';
 import { StorePicker } from './store-picker.js';
 import { StoreWeighings } from './store-weighings.js';
+import { WeighingQueue } from './weighing-queue.js';
 import { WeighingEntry } from './weighing-entry.js';
 
 /** What a center weighs, one store at a time. */
@@ -41,6 +42,29 @@ import { WeighingEntry } from './weighing-entry.js';
         </p>
       }
 
+      @if (handle()?.queued(); as queued) {
+        @if (queued.length > 0) {
+          <section class="grid gap-3 rounded-xl border border-base-300 p-4" aria-labelledby="queued-title">
+            <h3 id="queued-title" class="text-xl font-extrabold">Passages en attente d’envoi ({{ queued.length }})</h3>
+            <ul class="grid gap-2">
+              @for (item of queued; track item.basket.weighingId) {
+                <li class="rounded-lg bg-base-200 p-3">
+                  <fd-store-identity [name]="item.basket.store.name" [address]="item.basket.store.address" />
+                  <p>{{ item.basket.lines.length }} produit(s) — {{ item.refusal ? 'Refusé : ' + item.refusal : 'Gardé sur cet ordinateur, en attente du serveur.' }}</p>
+                </li>
+              }
+            </ul>
+            <button type="button" class="btn fd-btn border-primary text-primary" (click)="retryQueue()">
+              Réessayer les envois
+            </button>
+          </section>
+        }
+      }
+      @for (passage of sender()?.confirmed()?.values() ?? []; track passage) {
+        @if (passage.cancelled) {
+          <p role="status">Passage n° {{ passage.number }} déjà annulé, non compté.</p>
+        }
+      }
       @if (basketReadFailed()) {
         <div class="fd-alert-error grid gap-3 sm:flex sm:items-center sm:justify-between" role="alert">
           <p>Impossible de lire le lot gardé sur cet ordinateur. Une nouvelle saisie pourrait remplacer un ancien lot.</p>
@@ -70,9 +94,10 @@ import { WeighingEntry } from './weighing-entry.js';
           </div>
         </div>
         @if (mayWeigh() || isResuming()) {
-          @if (products.hasValue() && handle(); as opened) {
+          @if (products.hasValue() && handle() && sender(); as queue) {
             <fd-weighing-entry
-              [handle]="opened"
+              [handle]="handle()!"
+              [queue]="queue"
               [mayWeigh]="mayWeigh()"
               [foodDriveId]="foodDrive().id"
               [store]="store"
@@ -129,6 +154,7 @@ export class CenterWeighing {
   readonly foodDrive = input.required<FoodDriveView>();
   /** Whose baskets these are: another account on this computer never sees them. */
   readonly owner = input.required<string>();
+  readonly currentOwner = input<() => string | undefined>(() => this.owner());
   /** A store is chosen: nothing else should take the eye. */
   readonly focused = output<boolean>();
 
@@ -168,6 +194,30 @@ export class CenterWeighing {
   private readonly hasPending = signal(false);
   protected readonly isBlocked = signal(false);
   private readonly baskets = inject(BASKET_STORE);
+  private readonly http = inject(HttpClient);
+  protected readonly sender = signal<WeighingQueue | undefined>(undefined);
+  private readonly sendQueued = effect((onCleanup) => {
+    const handle = this.handle();
+    const owner = this.owner();
+    const driveId = this.foodDriveId();
+    const currentOwner = this.currentOwner();
+    this.sender.set(undefined);
+    if (!handle) return;
+    let active = true;
+    const queue = new WeighingQueue(this.http, handle, driveId,
+      () => active && owner !== '' && currentOwner() === owner,
+      () => this.weighings()?.reload(),
+    );
+    this.sender.set(queue);
+    const online = () => { void queue.flush(); };
+    window.addEventListener('online', online);
+    onCleanup(() => { active = false; window.removeEventListener('online', online); });
+    untracked(online);
+  });
+
+  protected retryQueue(): void {
+    void this.sender()?.flush();
+  }
   private readonly holdBasket = effect((onCleanup) => {
     const key = this.basketKey();
     this.basketRetry();

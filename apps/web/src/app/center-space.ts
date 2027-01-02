@@ -19,6 +19,7 @@ import { CurrentSession, SpaceHeader } from '@food-drive/identity-web';
       <fd-center-food-drives
         [foodDriveId]="selectedId()"
         [owner]="session.account()?.accountId ?? ''"
+        [currentOwner]="currentOwner"
         (selectionChanged)="select($event)"
       />
     </main>
@@ -26,6 +27,7 @@ import { CurrentSession, SpaceHeader } from '@food-drive/identity-web';
 })
 export class CenterSpace {
   protected readonly session = inject(CurrentSession);
+  protected readonly currentOwner = () => this.session.account()?.accountId;
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly params = toSignal(this.route.paramMap, {

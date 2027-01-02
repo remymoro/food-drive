@@ -121,9 +121,14 @@ async function weighAsACenter(page: Page): Promise<void> {
   // The server keeps the lot, but its answer never comes back.
   const record = /\/weighings\/[0-9a-f-]{36}$/;
   await page.route(record, async (route) => { await route.fetch(); await route.abort(); }, { times: 1 });
+  await page.context().setOffline(true);
   await page.getByRole('button', { name: 'Enregistrer ce lot (2 produits)' }).click();
-  await expect(page.getByText('ce lot ne sera pas compté deux fois')).toBeInViewport();
-  await page.getByRole('button', { name: 'Réessayer d’enregistrer ce lot' }).click();
+  await expect(page.getByText('Lot gardé en attente d’envoi')).toBeInViewport();
+  await expect(page.getByRole('heading', { name: 'Passages en attente d’envoi (1)' })).toBeVisible();
+  const attempted = page.waitForEvent('requestfailed', { predicate: (request) => record.test(request.url()) });
+  await page.context().setOffline(false);
+  await attempted;
+  await page.getByRole('button', { name: 'Réessayer les envois' }).click();
   await expect(page.getByRole('heading', { name: 'Passage n° 1 enregistré, merci !' })).toBeFocused();
   await checkAccessibility(page);
 

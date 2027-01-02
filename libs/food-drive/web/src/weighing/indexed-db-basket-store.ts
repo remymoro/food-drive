@@ -1,27 +1,55 @@
-import type { Basket, BasketHandle, BasketStore } from './basket-store.js';
+import { signal } from '@angular/core';
+import type { Basket, BasketHandle, BasketStore, QueuedWeighing } from './basket-store.js';
 
 const DATABASE = 'food-drive-weighing';
 const BASKETS = 'baskets';
 /** To change with the shape of a basket: an older one is then left aside, never misread. */
-const SHAPE = 1;
-/** Some browsers never answer when their storage is broken: weighing must go on without it. */
+const SHAPE = 2;
+interface StoredLots {
+  shape: 1 | 2;
+  basket?: Basket;
+  queued?: readonly QueuedWeighing[];
+}
+/** Some browsers never answer when their storage is broken. */
 const LONGEST_WAIT = 3_000;
 
-/** Tested in a real browser, in apps/web-e2e: nothing else has these two APIs. */
 export class IndexedDbBasketStore implements BasketStore {
   async open(key: string, onBusy: () => void, until: AbortSignal): Promise<BasketHandle> {
     const lease = untilPageLeaves(until);
     await takeTurn(`basket ${key}`, onBusy, lease);
-    let current = await read(key);
-    return {
-      get basket() {
-        return current;
-      },
-      keep: async (basket) => {
+    const saved = await read(key);
+    let current = saved?.basket;
+    const queued = signal<readonly QueuedWeighing[]>(saved?.queued ?? []);
+    let writes: Promise<unknown> = Promise.resolve();
+    // Read the latest state inside the serialized mutation. Never erase a queue with a draft write.
+    const change = (next: () => { basket?: Basket; queued: readonly QueuedWeighing[] }) => {
+      const write = writes.then(async () => {
         if (lease.aborted) throw new Error('This page no longer holds the basket.');
-        current = basket;
-        return write(key, basket);
-      },
+        const state = next();
+        await writeLots(key, state.basket, state.queued);
+        current = state.basket;
+        queued.set(state.queued);
+      });
+      writes = write.catch(() => undefined);
+      return write;
+    };
+    return {
+      get basket() { return current; },
+      get isOpen() { return !lease.aborted; },
+      queued: queued.asReadonly(),
+      keep: (basket) => change(() => ({ basket, queued: queued() })),
+      enqueue: (basket) => change(() => ({
+        queued: queued().some((item) => item.basket.weighingId === basket.weighingId)
+          ? queued()
+          : [...queued(), { basket: { ...basket, isInDoubt: true } }],
+      })),
+      acknowledge: (id) => change(() => ({
+        basket: current, queued: queued().filter((item) => item.basket.weighingId !== id),
+      })),
+      refuse: (id, refusal) => change(() => ({
+        basket: current, queued: queued().map((item) => item.basket.weighingId === id ? { ...item, refusal } : item),
+      })),
+      withSendLock: (task) => navigator.locks.request(`send ${key}`, { signal: lease }, task),
     };
   }
 }
@@ -55,15 +83,17 @@ function takeTurn(name: string, onBusy: () => void, until: AbortSignal): Promise
   });
 }
 
-async function read(key: string): Promise<Basket | undefined> {
+async function read(key: string): Promise<StoredLots | undefined> {
   const kept = await inBaskets('readonly', (baskets) => baskets.get(key));
-  if (kept !== undefined && kept.shape !== SHAPE) throw new Error('This saved lot uses another shape.');
-  return kept?.basket;
+  if (kept !== undefined && kept.shape !== 1 && kept.shape !== SHAPE) throw new Error('This saved lot uses another shape.');
+  return kept;
 }
 
-async function write(key: string, basket: Basket | undefined): Promise<void> {
+async function writeLots(key: string, basket: Basket | undefined, queued: readonly QueuedWeighing[]): Promise<void> {
   await inBaskets('readwrite', (baskets) =>
-    basket === undefined ? baskets.delete(key) : baskets.put({ shape: SHAPE, basket }, key),
+    basket === undefined && queued.length === 0
+      ? baskets.delete(key)
+      : baskets.put({ shape: SHAPE, basket, queued }, key),
   );
 }
 
@@ -72,7 +102,7 @@ async function inBaskets(
   mode: IDBTransactionMode,
   ask: (baskets: IDBObjectStore) => IDBRequest,
   // The shape is checked by the reader.
-): Promise<{ shape: number; basket: Basket } | undefined> {
+): Promise<StoredLots | undefined> {
   const database = await openDatabase();
   try {
     return await new Promise((resolve, reject) => {

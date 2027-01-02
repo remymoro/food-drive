@@ -1,4 +1,4 @@
-import { InjectionToken } from '@angular/core';
+import { InjectionToken, type Signal } from '@angular/core';
 import type { ProductView, StoreView } from '@food-drive/food-drive-contract';
 import { IndexedDbBasketStore } from './indexed-db-basket-store.js';
 
@@ -19,12 +19,26 @@ export interface Basket {
   isInDoubt: boolean;
 }
 
-/** The basket of one account in one food drive, held by one tab at a time. */
+export interface QueuedWeighing {
+  readonly basket: Basket;
+  /** A definitive refusal is kept for the responsible person, never automatically lost. */
+  readonly refusal?: string;
+}
+
+/** The basket and queue of one account in one food drive, held by one tab at a time. */
 export interface BasketHandle {
   /** What was left there, then the last one given: never one that was recorded meanwhile. */
   readonly basket: Basket | undefined;
   /** Resolves once the basket is really kept, and rejects if it is not. Without one, forgets it. */
   keep(basket: Basket | undefined): Promise<void>;
+  readonly queued: Signal<readonly QueuedWeighing[]>;
+  readonly isOpen: boolean;
+  /** One durable operation: remove the draft and add the immutable passage. */
+  enqueue(basket: Basket): Promise<void>;
+  acknowledge(id: string): Promise<void>;
+  refuse(id: string, reason: string): Promise<void>;
+  /** A separate lock covers an outstanding network request even during a tab handover. */
+  withSendLock(task: () => Promise<void>): Promise<void>;
 }
 
 /** Port: keeps the baskets on this computer, whatever happens to the page. */

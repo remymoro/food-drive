@@ -4,6 +4,7 @@ import { recordedWeighingSchema, type ProductView } from '@food-drive/food-drive
 import { firstValueFrom } from 'rxjs';
 import type { Basket, BasketHandle, BasketLine } from './basket-store.js';
 import { endsDoubt, explainWeighingRefusal, isRecordedOtherwise, isRefused } from './explain-weighing-refusal.js';
+import type { WeighingQueue } from './weighing-queue.js';
 import { findProduct, readKilograms } from './read-entry.js';
 
 const SCAN = 'Visez le code-barres avec la douchette, ou tapez le code puis « Suivant ».';
@@ -16,10 +17,18 @@ const SCAN = 'Visez le code-barres avec la douchette, ou tapez le code puis « S
     '(window:beforeunload)': 'warnBeforeLeaving($event)',
   },
   template: `
-    @if (recordedNumber(); as number) {
-      <section class="grid gap-5 rounded-xl border-2 border-success bg-green-50 p-5" aria-labelledby="recorded-title">
-        <h3 id="recorded-title" class="text-2xl font-extrabold text-success" tabindex="-1">
-          Passage n°&nbsp;{{ number }} enregistré, merci&nbsp;!
+    @if (recordedNumber() || queuedId()) {
+      <section class="grid gap-5 rounded-xl border-2 p-5" [class]="refusal() ? 'border-error bg-red-50' : recordedNumber() || confirmed() ? 'border-success bg-green-50' : 'border-primary bg-base-200'" aria-labelledby="recorded-title">
+        <h3 id="recorded-title" class="text-2xl font-extrabold" [class]="refusal() ? 'text-error' : recordedNumber() || confirmed() ? 'text-success' : 'text-primary'" tabindex="-1" aria-live="polite">
+          @if (recordedNumber(); as number) {
+            Passage n°&nbsp;{{ number }} enregistré, merci&nbsp;!
+          } @else if (confirmed(); as passage) {
+            Passage n°&nbsp;{{ passage.number }} {{ passage.cancelled ? 'déjà annulé, non compté.' : 'enregistré, merci !' }}
+          } @else if (refusal(); as reason) {
+            Lot refusé : {{ reason }}
+          } @else {
+            Lot gardé en attente d’envoi.
+          }
         </h3>
         @if (mayWeigh()) {
           <p class="text-lg text-base-content">D’où viennent les prochains dons&nbsp;?</p>
@@ -156,6 +165,7 @@ export class WeighingEntry implements OnInit {
   readonly store = input.required<Basket['store']>();
   /** Where the lot is kept. What was left there is shown again. */
   readonly handle = input.required<BasketHandle>();
+  readonly queue = input.required<WeighingQueue>();
   /** The API authorizes new weighing; retrying an uncertain lot is a separate matter. */
   readonly mayWeigh = input.required<boolean>();
   readonly products = input.required<readonly ProductView[]>();
@@ -177,6 +187,12 @@ export class WeighingEntry implements OnInit {
   /** The answer was lost: the very same lot must be sent again, or it could count twice. */
   protected readonly isInDoubt = signal(false);
   protected readonly recordedNumber = signal<number | undefined>(undefined);
+  protected readonly queuedId = signal<string | undefined>(undefined);
+  protected readonly confirmed = computed(() => {
+    const id = this.queuedId();
+    return id ? this.queue().confirmed().get(id) : undefined;
+  });
+  protected readonly refusal = computed(() => this.handle().queued().find(item => item.basket.weighingId === this.queuedId())?.refusal);
   /** "Kept" is only said after the disk confirmed the very last change. */
   protected readonly keeping = signal<'waiting' | 'kept' | 'failed'>('waiting');
   private changes = 0;
@@ -313,9 +329,44 @@ export class WeighingEntry implements OnInit {
     const wasInDoubt = this.isInDoubt();
     this.isSending.set(true);
     this.say('hint', 'Enregistrement en cours…');
+    await this.writes;
+    if (this.isGone) return;
+    const handle = this.handle();
+    const { id, name, address } = this.store();
+    const basket = { weighingId: this.weighingId, store: { id, name, address }, lines: this.lines(), isInDoubt: wasInDoubt };
+    try {
+      await handle.enqueue(basket);
+    } catch {
+      // Only a never-saved lot may still be sent directly while the page is open.
+      // An existing copy must not be left editable after a failed transfer.
+      if (this.hasSavedCopy || handle.queued().length > 0 || !handle.isOpen || !navigator.onLine) {
+        this.isSending.set(false);
+        this.keeping.set('failed');
+        this.say('error', 'Impossible de préparer l’envoi de ce lot. Le stockage n’a pas confirmé : réessayez sans fermer la page.');
+        return;
+      }
+      await this.recordWithoutStorage(wasInDoubt);
+      return;
+    }
+    const queuedId = basket.weighingId;
+    if (this.isGone) return;
+    this.hasSavedCopy = false;
+    this.savedInDoubtId = undefined;
+    this.isInDoubt.set(false);
+    this.lines.set([]);
+    this.weighingId = crypto.randomUUID();
+    this.keeping.set('kept');
+    this.queuedId.set(queuedId);
+    this.isSending.set(false);
+    this.focus('recorded-title');
+    void this.queue().flush(wasInDoubt ? undefined : queuedId);
+  }
+
+  private async recordWithoutStorage(wasInDoubt: boolean): Promise<void> {
     // Before it leaves: if this computer stops now, the lot comes back as it was sent.
     const kept = await this.keep(true);
-    if (this.isGone) {
+    if (this.isGone || !this.queue().canSend()) {
+      this.isSending.set(false);
       return;
     }
     // With no earlier disk copy there is nothing editable to come back after a crash.
@@ -404,6 +455,7 @@ export class WeighingEntry implements OnInit {
   protected weighAgain(): void {
     if (!this.mayWeigh()) return;
     this.recordedNumber.set(undefined);
+    this.queuedId.set(undefined);
     this.say('hint', SCAN);
     this.focusField();
   }
