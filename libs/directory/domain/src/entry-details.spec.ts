@@ -47,6 +47,17 @@ describe('the same place', () => {
     expect(EntryDetails.create({ ...MARKET, ...change }).isSamePlaceAs(market)).toBe(false);
   });
 
+  it('is known whatever the way a saint is shortened', () => {
+    const inFull = { name: 'Halle Saint-Jean', street: '5 rue Sainte-Anne', city: 'Port-Sainte-Marie' };
+    const short = { name: 'Halle St Jean', street: '5 rue Ste Anne', city: 'PORT STE MARIE' };
+    const one = EntryDetails.create({ ...MARKET, ...inFull });
+
+    expect(EntryDetails.create({ ...MARKET, ...short }).isSamePlaceAs(one)).toBe(true);
+    // Only the whole word: this one is another street.
+    const other = { ...short, street: '5 rue Stanne' };
+    expect(EntryDetails.create({ ...MARKET, ...other }).isSamePlaceAs(one)).toBe(false);
+  });
+
   it('is unknown without an address', () => {
     const old = EntryDetails.restore({ name: MARKET.name });
 
