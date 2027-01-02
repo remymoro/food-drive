@@ -145,8 +145,46 @@ async function weighAsACenter(page: Page): Promise<void> {
   await expect(weighings.getByText('Annulé, non compté')).toBeVisible();
   await expect(weighings.getByText('0 kg', { exact: true })).toBeVisible();
 
+  // Refused once, then sent again as the very same passage.
+  await page.getByRole('button', { name: 'Du même magasin' }).click();
+  await scan('D000214');
+  await scan('5');
+  await refuseOnce(page, record);
+  await page.getByRole('button', { name: 'Enregistrer ce lot (1 produit)' }).click();
+  await expect(page.getByText(/^Refusé : Votre centre a terminé ses saisies/)).toBeVisible();
+  await checkAccessibility(page);
+  await page.getByRole('button', { name: 'Réessayer ce lot' }).click();
+  await expect(page.getByRole('heading', { name: 'Passage n° 2 enregistré, merci !' })).toBeFocused();
+
   await page.getByRole('button', { name: 'D’un autre magasin' }).click();
   await expect(page.getByRole('heading', { name: 'De quel magasin viennent les dons ?' })).toBeVisible();
+
+  // Refused again: it is still here after the page was closed, until somebody abandons it.
+  await card(page, 'Marché du Centre (démo)').getByRole('button', { name: 'Peser pour ce magasin' }).click();
+  await page.getByRole('button', { name: 'Oui, c’est ce magasin' }).click();
+  await expect(page.getByLabel('Scannez un produit')).toBeFocused();
+  await scan('D000418');
+  await scan('3');
+  await refuseOnce(page, record);
+  await page.getByRole('button', { name: 'Enregistrer ce lot (1 produit)' }).click();
+  await expect(page.getByRole('button', { name: 'Abandonner ce lot' })).toBeVisible();
+  await page.reload();
+  await page.getByRole('button', { name: 'Abandonner ce lot' }).click();
+  await checkAccessibility(page);
+  await page.getByRole('button', { name: 'Oui, abandonner ce lot' }).click();
+  await expect(page.getByText('Le lot est abandonné : il ne compte pas.')).toBeFocused();
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'De quel magasin viennent les dons ?' })).toBeVisible();
+  await expect(page.getByText('Passages en attente d’envoi')).toHaveCount(0);
+}
+
+/** What the API answers once the center is done. It never saw this lot. */
+async function refuseOnce(page: Page, record: RegExp): Promise<void> {
+  await page.route(
+    record,
+    (route) => route.fulfill({ status: 422, json: { code: 'center-entry-completed' } }),
+    { times: 1 },
+  );
 }
 
 /** With the real storage and the real tabs of a browser: no unit test has them. */

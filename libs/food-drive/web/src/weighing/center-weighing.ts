@@ -1,12 +1,12 @@
 import { HttpClient, httpResource } from '@angular/common/http';
-import { afterRenderEffect, Component, computed, effect, inject, input, linkedSignal, output, signal, untracked, viewChild } from '@angular/core';
+import { afterNextRender, afterRenderEffect, Component, computed, effect, inject, Injector, input, linkedSignal, output, signal, untracked, viewChild } from '@angular/core';
 import { possibleActionsSchema, productsSchema, storesSchema, type FoodDriveView } from '@food-drive/food-drive-contract';
 import { StoreIdentity } from '../participation/store-identity.js';
 import { BASKET_STORE, type Basket, type BasketHandle } from './basket-store.js';
 import { RefusedWeighing } from './refused-weighing.js';
 import { StorePicker } from './store-picker.js';
 import { StoreWeighings } from './store-weighings.js';
-import { WeighingQueue } from './weighing-queue.js';
+import { type Abandonment, WeighingQueue } from './weighing-queue.js';
 import { WeighingEntry } from './weighing-entry.js';
 
 /** What a center weighs, one store at a time. */
@@ -55,7 +55,7 @@ import { WeighingEntry } from './weighing-entry.js';
                   @if (item.refusal === undefined) {
                     <p>{{ item.basket.lines.length }} produit(s) — Gardé sur cet ordinateur, en attente du serveur.</p>
                   } @else if (sender(); as queue) {
-                    <fd-refused-weighing [item]="item" [queue]="queue" (retried)="focusQueue()" />
+                    <fd-refused-weighing [item]="item" [queue]="queue" (retried)="focusQueue()" (settled)="tellSettled($event)" />
                   }
                 </li>
               }
@@ -67,6 +67,11 @@ import { WeighingEntry } from './weighing-entry.js';
             }
           </section>
         }
+      }
+      @if (settled(); as text) {
+        <p id="queue-settled" tabindex="-1" role="status" class="rounded-lg border border-base-300 bg-base-200 p-4 text-base font-semibold">
+          {{ text }}
+        </p>
       }
       @if (!hasPending() && !handle()?.queued()?.length && sender()?.confirmed()?.size) {
         <h3 id="queue-result-title" class="text-lg font-bold" tabindex="-1">Envois confirmés par le serveur</h3>
@@ -210,6 +215,13 @@ export class CenterWeighing {
   protected readonly hasPendingSends = computed(() =>
     this.handle()?.queued().some(item => item.refusal === undefined) ?? false);
   private queueHadFocus = false;
+  private readonly injector = inject(Injector);
+  /** What became of the last lot that was settled by hand, until another one is weighed. */
+  protected readonly settled = linkedSignal(() => {
+    this.hasPending();
+    this.basketKey();
+    return '';
+  });
 
   protected rememberQueueFocus(event: FocusEvent): void {
     this.queueHadFocus = event.target instanceof Element &&
@@ -256,6 +268,13 @@ export class CenterWeighing {
   /** The button that was pressed leaves: the title of the list takes its place. */
   protected focusQueue(): void {
     document.getElementById('queued-title')?.focus();
+  }
+
+  protected tellSettled(result: Exclude<Abandonment, { outcome: 'kept' }>): void {
+    this.settled.set(result.outcome === 'abandoned'
+      ? `Le lot est abandonné : il ne compte pas.${result.other ? ` Le passage n° ${result.other.number} reste enregistré.` : ''}`
+      : `Le serveur avait déjà ce lot : passage n° ${result.passage.number}${result.passage.cancelled ? ', annulé depuis' : ''}. Rien n’est perdu.`);
+    afterNextRender(() => document.getElementById('queue-settled')?.focus(), { injector: this.injector });
   }
 
   protected retryQueue(): void {

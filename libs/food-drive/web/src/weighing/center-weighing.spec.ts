@@ -337,6 +337,79 @@ describe('a lot', () => {
     api.expectNone(req => req.method === 'PUT');
   });
 
+  describe('that was refused, and that somebody abandons', () => {
+    const refuse = async (code: string) => {
+      await weigh('D000214', '12');
+      await click('Enregistrer ce lot (1 produit)');
+      const request = sent();
+      request.flush({ code }, { status: 422, statusText: 'test' });
+      await tick();
+      return request.request.url;
+    };
+
+    it('asks first, then checks with the server, and only then forgets it', async () => {
+      await refuse('food-drive-entry-closed');
+      await click('Abandonner ce lot');
+      expect(text()).toContain('Ce qui est écrit ici ne comptera pas');
+      expect(document.activeElement?.id).toContain('refused-question-');
+      await click('Non, le garder');
+      expect(pending()).toHaveLength(1);
+
+      await click('Abandonner ce lot');
+      await click('Oui, abandonner ce lot');
+      expect(pending()).toHaveLength(1);
+      await answer('stores/market/weighings', []);
+      await answer('stores/market/weighings', []);
+      expect(pending()).toHaveLength(0);
+      expect(text()).toContain('Le lot est abandonné : il ne compte pas.');
+      expect(text()).toContain('Lot abandonné, non compté.');
+      expect(text()).not.toContain('Lot gardé en attente d’envoi');
+      expect(document.activeElement?.id).toBe('queue-settled');
+    });
+
+    it('keeps it when the server does not answer', async () => {
+      await refuse('food-drive-entry-closed');
+      await click('Abandonner ce lot');
+      await click('Oui, abandonner ce lot');
+      await answer('stores/market/weighings', null, 503);
+      expect(pending()).toHaveLength(1);
+      expect(text()).toContain('Ce lot n’a pas pu être retiré : il reste gardé ici.');
+    });
+
+    it('keeps it when the computer cannot write', async () => {
+      await refuse('food-drive-entry-closed');
+      await click('Abandonner ce lot');
+      computer.isBroken = true;
+      await click('Oui, abandonner ce lot');
+      await answer('stores/market/weighings', []);
+      expect(pending()).toHaveLength(1);
+      expect(text()).not.toContain('Le lot est abandonné');
+      expect(text()).toContain('Ce lot n’a pas pu être retiré');
+    });
+
+    it('says that the server had it all along, instead of throwing it away', async () => {
+      const url = await refuse('food-drive-entry-closed');
+      await click('Abandonner ce lot');
+      await click('Oui, abandonner ce lot');
+      await answer('stores/market/weighings', [passage(url, 3)]);
+      await answer('stores/market/weighings', [passage(url, 3)]);
+      expect(pending()).toHaveLength(0);
+      expect(text()).toContain('Le serveur avait déjà ce lot : passage n° 3. Rien n’est perdu.');
+      expect(text()).not.toContain('abandonné');
+    });
+
+    it('takes a conflicting copy away, and says that the recorded passage stays', async () => {
+      const url = await refuse('weighing-already-recorded');
+      await click('Abandonner ce lot');
+      expect(text()).toContain('Le passage déjà enregistré ne change pas.');
+      await click('Oui, abandonner ce lot');
+      await answer('stores/market/weighings', [passage(url, 3)]);
+      await answer('stores/market/weighings', [passage(url, 3)]);
+      expect(pending()).toHaveLength(0);
+      expect(text()).toContain('Le lot est abandonné : il ne compte pas. Le passage n° 3 reste enregistré.');
+    });
+  });
+
   it('keeps two offline lots and replays them one at a time when online', async () => {
     const network = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
     await weigh('D000214', '12');

@@ -37,6 +37,8 @@ export const GLOSSARY: readonly Term[] = [
   { french: 'passage', code: 'Weighing', definition: 'One delivery weighed for one store, with its lines. Also called "pesée".' },
   { french: 'lot en cours', code: 'Basket', definition: 'What a center has weighed for a store and not recorded yet. It stays on that computer.' },
   { french: 'file des pesées', code: 'WeighingQueue', definition: 'Validated passages kept on the weighing computer until the server confirms them.' },
+  { french: 'lot refusé', code: 'RefusedWeighing', definition: 'A validated passage that the server refused. It stays on the weighing computer until it is sent again or abandoned.' },
+  { french: 'abandon', code: 'abandon', definition: 'A center gives up a refused lot, once the server said what it has. Nothing was recorded, so nothing is cancelled.' },
   { french: 'passage annulé', code: 'CancelWeighing', definition: 'A weighing cancelled with a reason: still visible, no longer counted.' },
   { french: 'saisie tardive', code: 'LateEntry', definition: 'A weighing that arrives after the end. The center must be reopened first.' },
   { french: 'avancement d’un centre', code: 'CenterProgress', definition: 'Where a center stands in the entries of one food drive.' },
