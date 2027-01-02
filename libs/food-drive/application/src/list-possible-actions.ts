@@ -91,7 +91,13 @@ export class ListPossibleActions {
     // A center that left the directory since is still here: its weighings may be corrected.
     const centers = [...new Set([...active, ...participating])].map(async (id) => ({
       id,
-      actions: participating.includes(id) ? await this.onTheCenter(foodDrive, id, now) : [],
+      actions: [
+        ...(active.includes(id) ? await this.beforeTheStart(foodDrive, id) : []).filter(
+          // The administrator answers store by store, by correcting.
+          (action) => action !== 'answer-for-store',
+        ),
+        ...(participating.includes(id) ? await this.onTheCenter(foodDrive, id, now) : []),
+      ],
     }));
     return {
       ...(await this.onTheFoodDrive(foodDrive, now)),

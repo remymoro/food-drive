@@ -46,6 +46,18 @@ export class StoresController {
     return this.actions.validate.execute({ foodDriveId, centerId, validatedBy: accountId });
   }
 
+  /** For a center that stays silent, once the administrator answered for its stores. */
+  @ForAdministrator()
+  @Post('centers/:centerId/store-list/validate')
+  @HttpCode(204)
+  validateFor(
+    @CurrentAccount() { accountId }: SignedInAccount,
+    @Param('foodDriveId') foodDriveId: string,
+    @Param('centerId') centerId: string,
+  ): Promise<void> {
+    return this.actions.validate.execute({ foodDriveId, centerId, validatedBy: accountId });
+  }
+
   @ForAdministrator()
   @Post('stores/:storeId/correction')
   @HttpCode(204)
