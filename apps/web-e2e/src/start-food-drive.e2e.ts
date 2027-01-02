@@ -85,7 +85,12 @@ test('the administrator is told what is missing, reads the products, starts, the
 
   await page.getByRole('button', { name: 'Se déconnecter' }).click();
   await signIn(page, NORTH);
-  await page.getByRole('button', { name, exact: true }).click();
+  const bell = page.getByRole('button', { name: /Notifications/ });
+  await expect(bell).toContainText('1 non lue');
+  await bell.click();
+  const notificationRow = page.getByRole('region', { name: 'Notifications' }).locator('li', { hasText: name });
+  await notificationRow.getByRole('button', { name: 'Ouvrir la collecte' }).click();
+  await expect(bell).not.toContainText('non lue');
   await weighAsACenter(page);
 });
 
@@ -100,6 +105,7 @@ async function weighAsACenter(page: Page): Promise<void> {
   await expect(page.getByText('3 place de la Halle')).toBeVisible();
   await checkAccessibility(page);
   await page.getByRole('button', { name: 'Oui, c’est ce magasin' }).click();
+  await expect(page.getByRole('button', { name: /Notifications/ })).toHaveCount(0);
 
   const scan = async (typed: string) => {
     await page.keyboard.type(typed);

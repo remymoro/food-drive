@@ -90,7 +90,7 @@ import {
         @if (drive.status === 'preparation') {
           <fd-center-stores [foodDrive]="drive" />
         } @else {
-          <fd-center-weighing [foodDrive]="drive" [owner]="owner()" [currentOwner]="currentOwner()" (focused)="isWeighing.set($event)" />
+          <fd-center-weighing [foodDrive]="drive" [owner]="owner()" [currentOwner]="currentOwner()" (focused)="setWeighing($event)" />
         }
       }
     </section>
@@ -102,6 +102,7 @@ export class CenterFoodDrives {
   readonly owner = input.required<string>();
   readonly currentOwner = input<() => string | undefined>(() => this.owner());
   readonly selectionChanged = output<string>();
+  readonly weighingActive = output<boolean>();
 
   protected readonly foodDrives = httpResource(
     () => ({ url: '/api/food-drives', timeout: 15_000 }),
@@ -126,8 +127,14 @@ export class CenterFoodDrives {
   protected readonly statusBadge = FOOD_DRIVE_STATUS_BADGE;
   protected readonly statusSymbol = FOOD_DRIVE_STATUS_SYMBOL;
 
+  protected setWeighing(active: boolean): void {
+    this.isWeighing.set(active);
+    this.weighingActive.emit(active);
+  }
+
   protected select(id: string): void {
     this.selectedId.set(id);
+    this.weighingActive.emit(false);
     this.selectionChanged.emit(id);
     // On a phone, what was asked for is below the list.
     afterNextRender(() => document.getElementById('center-food-drive-title')?.focus(), {
