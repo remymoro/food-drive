@@ -26,6 +26,8 @@ const SCAN = 'Visez le code-barres avec la douchette, ou tapez le code puis « S
             Passage n°&nbsp;{{ passage.number }} {{ passage.cancelled ? 'déjà annulé, non compté.' : 'enregistré, merci !' }}
           } @else if (refusal(); as reason) {
             Lot refusé : {{ reason }}
+          } @else if (isAbandoned()) {
+            Lot abandonné, non compté.
           } @else {
             Lot gardé en attente d’envoi.
           }
@@ -192,7 +194,10 @@ export class WeighingEntry implements OnInit {
     const id = this.queuedId();
     return id ? this.queue().confirmed().get(id) : undefined;
   });
-  protected readonly refusal = computed(() => this.handle().queued().find(item => item.basket.weighingId === this.queuedId())?.refusal);
+  private readonly waiting = computed(() => this.handle().queued().find(item => item.basket.weighingId === this.queuedId()));
+  protected readonly refusal = computed(() => this.waiting()?.refusal);
+  protected readonly isAbandoned = computed(() =>
+    this.queuedId() !== undefined && this.waiting() === undefined && this.confirmed() === undefined);
   /** "Kept" is only said after the disk confirmed the very last change. */
   protected readonly keeping = signal<'waiting' | 'kept' | 'failed'>('waiting');
   private changes = 0;

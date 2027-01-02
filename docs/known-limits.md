@@ -74,8 +74,9 @@ Erasing the data of the browser does, and so may a private window. If reading th
 the screen refuses to start another until a retry reads it. If an editable copy was saved but the
 computer cannot mark it as ready to send, the send waits: a restored draft must not be sent twice.
 A new lot that was never kept can still be recorded while its page stays open. Validated passages
-are kept in a local queue until the server confirms them. A refused passage stays there too;
-there is not yet a way to resolve or abandon it. The queue is retried while its weighing screen
+are kept in a local queue until the server confirms them. A refused passage stays there too,
+until it is sent again after a reopening, or abandoned once the server said what it has. Abandoning
+leaves no trace on the server: it never knew this lot. The queue is retried while its weighing screen
 is open for the same account, even if the device reports that it is online while the server is
 unreachable.
 
@@ -84,6 +85,9 @@ meanwhile only opens again once the network is back. The lot is still there.
 
 It was tried in Chromium: closing the page, going back, no network, a storage that refuses, two
 tabs. A power cut, Firefox and Safari were not tried.
+
+A weighing is dated by the server. One that was validated without the network before midnight and
+arrives after it is refused, like any late one: the administrator has to reopen the center.
 
 ## What the website says of the data
 

@@ -2,7 +2,7 @@ import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { signal } from '@angular/core';
 import { recordedWeighingSchema, weighingsSchema } from '@food-drive/food-drive-contract';
 import { firstValueFrom } from 'rxjs';
-import type { BasketHandle, QueuedWeighing } from './basket-store.js';
+import type { Basket, BasketHandle, QueuedWeighing } from './basket-store.js';
 import { endsDoubt, explainWeighingRefusal, isRecordedOtherwise, isRefused } from './explain-weighing-refusal.js';
 
 const FIRST_RETRY = 1_000;
@@ -12,6 +12,14 @@ export interface SentWeighing {
   number: number;
   cancelled: boolean;
 }
+
+/** What became of a lot that somebody wanted to abandon. */
+export type Abandonment =
+  | { outcome: 'abandoned'; /** With a conflict, what the server keeps. */ other?: SentWeighing }
+  /** The server had it all along: it counts, and nothing was thrown away. */
+  | { outcome: 'recorded'; passage: SentWeighing }
+  /** The server did not say, or the disk refused: the lot is still here. */
+  | { outcome: 'kept' };
 
 /** One sender for the chosen account and food drive. The disk is its source of truth. */
 export class WeighingQueue {
@@ -52,6 +60,43 @@ export class WeighingQueue {
       return; // Nothing changed on the disk: the refusal is still shown.
     }
     await this.flush();
+  }
+
+  /**
+   * Forgets a refused lot, only after the server said what it has. With a conflict, the server
+   * has something else under the same identity: that one stays, and only this copy leaves.
+   */
+  async abandon(id: string): Promise<Abandonment> {
+    let result: Abandonment = { outcome: 'kept' };
+    try {
+      await this.handle.withSendLock(async () => {
+        const item = this.handle.queued().find(({ basket }) => basket.weighingId === id);
+        if (item?.refusal === undefined || !this.canSend()) return;
+        const passage = await this.findRecorded(item.basket);
+        if (!this.canSend()) return;
+        await this.handle.acknowledge(id);
+        if (passage && !item.isConflict) {
+          this.sent.update((previous) => new Map(previous).set(id, passage));
+          result = { outcome: 'recorded', passage };
+        } else {
+          result = { outcome: 'abandoned', ...(passage && { other: passage }) };
+        }
+      });
+    } catch {
+      // No answer, or nothing written: the lot did not move.
+    }
+    if (result.outcome !== 'kept') this.onConfirmed();
+    return result;
+  }
+
+  private async findRecorded({ weighingId, store }: Basket): Promise<SentWeighing | undefined> {
+    const answer = await firstValueFrom(this.http.get(this.weighingsOf(store.id), { timeout: 15_000 }));
+    const recorded = weighingsSchema.parse(answer).find(({ id }) => id === weighingId);
+    return recorded && { number: recorded.number, cancelled: recorded.cancellation !== undefined };
+  }
+
+  private weighingsOf(storeId: string): string {
+    return `/api/food-drives/${encodeURIComponent(this.driveId)}/stores/${encodeURIComponent(storeId)}/weighings`;
   }
 
   dispose(): void {
@@ -97,7 +142,7 @@ export class WeighingQueue {
   private async send(item: QueuedWeighing, fresh: boolean): Promise<boolean> {
     const { basket } = item;
     const id = basket.weighingId;
-    const url = `/api/food-drives/${encodeURIComponent(this.driveId)}/stores/${encodeURIComponent(basket.store.id)}/weighings`;
+    const url = this.weighingsOf(basket.store.id);
     const lines = [...basket.lines].reverse().map(({ product, kilograms }) => ({ productId: product.id, kilograms }));
     let result: SentWeighing;
     try {
@@ -110,10 +155,9 @@ export class WeighingQueue {
         result = { number, cancelled: false };
       } else {
         // A replay can confirm an already-cancelled passage. Read its present state before saying so.
-        const recorded = weighingsSchema.parse(await firstValueFrom(this.http.get(url, { timeout: 15_000 })))
-          .find((weighing) => weighing.id === id);
+        const recorded = await this.findRecorded(basket);
         if (!recorded) return true;
-        result = { number: recorded.number, cancelled: recorded.cancellation !== undefined };
+        result = recorded;
       }
     } catch (error) {
       if (!this.canSend()) return false;
