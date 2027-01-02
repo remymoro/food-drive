@@ -104,6 +104,7 @@ const CHANGING_ANOTHER_CENTER: Record<string, { body?: unknown; status?: number;
   'POST /api/food-drives/:foodDriveId/centers/:centerId/store-list/validate': {
     answer: 'not-allowed',
   },
+  'POST /api/food-drives/:foodDriveId/centers/:centerId/reminder': { answer: 'not-allowed' },
   'POST /api/food-drives/:foodDriveId/reopen': {
     body: { reason: 'Forgotten parcels' },
     answer: 'not-allowed',

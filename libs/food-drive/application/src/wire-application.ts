@@ -22,6 +22,7 @@ import type { NotificationRepository } from './ports/notification.repository.js'
 import { NotifyCentersOfStart } from './preparation/notify-centers-of-start.js';
 import { ReassignStore } from './participation/reassign-store.js';
 import { RecordWeighing } from './weighing/record-weighing.js';
+import { RemindCenter } from './participation/remind-center.js';
 import { RemoveStoreDuringFoodDrive } from './participation/remove-store-during-food-drive.js';
 import { ReopenCenter } from './closing/reopen-center.js';
 import { ReopenFoodDrive } from './closing/reopen-food-drive.js';
@@ -74,7 +75,16 @@ export function wireApplication({
     edit: new EditFoodDrive(transaction, drives, clock),
     declare: new DeclareStoreParticipation(transaction, drives, stores, lists, directory, clock),
     validate: new ValidateStoreList(transaction, drives, stores, lists, directory, clock),
-    possible: new ListPossibleActions(drives, stores, lists, progresses, directory, clock),
+    possible: new ListPossibleActions(
+      drives,
+      stores,
+      lists,
+      progresses,
+      notifications,
+      directory,
+      clock,
+    ),
+    remind: new RemindCenter(transaction, drives, lists, notifications, directory, clock),
     pending: new ListPendingCenters(drives, lists, directory),
     correct: new CorrectStoreAnswer(transaction, drives, stores, directory, clock),
     reassign: new ReassignStore(transaction, drives, stores, directory, clock),

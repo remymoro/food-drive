@@ -16,14 +16,21 @@ const started: Notification = {
 interface Kept {
   notifications: NotificationRepository;
   all: () => Promise<Notification[]>;
+  firstId: () => Promise<string>;
 }
 
 const inMemory = (): Kept => {
   const notifications = new InMemoryNotificationRepository();
-  return { notifications, all: async () => notifications.all() };
+  return { notifications, all: async () => notifications.all(), firstId: async () => '1' };
 };
 const inPostgreSql = (): Kept => ({
   notifications: new PrismaNotificationRepository(test.current.database),
+  firstId: async () => {
+    const [row] = await test.current.query<{ id: number }>(
+      'SELECT min(id) AS id FROM food_drive.notification',
+    );
+    return String(row?.id);
+  },
   all: async () => {
     const rows = await test.current.query<Notification & { at: Date }>(`
       SELECT center_id AS "centerId", food_drive_id AS "foodDriveId", at,
@@ -58,6 +65,25 @@ describe.each([
     await notifications.add({ ...started, at: '2027-02-05T09:00:00.000Z' });
 
     expect(await all()).toEqual([started]);
+  });
+
+  it('can be told again on purpose, and are unread until the last one is read', async () => {
+    const { notifications, all, firstId } = open();
+    const awaited = { ...started, type: 'store-list-awaited' } as const;
+    expect(await notifications.hasUnread(awaited)).toBe(false);
+
+    await notifications.addAgain(awaited);
+    expect(await notifications.hasUnread(awaited)).toBe(true);
+    expect(await notifications.hasUnread(started)).toBe(false);
+    expect(await notifications.hasUnread({ ...awaited, centerId: 'center-2' })).toBe(false);
+
+    const at = new Date('2027-02-06T08:00:00Z');
+    await notifications.markRead({ id: await firstId(), centerId: 'center-1', at });
+    expect(await notifications.hasUnread(awaited)).toBe(false);
+
+    await notifications.addAgain({ ...awaited, at: '2027-02-07T08:00:00.000Z' });
+    expect(await notifications.hasUnread(awaited)).toBe(true);
+    expect(await all()).toHaveLength(2);
   });
 });
 

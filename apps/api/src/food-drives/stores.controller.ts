@@ -46,6 +46,17 @@ export class StoresController {
     return this.actions.validate.execute({ foodDriveId, centerId, validatedBy: accountId });
   }
 
+  /** Asks a center for its list. It reads it in the application: nothing is sent outside. */
+  @ForAdministrator()
+  @Post('centers/:centerId/reminder')
+  @HttpCode(204)
+  remind(
+    @Param('foodDriveId') foodDriveId: string,
+    @Param('centerId') centerId: string,
+  ): Promise<void> {
+    return this.actions.remind.execute({ foodDriveId, centerId });
+  }
+
   /** For a center that stays silent, once the administrator answered for its stores. */
   @ForAdministrator()
   @Post('centers/:centerId/store-list/validate')

@@ -12,6 +12,21 @@ export class PrismaNotificationRepository implements NotificationRepository {
     });
   }
 
+  /** The food drive is locked meanwhile: two reminders never take the same number. */
+  async addAgain({ centerId, foodDriveId, type, at }: Notification): Promise<void> {
+    const { notification } = connectionOf(this.database);
+    const about = { centerId, foodDriveId, type: COLUMN_TYPE[type] };
+    const earlier = await notification.count({ where: about });
+    await notification.create({ data: { ...about, at, occurrence: earlier + 1 } });
+  }
+
+  async hasUnread({ centerId, foodDriveId, type }: Omit<Notification, 'at'>): Promise<boolean> {
+    const unread = await connectionOf(this.database).notification.count({
+      where: { centerId, foodDriveId, type: COLUMN_TYPE[type], readAt: null },
+    });
+    return unread > 0;
+  }
+
   async markRead({ id, centerId, at }: { id: string; centerId: string; at: Date }) {
     const number = toNumber(id);
     if (number === undefined) {

@@ -36,6 +36,7 @@ export {
 export type { Notification, NotificationRepository } from './ports/notification.repository.js';
 export { NotifyCentersOfStart } from './preparation/notify-centers-of-start.js';
 export { ReassignStore, type ReassignStoreCommand } from './participation/reassign-store.js';
+export { RemindCenter, type RemindCenterCommand } from './participation/remind-center.js';
 export { RecordWeighing, type RecordWeighingCommand } from './weighing/record-weighing.js';
 export {
   ForceCenterCompletion,

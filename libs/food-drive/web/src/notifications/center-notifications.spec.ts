@@ -209,4 +209,15 @@ describe('CenterNotifications', () => {
     await answer('/api/notifications', [{ ...started, type: 'future-kind' }]);
     expect(page.textContent).toContain('Nouvelle information pour «\u00a0Collecte 2027\u00a0».');
   });
+
+  it('says what to do when the administrator awaits the list of stores', async () => {
+    await answer('/api/notifications', []);
+    button('Notifications')!.click();
+    await tick();
+    await answer('/api/notifications', [{ ...started, type: 'store-list-awaited' }]);
+
+    expect(page.textContent).toContain(
+      'Votre liste de magasins est attendue pour «\u00a0Collecte 2027\u00a0».',
+    );
+  });
 });

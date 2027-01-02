@@ -92,6 +92,18 @@ it('validates a list once, and tells the second one', async () => {
   expect(validations.map(({ signature }) => signature.by)).toEqual(['here']);
 });
 
+it('reminds a center once, when two administrators ask together', async () => {
+  const remind = (server: 'here' | 'there') =>
+    servers[server].remind.execute({ foodDriveId, centerId: 'north' });
+
+  expect(await together(() => remind('here'), () => remind('there'))).toEqual([
+    'done',
+    'reminder-not-read',
+  ]);
+
+  expect(await toldCenters()).toEqual(['north']);
+});
+
 it('does not let an answer slip in behind a validation', async () => {
   await answer();
   await answer(false, 'corner');
