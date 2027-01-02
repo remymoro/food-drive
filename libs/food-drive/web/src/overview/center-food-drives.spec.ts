@@ -73,13 +73,30 @@ afterEach(() => {
 });
 
 describe('CenterFoodDrives', () => {
-  it('merges stores and unanswered stores and allows validation even with unanswered stores', async () => {
-    await openDrive();
+  it('merges the stores, and validates the list once every store has an answer', async () => {
+    await openDrive(['answer-for-store']);
 
     expect(page.textContent).toContain('Marché du Centre');
     expect(page.textContent).toContain('12 rue des Lilas, 47000 Agen');
     expect(page.textContent).toContain('Épicerie du Coin');
     expect(page.textContent).toContain('1 magasin(s) n’ont pas encore répondu');
+    expect(button('Valider ma liste de magasins')?.disabled).toBe(true);
+
+    button('Ne participe pas')!.click();
+    await tick();
+    const store = { address, centerId: 'north', answeredAt: '2027-09-01T10:00:00Z', weighings: 0, kilograms: 0 };
+    await answer('/api/food-drives/drive/stores/store-2/participation', null, 204);
+    await answer('/api/food-drives/drive/possible-actions', {
+      foodDrive: [],
+      centers: [{ id: 'north', actions: ['answer-for-store', 'validate-store-list'] }],
+    });
+    await answer('/api/food-drives/drive/stores', [
+      { ...store, id: 'store-1', name: 'Marché du Centre', status: 'participates' },
+      { ...store, id: 'store-2', name: 'Épicerie du Coin', status: 'declines' },
+    ]);
+    await answer('/api/food-drives/drive/unanswered-stores', []);
+    await answer('/api/food-drives/drive/store-lists', [{ centerId: 'north', name: 'Centre Nord' }]);
+    expect(page.textContent).toContain('Tous vos magasins ont une réponse');
 
     button('Valider ma liste de magasins')!.click();
     await tick();

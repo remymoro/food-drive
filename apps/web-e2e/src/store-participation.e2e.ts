@@ -3,7 +3,7 @@ import { NORTH, OFFICE } from './accounts.js';
 import { checkAccessibility } from './check-accessibility.js';
 import { signIn } from './sign-in.js';
 
-test('a center answers, validates with unanswered stores, uses Back and mobile, then admin corrects', async ({
+test('a center answers for every store, validates, uses Back and mobile, then admin corrects', async ({
   page,
 }) => {
   const driveName = 'Collecte recensement 2036';
@@ -73,6 +73,13 @@ test('a center answers, validates with unanswered stores, uses Back and mobile, 
   await page.unroute(reads);
 
   await expect(page.getByText(/2 magasin\(s\) n’ont pas encore répondu/)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Valider ma liste de magasins' })).toBeDisabled();
+  for (const silent of [0, 1]) {
+    const store = myStores.locator('li', { hasText: 'Épicerie des Halles (démo)' }).nth(silent);
+    await store.getByRole('button', { name: 'Ne participe pas', exact: true }).click();
+    await expect(store.getByText('Réponse enregistrée.')).toBeVisible();
+  }
+  await expect(page.getByText('Tous vos magasins ont une réponse.')).toBeVisible();
   await page.getByRole('button', { name: 'Valider ma liste de magasins' }).click();
   await expect(page.getByText('Liste de magasins validée.')).toBeVisible();
   await expect(page.getByText(/Liste validée le/)).toBeVisible();
@@ -112,7 +119,7 @@ test('a center answers, validates with unanswered stores, uses Back and mobile, 
   await expect(storesSection.getByText('Supermarché du Pont (démo)')).toBeVisible();
   await expect(storesSection.getByText('Boutique du Moulin (démo)')).toBeVisible();
 
-  await expect(storesSection.locator('li', { hasText: 'Centre Nord (démo)' }).first()).toContainText('1 réponse sur 3');
+  await expect(storesSection.locator('li', { hasText: 'Centre Nord (démo)' }).first()).toContainText('3 réponses sur 3');
 
   const marketRow = storesSection.locator('li', { hasText: 'Marché du Centre (démo)' });
   await marketRow.getByRole('button', { name: 'Corriger la réponse' }).click();

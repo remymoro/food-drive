@@ -10,6 +10,7 @@ import { DomainError } from '@food-drive/shared-domain';
 import { allCentersCompleted } from './closing/all-centers-completed.js';
 import { getFoodDrive } from './get-food-drive.js';
 import { participatingCenterIds } from './participation/participating-center.js';
+import { assertEveryStoreAnswered, silentStoreIds } from './participation/store-list.js';
 import type { CenterProgressRepository } from './ports/center-progress.repository.js';
 import type { Directory } from './ports/directory.js';
 import type { FoodDriveRepository } from './ports/food-drive.repository.js';
@@ -129,9 +130,20 @@ export class ListPossibleActions {
   private async beforeTheStart(foodDrive: FoodDrive, centerId: string): Promise<CenterAction[]> {
     const validations = await this.validations.findByFoodDrive(foodDrive.id);
     const isValidated = validations.some((validation) => validation.centerId === centerId);
+    const silent = await silentStoreIds(
+      this.directory,
+      this.participations,
+      foodDrive.id,
+      centerId,
+    );
     return possible({
       'answer-for-store': () => foodDrive.assertInPreparation(),
-      ...(!isValidated && { 'validate-store-list': () => foodDrive.assertInPreparation() }),
+      ...(!isValidated && {
+        'validate-store-list': () => {
+          foodDrive.assertInPreparation();
+          assertEveryStoreAnswered(silent);
+        },
+      }),
     });
   }
 

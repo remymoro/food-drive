@@ -120,9 +120,12 @@ type World = Awaited<ReturnType<typeof world>>;
 /** Each situation continues the one that it names first. */
 const SITUATIONS: Record<string, (world: World) => Promise<unknown>> = {
   'just created': async () => {},
-  'waiting for its first day': async (w) => {
+  'created, with every answer of north': async (w) => {
     await w.answer('north', 'market');
     await w.answer('north', 'corner');
+  },
+  'waiting for its first day': async (w) => {
+    await SITUATIONS['created, with every answer of north']?.(w);
     await w.answer('south', 'plaza');
     await w.validate('north');
   },
@@ -285,7 +288,7 @@ describe('the possible actions', () => {
     const running = await reach('running');
 
     expect((await preparing.app.possible.execute(east, preparing.foodDriveId)).centers).toEqual([
-      { id: 'east', actions: ['answer-for-store', 'validate-store-list'] },
+      { id: 'east', actions: ['answer-for-store'] },
     ]);
     expect((await running.app.possible.execute(east, running.foodDriveId)).centers).toEqual([
       { id: 'east', actions: [] },

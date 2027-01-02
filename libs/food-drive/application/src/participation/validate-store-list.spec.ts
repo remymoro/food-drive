@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { DeclareStoreParticipation, ListPendingCenters, ValidateStoreList } from '../index.js';
+import {
+  DeclareStoreParticipation,
+  ListPendingCenters,
+  ReassignStore,
+  ValidateStoreList,
+} from '../index.js';
 import { surveySetup } from '../testing/index.js';
 
 const command = { foodDriveId: 'drive-2027', centerId: 'center-1', validatedBy: 'manager-1' };
@@ -20,18 +25,40 @@ async function setup(options?: Parameters<typeof surveySetup>[0]) {
     directory,
     clock,
   } = await surveySetup(options);
+  const declare = new DeclareStoreParticipation(
+    transaction,
+    foodDrives,
+    participations,
+    directory,
+    clock,
+  );
   return {
+    directory,
     participations,
     validations,
-    validate: new ValidateStoreList(transaction, foodDrives, validations, directory, clock),
-    declare: new DeclareStoreParticipation(transaction, foodDrives, participations, directory, clock),
+    reassign: new ReassignStore(transaction, foodDrives, participations, directory, clock),
+    /** The two stores of center-1 answer: one yes, one no. */
+    answerAll: async () => {
+      await declare.execute(answer);
+      await declare.execute({ ...answer, storeId: 'store-2', participates: false });
+    },
+    validate: new ValidateStoreList(
+      transaction,
+      foodDrives,
+      participations,
+      validations,
+      directory,
+      clock,
+    ),
+    declare,
     pendingCenters: new ListPendingCenters(foodDrives, validations, directory),
   };
 }
 
 describe('ValidateStoreList', () => {
   it('signs the list with the time of the clock', async () => {
-    const { validations, validate } = await setup();
+    const { validations, answerAll, validate } = await setup();
+    await answerAll();
 
     await validate.execute(command);
 
@@ -41,7 +68,8 @@ describe('ValidateStoreList', () => {
   });
 
   it('happens once: the first signature is not replaced', async () => {
-    const { validations, validate } = await setup();
+    const { validations, answerAll, validate } = await setup();
+    await answerAll();
     await validate.execute(command);
 
     await expect(
@@ -52,13 +80,40 @@ describe('ValidateStoreList', () => {
     ]);
   });
 
-  it('does not prevent a silent store from answering later', async () => {
-    const { participations, declare, validate } = await setup();
-    await validate.execute(command);
-
+  it('waits for an answer from every store, yes or no', async () => {
+    const { validations, declare, validate } = await setup();
     await declare.execute(answer);
 
-    expect((await participations.find('drive-2027', 'store-1'))?.status).toBe('participates');
+    await expect(validate.execute(command)).rejects.toMatchObject({
+      code: 'store-list-incomplete',
+    });
+    expect(await validations.findByFoodDrive('drive-2027')).toEqual([]);
+
+    await declare.execute({ ...answer, storeId: 'store-2', participates: false });
+    await validate.execute(command);
+    expect(await validations.findByFoodDrive('drive-2027')).toHaveLength(1);
+  });
+
+  it('only waits for the stores that the center takes care of in this food drive', async () => {
+    const { declare, reassign, validate } = await setup();
+    const give = { foodDriveId: 'drive-2027', storeId: 'store-2', reassignedBy: 'admin-1' };
+    await declare.execute(answer);
+    await reassign.execute({ ...give, toCenterId: 'center-3' });
+
+    await expect(validate.execute(command)).resolves.toBeUndefined();
+    await expect(validate.execute({ ...command, centerId: 'center-3' })).rejects.toMatchObject({
+      code: 'store-list-incomplete',
+    });
+  });
+
+  it('accepts the empty list of a center without any store', async () => {
+    const { validations, validate } = await setup();
+
+    await validate.execute({ ...command, centerId: 'center-3' });
+
+    expect(await validations.findByFoodDrive('drive-2027')).toMatchObject([
+      { centerId: 'center-3' },
+    ]);
   });
 
   it('is only possible during the preparation', async () => {
@@ -79,9 +134,9 @@ describe('ValidateStoreList', () => {
 });
 
 describe('ListPendingCenters', () => {
-  it('gives the centers that have not validated, with or without stores or answers', async () => {
-    const { declare, validate, pendingCenters } = await setup();
-    await declare.execute(answer);
+  it('gives the centers that have not validated, with or without stores', async () => {
+    const { answerAll, validate, pendingCenters } = await setup();
+    await answerAll();
     expect(await pendingCenters.execute('drive-2027')).toEqual([
       'center-1',
       'center-2',

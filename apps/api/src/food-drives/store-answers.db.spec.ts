@@ -109,6 +109,10 @@ describe('the list of a center', () => {
     test.query('SELECT center_id, by FROM food_drive.store_list_validation');
 
   it('is validated by the center of the session, once', async () => {
+    expect(await validate('north')).toEqual([422, { code: 'store-list-incomplete' }]);
+    await answer('north', 'market');
+    await answer('north', 'corner', { participates: false });
+
     expect(await validate('north')).toEqual(DONE);
     expect(await validate('north')).toEqual([422, { code: 'store-list-already-validated' }]);
 

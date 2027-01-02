@@ -154,6 +154,7 @@ describe("the names of the centers", () => {
 describe("the lists of stores", () => {
   beforeEach(async () => {
     await test.current.query("UPDATE food_drive.food_drive SET status = 'preparation'");
+    // market and corner answered above.
     await servers.here.validate.execute({
       foodDriveId,
       centerId: "north",
