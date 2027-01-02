@@ -37,6 +37,10 @@ export class InMemoryDirectory implements Directory {
     return this.#centers;
   }
 
+  async stores(): Promise<{ id: string; centerId: string }[]> {
+    return [...this.#centerByStore].map(([id, centerId]) => ({ id, centerId }));
+  }
+
   async centerOfStore(storeId: string): Promise<string | undefined> {
     return this.#centerByStore.get(storeId);
   }

@@ -523,3 +523,64 @@ describe("the stores that have not answered", () => {
     },
   );
 });
+
+describe("a food drive of the past", () => {
+  beforeEach(async () => {
+    const { here } = servers;
+    for (const centerId of ["north", "south"]) {
+      await here.force.execute({ foodDriveId, centerId, forcedBy: "x" });
+    }
+    await here.approve.execute({ foodDriveId, approvedBy: "x" });
+  });
+  /** The next food drive shares the same directory: nothing added here may stay. */
+  afterEach(() =>
+    test.current.query(`
+      DELETE FROM directory.store WHERE id = 'new-store';
+      DELETE FROM directory.center WHERE id = 'new-center';
+      UPDATE directory.store SET center_id = 'east' WHERE id = 'shop'`),
+  );
+  const directoryChanges = () =>
+    test.current.query(`
+      INSERT INTO directory.center (id, name) VALUES ('new-center', 'New');
+      INSERT INTO directory.store (id, name, center_id, street, postal_code, city)
+        VALUES ('new-store', 'New', 'new-center', '9 Main Street', '00100', 'Lowtown');
+      UPDATE directory.store SET center_id = 'south' WHERE id = 'shop'`);
+
+  it.each(["finished", "correcting"])(
+    "keeps its silent stores and its centers when the directory changes: %s",
+    async (status) => {
+      if (status === "correcting") {
+        await servers.here.reopen.execute({
+          foodDriveId,
+          reason: "Late parcels",
+          reopenedBy: "x",
+        });
+      }
+      const silent = await read().unansweredStores(administrator, foodDriveId);
+      const lists = await read().storeLists(administrator, foodDriveId);
+      expect(silent).toEqual([
+        {
+          id: "shop",
+          name: "Shop",
+          address: { street: "4 Main Street", postalCode: "00100", city: "Lowtown" },
+          centerId: "east",
+        },
+      ]);
+
+      await directoryChanges();
+
+      expect(await read().unansweredStores(administrator, foodDriveId)).toEqual(silent);
+      expect(await read().unansweredStores(south, foodDriveId)).toEqual([]);
+      expect(await read().storeLists(administrator, foodDriveId)).toEqual(lists);
+      expect(lists.map(({ centerId }) => centerId).sort()).toEqual(["east", "north", "south"]);
+    },
+  );
+
+  it("leaves the next one on the directory of today", async () => {
+    await directoryChanges();
+
+    const silent = await read().unansweredStores(administrator, "drive-2028");
+
+    expect(silent).toContainEqual(expect.objectContaining({ id: "new-store" }));
+  });
+});

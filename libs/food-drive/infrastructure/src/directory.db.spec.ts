@@ -38,6 +38,16 @@ describe('the directory, with the invented data', () => {
     expect(await directory.centerOfStore('unknown')).toBeUndefined();
   });
 
+  it('lists every store, with its center', async () => {
+    const stores = await new PrismaDirectory(test.database).stores();
+
+    const [count] = await test.query<{ count: number }>(
+      'SELECT count(*)::int AS count FROM directory.store',
+    );
+    expect(stores).toHaveLength(count?.count ?? 0);
+    expect(stores).toContainEqual({ id: 'demo-plaza', centerId: 'demo-south' });
+  });
+
   it('gives everything a name that says it is invented', async () => {
     const names = await test.query<{ name: string }>(`
       SELECT name FROM directory.center UNION ALL

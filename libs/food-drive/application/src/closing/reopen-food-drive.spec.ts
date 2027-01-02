@@ -51,7 +51,14 @@ async function setup({ status = 'running' as FoodDriveStatus, now = AFTER } = {}
     clock,
     events,
   );
-  const approval = new ApproveClosure(transaction, foodDrives, participations, progresses, clock);
+  const approval = new ApproveClosure(
+    transaction,
+    foodDrives,
+    participations,
+    progresses,
+    directory,
+    clock,
+  );
   const centers = new ReopenCenter(
     transaction,
     foodDrives,
@@ -82,6 +89,8 @@ async function setup({ status = 'running' as FoodDriveStatus, now = AFTER } = {}
   const approve = () => approval.execute({ foodDriveId, approvedBy: 'admin-1' });
   return {
     foodDrives,
+    directory,
+    participations,
     weighings,
     reopen: new ReopenFoodDrive(transaction, foodDrives, clock),
     done,
@@ -108,6 +117,34 @@ async function setup({ status = 'running' as FoodDriveStatus, now = AFTER } = {}
     drive: async () => (await foodDrives.findById(foodDriveId))?.toSnapshot(),
   };
 }
+
+describe('the stores that never answered', () => {
+  const silentIn = async ({ participations }: Awaited<ReturnType<typeof setup>>) =>
+    (await participations.findByFoodDrive(foodDriveId))
+      .filter(({ status }) => status === 'unanswered')
+      .map(({ storeId, managingCenterId }) => `${storeId}@${managingCenterId}`)
+      .sort();
+
+  it('are written down at the closure, with their center of that day', async () => {
+    const world = await setup();
+    expect(await silentIn(world)).toEqual([]);
+
+    await world.close();
+
+    expect(await silentIn(world)).toEqual(['store-2@center-1', 'store-4@center-3']);
+  });
+
+  it('do not change with the directory, even once the food drive is corrected', async () => {
+    const world = await setup();
+    await world.close();
+    world.directory.attach('store-4', 'center-1').attach('store-5', 'center-2');
+
+    await world.reopen.execute(REOPEN);
+    await world.approve();
+
+    expect(await silentIn(world)).toEqual(['store-2@center-1', 'store-4@center-3']);
+  });
+});
 
 describe('ReopenFoodDrive', () => {
   it('puts a finished food drive in correction, and keeps the reason', async () => {

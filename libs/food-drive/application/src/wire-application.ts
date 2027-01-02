@@ -125,7 +125,7 @@ export function wireApplication({
       clock,
       events,
     ),
-    approve: new ApproveClosure(transaction, drives, stores, progresses, clock),
+    approve: new ApproveClosure(transaction, drives, stores, progresses, directory, clock),
     markRead: new MarkNotificationRead(notifications, clock),
     reopen: new ReopenFoodDrive(transaction, drives, clock),
   };

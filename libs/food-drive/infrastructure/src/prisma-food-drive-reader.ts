@@ -79,8 +79,13 @@ export class PrismaFoodDriveReader implements FoodDriveReader {
       .sort(byNameThenAddress);
   }
 
+  /** The directory of today, until the closure writes them down for ever. */
   async unansweredStores(viewer: Viewer, foodDriveId: string): Promise<UnansweredStoreView[]> {
-    await this.assertFoodDrive(foodDriveId);
+    if (await this.isPast(foodDriveId)) {
+      return (await this.stores(viewer, foodDriveId))
+        .filter(({ status }) => status === 'unanswered')
+        .map(({ id, name, address, centerId }) => ({ id, name, address, centerId }));
+    }
     const participations = new Map(
       (await this.participations.findByFoodDrive(foodDriveId)).map((one) => [one.storeId, one]),
     );
@@ -113,7 +118,15 @@ export class PrismaFoodDriveReader implements FoodDriveReader {
         signature.at,
       ]),
     );
-    return (await this.centerNames(viewer)).map(({ id, name }) => {
+    const names = await this.centerNames(viewer);
+    const managing = (await this.participations.findByFoodDrive(foodDriveId)).map(
+      ({ managingCenterId }) => managingCenterId,
+    );
+    const ofThatTime = new Set([...validations.keys(), ...managing]);
+    const centers = (await this.isPast(foodDriveId))
+      ? names.filter(({ id }) => ofThatTime.has(id))
+      : names;
+    return centers.map(({ id, name }) => {
       const validatedAt = validations.get(id);
       return { centerId: id, name, ...(validatedAt !== undefined && { validatedAt }) };
     });
@@ -225,6 +238,18 @@ export class PrismaFoodDriveReader implements FoodDriveReader {
         'The products of a food drive are known once it starts.',
       );
     }
+  }
+
+  /** It was closed once: what the directory became since is not its business. */
+  private async isPast(foodDriveId: string): Promise<boolean> {
+    const row = await connectionOf(this.database).foodDrive.findUnique({
+      where: { id: foodDriveId },
+      select: { status: true },
+    });
+    if (!row) {
+      throw new DomainError('food-drive-not-found', `There is no food drive "${foodDriveId}".`);
+    }
+    return row.status === 'finished' || row.status === 'correcting';
   }
 
   private async assertFoodDrive(id: string): Promise<void> {

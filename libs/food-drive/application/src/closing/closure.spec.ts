@@ -68,7 +68,14 @@ async function setup(status: 'preparation' | 'running' | 'finished' = 'running')
       reason: 'Nothing left',
       completedBy: 'account',
     });
-  const approve = new ApproveClosure(transaction, foodDrives, participations, progresses, clock);
+  const approve = new ApproveClosure(
+    transaction,
+    foodDrives,
+    participations,
+    progresses,
+    directory,
+    clock,
+  );
   const drive = async () => (await foodDrives.findById('drive-2027'))?.toSnapshot();
   const saved = async () => (await drive())?.status;
   const requested = async () => (await drive())?.closureRequested ?? false;

@@ -176,7 +176,7 @@ describe('the closure', () => {
       closureHistory: [{ type: 'closed' }],
     });
     expect(await historyOf('north')).toHaveLength(1);
-    expect(await statusOf('shop')).toBeUndefined();
+    expect(await statusOf('shop')).toBe('unanswered');
     expect(await weighed()).toBe(0);
   });
 
