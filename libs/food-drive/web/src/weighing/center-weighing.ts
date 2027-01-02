@@ -6,7 +6,7 @@ import { BASKET_STORE, type Basket, type BasketHandle } from './basket-store.js'
 import { RefusedWeighing } from './refused-weighing.js';
 import { StorePicker } from './store-picker.js';
 import { StoreWeighings } from './store-weighings.js';
-import { type Abandonment, WeighingQueue } from './weighing-queue.js';
+import { type Settled, WeighingQueue } from './weighing-queue.js';
 import { WeighingEntry } from './weighing-entry.js';
 
 /** What a center weighs, one store at a time. */
@@ -270,9 +270,9 @@ export class CenterWeighing {
     document.getElementById('queued-title')?.focus();
   }
 
-  protected tellSettled(result: Exclude<Abandonment, { outcome: 'kept' }>): void {
+  protected tellSettled(result: Settled): void {
     this.settled.set(result.outcome === 'abandoned'
-      ? `Le lot est abandonné : il ne compte pas.${result.other ? ` Le passage n° ${result.other.number} reste enregistré.` : ''}`
+      ? `Le lot est abandonné : il ne compte pas.${result.other ? ` Le passage n° ${result.other.number} ne change pas.` : ''}`
       : `Le serveur avait déjà ce lot : passage n° ${result.passage.number}${result.passage.cancelled ? ', annulé depuis' : ''}. Rien n’est perdu.`);
     afterNextRender(() => document.getElementById('queue-settled')?.focus(), { injector: this.injector });
   }

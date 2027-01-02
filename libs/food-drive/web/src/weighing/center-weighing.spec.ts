@@ -79,9 +79,9 @@ let page: HTMLElement;
 let focused: boolean[];
 let computer: InMemoryBasketStore;
 const pending = () => [...computer.queues.values()].flat();
-const passage = (url: string, number: number, cancelled = false) => ({
+const passage = (url: string, number: number, cancelled = false, kilograms = 12) => ({
   id: url.split('/').at(-1)!, number, recordedAt: '2027-01-10T12:00:00Z',
-  lines: [{ productId: 'rice', productCode: 'D000214', productFamilyId: 'grains', kilograms: 12 }],
+  lines: [{ productId: 'rice', productCode: 'D000214', productFamilyId: 'grains', kilograms }],
   ...(cancelled ? { cancellation: { reason: 'Erreur', at: '2027-01-10T12:10:00Z' } } : {}),
 });
 const tick = async () => { await new Promise((resolve) => setTimeout(resolve)); fixture.detectChanges(); };
@@ -338,8 +338,8 @@ describe('a lot', () => {
   });
 
   describe('that was refused, and that somebody abandons', () => {
-    const refuse = async (code: string) => {
-      await weigh('D000214', '12');
+    const refuse = async (code: string, kilograms = '12') => {
+      await weigh('D000214', kilograms);
       await click('Enregistrer ce lot (1 produit)');
       const request = sent();
       request.flush({ code }, { status: 422, statusText: 'test' });
@@ -398,15 +398,50 @@ describe('a lot', () => {
       expect(text()).not.toContain('abandonné');
     });
 
+    it('does not trust the identity alone: a lot kept before the conflicts were marked', async () => {
+      // As the version before kept it: refused for a conflict, and nothing says so.
+      const url = await refuse('weighing-already-recorded', '50');
+      const [key, [{ basket, refusal }]] = [...computer.queues.entries()][0] as [string, [QueuedWeighing]];
+      computer.queues.set(key, [{ basket, refusal: refusal! }]);
+      openPageAgain();
+      await open();
+
+      await click('Abandonner ce lot');
+      await click('Oui, abandonner ce lot');
+      await answer('stores/market/weighings', [passage(url, 3, false, 30)]);
+      // 50 kg here, 30 kg there: nothing leaves, and nothing says that all is well.
+      expect(pending()).toHaveLength(1);
+      expect(pending()[0]!.basket.lines[0]!.kilograms).toBe(50);
+      expect(text()).not.toContain('Rien n’est perdu');
+      expect(text()).toContain('Un passage existe déjà avec un autre contenu');
+      expect(text()).toContain('Le passage déjà enregistré ne change pas.');
+      expect(document.activeElement?.id).toContain('refused-question-');
+
+      // Asked again, with what is now known.
+      await click('Oui, abandonner ce lot');
+      await answer('stores/market/weighings', [passage(url, 3, false, 30)]);
+      expect(pending()).toHaveLength(0);
+      expect(text()).toContain('Le passage n° 3 ne change pas.');
+    });
+
+    it('knows the same lot once the server has rounded it up', async () => {
+      const url = await refuse('food-drive-entry-closed', '12,3');
+      await click('Abandonner ce lot');
+      await click('Oui, abandonner ce lot');
+      await answer('stores/market/weighings', [passage(url, 3, false, 13)]);
+      await answer('stores/market/weighings', [passage(url, 3, false, 13)]);
+      expect(text()).toContain('Le serveur avait déjà ce lot : passage n° 3. Rien n’est perdu.');
+    });
+
     it('takes a conflicting copy away, and says that the recorded passage stays', async () => {
       const url = await refuse('weighing-already-recorded');
       await click('Abandonner ce lot');
       expect(text()).toContain('Le passage déjà enregistré ne change pas.');
       await click('Oui, abandonner ce lot');
-      await answer('stores/market/weighings', [passage(url, 3)]);
-      await answer('stores/market/weighings', [passage(url, 3)]);
+      await answer('stores/market/weighings', [passage(url, 3, false, 5)]);
+      await answer('stores/market/weighings', [passage(url, 3, false, 5)]);
       expect(pending()).toHaveLength(0);
-      expect(text()).toContain('Le lot est abandonné : il ne compte pas. Le passage n° 3 reste enregistré.');
+      expect(text()).toContain('Le lot est abandonné : il ne compte pas. Le passage n° 3 ne change pas.');
     });
   });
 

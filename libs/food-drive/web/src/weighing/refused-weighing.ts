@@ -1,6 +1,6 @@
 import { afterNextRender, Component, computed, inject, Injector, input, output, signal } from '@angular/core';
 import type { QueuedWeighing } from './basket-store.js';
-import type { Abandonment, WeighingQueue } from './weighing-queue.js';
+import type { Settled, WeighingQueue } from './weighing-queue.js';
 
 /** A lot that the server refused. It stays on this computer until somebody settles it. */
 @Component({
@@ -78,7 +78,7 @@ export class RefusedWeighing {
   readonly queue = input.required<WeighingQueue>();
   readonly retried = output<void>();
   /** It left this computer, one way or the other. */
-  readonly settled = output<Exclude<Abandonment, { outcome: 'kept' }>>();
+  readonly settled = output<Settled>();
 
   private readonly injector = inject(Injector);
   protected readonly isAsking = signal(false);
@@ -120,6 +120,12 @@ export class RefusedWeighing {
     this.isChecking.set(false);
     if (result.outcome === 'kept') {
       this.isStillHere.set(true);
+      return;
+    }
+    if (result.outcome === 'conflict') {
+      // The question has just changed: it is read, and answered, again.
+      this.isStillHere.set(false);
+      this.focus('question');
       return;
     }
     this.settled.emit(result);
