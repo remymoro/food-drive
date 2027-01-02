@@ -33,7 +33,11 @@ export {
   MarkNotificationRead,
   type MarkNotificationReadCommand,
 } from './mark-notification-read.js';
-export type { Notification, NotificationRepository } from './ports/notification.repository.js';
+export type {
+  Notification,
+  NotificationRepository,
+  Reminder,
+} from './ports/notification.repository.js';
 export { NotifyCentersOfStart } from './preparation/notify-centers-of-start.js';
 export { ReassignStore, type ReassignStoreCommand } from './participation/reassign-store.js';
 export { RemindCenter, type RemindCenterCommand } from './participation/remind-center.js';

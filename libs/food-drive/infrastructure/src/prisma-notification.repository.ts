@@ -1,4 +1,4 @@
-import type { Notification, NotificationRepository } from '@food-drive/food-drive-application';
+import type { Notification, NotificationRepository, Reminder } from '@food-drive/food-drive-application';
 import { connectionOf, type Database } from '@food-drive/shared-infrastructure';
 import { COLUMN_TYPE } from './notification-type.js';
 
@@ -13,7 +13,7 @@ export class PrismaNotificationRepository implements NotificationRepository {
   }
 
   /** The food drive is locked meanwhile: two reminders never take the same number. */
-  async addAgain({ centerId, foodDriveId, type, at }: Notification): Promise<void> {
+  async addReminder({ centerId, foodDriveId, type, at }: Reminder): Promise<void> {
     const { notification } = connectionOf(this.database);
     const about = { centerId, foodDriveId, type: COLUMN_TYPE[type] };
     const earlier = await notification.count({ where: about });
