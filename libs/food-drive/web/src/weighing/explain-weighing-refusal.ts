@@ -9,7 +9,6 @@ const REFUSALS: Record<string, string> = {
   'product-not-found': 'Un produit de ce lot n’est pas dans la liste de la collecte.',
   'weight-out-of-range': 'Un poids doit être au-dessus de 0 et de 2 000 kg au plus.',
   'weighing-already-cancelled': 'Ce passage est déjà annulé.',
-  'weighing-conflict': 'Un autre contenu est déjà enregistré pour ce lot. Vérifiez la liste des passages avant de continuer.',
   'weighing-not-found': 'Ce passage n’existe plus.',
   'reason-required': 'Écrivez ce qui s’est passé.',
   'not-allowed': 'Vous n’êtes pas autorisé à faire cette action.',
@@ -40,6 +39,11 @@ const NOT_RECORDED = [
  */
 export function endsDoubt(error: unknown): boolean {
   return NOT_RECORDED.includes(codeOf(error) ?? '');
+}
+
+/** The server has this lot already, with something else in it. */
+export function isRecordedOtherwise(error: unknown): boolean {
+  return ['weighing-already-recorded', 'weighing-conflict'].includes(codeOf(error) ?? '');
 }
 
 export function explainWeighingRefusal(error: unknown): string {

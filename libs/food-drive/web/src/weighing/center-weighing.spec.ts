@@ -362,6 +362,31 @@ describe('a lot that is left before it is recorded', () => {
     expect([...computer.kept.values()][0]!.isInDoubt).toBe(false);
   });
 
+  it('says that the server has it with another content, and gives what is left a new identity', async () => {
+    await start();
+    await enter('D000214');
+    await enter('12');
+    await enter('D000418');
+    await enter('7');
+    await click('Enregistrer ce lot (2 produits)');
+    const first = sent();
+    first.flush({ code: 'weighing-already-recorded' }, { status: 422, statusText: 'test' });
+    await tick();
+    await answer('stores/market/weighings', []);
+    expect(text()).toContain('Un passage est déjà enregistré pour ce lot, avec un autre contenu.');
+    expect(text()).not.toContain('Rien n’est enregistré');
+
+    page.querySelector<HTMLButtonElement>('button[aria-label^="Retirer Riz"]')!.click();
+    await tick();
+    await click('Enregistrer ce lot (1 produit)');
+    const second = sent();
+    expect(second.request.url).not.toBe(first.request.url);
+    second.flush({ number: 2 });
+    await tick();
+    await answer('stores/market/weighings', []);
+    expect(text()).toContain('Passage n° 2 enregistré');
+  });
+
   it('stays hidden from another account of the same computer', async () => {
     await start();
     await enter('D000214');

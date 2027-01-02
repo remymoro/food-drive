@@ -3,7 +3,7 @@ import { afterNextRender, Component, computed, DestroyRef, effect, ElementRef, i
 import { recordedWeighingSchema, type ProductView } from '@food-drive/food-drive-contract';
 import { firstValueFrom } from 'rxjs';
 import type { Basket, BasketHandle, BasketLine } from './basket-store.js';
-import { endsDoubt, explainWeighingRefusal, isRefused } from './explain-weighing-refusal.js';
+import { endsDoubt, explainWeighingRefusal, isRecordedOtherwise, isRefused } from './explain-weighing-refusal.js';
 import { findProduct, readKilograms } from './read-entry.js';
 
 const SCAN = 'Visez le code-barres avec la douchette, ou tapez le code puis « Suivant ».';
@@ -275,6 +275,8 @@ export class WeighingEntry implements OnInit {
 
   protected remove(line: BasketLine): void {
     this.lines.update((lines) => lines.filter((other) => other !== line));
+    // What is left is another lot: the server may already know the one before.
+    this.weighingId = crypto.randomUUID();
     void this.keep();
     this.say('good', `${line.product.name}, ${this.shown(line)} : retiré de ce lot.`);
     this.focusField();
@@ -319,7 +321,16 @@ export class WeighingEntry implements OnInit {
       if (this.isGone) {
         return;
       }
-      if (wasInDoubt && isRefused(error) && !endsDoubt(error)) {
+      if (isRecordedOtherwise(error)) {
+        this.isInDoubt.set(false);
+        void this.keep();
+        this.say(
+          'error',
+          'Un passage est déjà enregistré pour ce lot, avec un autre contenu. Comparez avec la liste des passages, puis retirez d’ici ce qui est déjà enregistré.',
+        );
+        // The list on the screen may be older than this weighing.
+        this.recorded.emit();
+      } else if (wasInDoubt && isRefused(error) && !endsDoubt(error)) {
         this.say(
           'error',
           'On ne sait pas encore si ce lot est enregistré. Réessayez : il ne sera pas compté deux fois.',
