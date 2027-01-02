@@ -52,6 +52,9 @@ function show(
   };
 }
 
+const buttonOf = (row: Element, label: string) =>
+  [...row.querySelectorAll('button')].find((button) => button.textContent?.trim() === label);
+
 const tick = async (fixture: { detectChanges: () => void }) => {
   await new Promise((resolve) => setTimeout(resolve));
   fixture.detectChanges();
@@ -131,7 +134,10 @@ describe('the survey of the stores', () => {
       (b) => b.textContent?.trim() === 'Valider à sa place',
     )!;
     validateNorth.click();
-    validateNorth.click();
+    await tick(fixture);
+    const confirmNorth = buttonOf(northRow, 'Oui, valider la liste')!;
+    confirmNorth.click();
+    confirmNorth.click();
     await tick(fixture);
 
     const validateReq = api.expectOne('/api/food-drives/drive/centers/north/store-list/validate');
@@ -174,6 +180,8 @@ describe('the survey of the stores', () => {
     )!;
     validate.click();
     await tick(fixture);
+    buttonOf(northRow, 'Oui, valider la liste')!.click();
+    await tick(fixture);
     const inFlight = api.expectOne('/api/food-drives/drive-1/centers/north/store-list/validate');
 
     fixture.componentRef.setInput('foodDriveId', 'drive-2');
@@ -183,5 +191,77 @@ describe('the survey of the stores', () => {
 
     expect(northRow.querySelector('[role=alert]')).toBeNull();
     expect(refusedCount).toBe(1);
+  });
+
+  describe('before validating for a center', () => {
+    const open = async () => {
+      const shown = show(
+        [store('a', 'north', 'participates'), store('b', 'south', 'participates')],
+        [
+          { centerId: 'north', name: 'North' },
+          { centerId: 'south', name: 'South' },
+        ],
+        [
+          { id: 'north', actions: ['remind', 'validate-store-list'] },
+          { id: 'south', actions: ['validate-store-list'] },
+        ],
+      );
+      document.body.append(shown.page);
+      const [north, south] = shown.page.querySelectorAll('li');
+      if (north === undefined || south === undefined) throw new Error('Two centers are expected.');
+      buttonOf(north, 'Valider à sa place')!.click();
+      await tick(shown.fixture);
+      return { ...shown, north, south };
+    };
+
+    it('asks first, for this center only, and sends nothing', async () => {
+      const { page, north, south } = await open();
+
+      api.expectNone(() => true);
+      expect(north.textContent).toContain('Valider la liste à la place de North ?');
+      expect(document.activeElement?.id).toBe('survey-confirm-north');
+      expect(buttonOf(north, 'Valider à sa place')).toBeUndefined();
+      expect(buttonOf(south, 'Valider à sa place')).toBeDefined();
+      page.remove();
+    });
+
+    it('sends nothing when the administrator cancels, and gives the keyboard back to the button', async () => {
+      const { fixture, page, north } = await open();
+
+      buttonOf(north, 'Annuler')!.click();
+      await tick(fixture);
+
+      api.expectNone(() => true);
+      expect(buttonOf(north, 'Oui, valider la liste')).toBeUndefined();
+      expect(document.activeElement).toBe(buttonOf(north, 'Valider à sa place'));
+      page.remove();
+    });
+
+    it('closes the question and explains when the API refuses', async () => {
+      const { fixture, page, north } = await open();
+
+      buttonOf(north, 'Oui, valider la liste')!.click();
+      await tick(fixture);
+      api
+        .expectOne('/api/food-drives/drive/centers/north/store-list/validate')
+        .flush({ code: 'store-list-incomplete' }, { status: 422, statusText: 'refused' });
+      await tick(fixture);
+
+      expect(north.querySelector('[role=alert]')?.textContent).toContain('Un magasin n’a pas encore de réponse.');
+      expect(buttonOf(north, 'Oui, valider la liste')).toBeUndefined();
+      expect(document.activeElement).toBe(north);
+      page.remove();
+    });
+
+    it('forgets the question after switching food drive', async () => {
+      const { fixture, page, north } = await open();
+
+      fixture.componentRef.setInput('foodDriveId', 'drive-2');
+      await tick(fixture);
+
+      expect(buttonOf(north, 'Oui, valider la liste')).toBeUndefined();
+      expect(buttonOf(north, 'Valider à sa place')).toBeDefined();
+      page.remove();
+    });
   });
 });
