@@ -147,6 +147,7 @@ async function weighAsACenter(page: Page): Promise<void> {
 
   // Refused once, then sent again as the very same passage.
   await page.getByRole('button', { name: 'Du même magasin' }).click();
+  await expect(page.getByLabel('Scannez un produit')).toBeFocused();
   await scan('D000214');
   await scan('5');
   await refuseOnce(page, record);
