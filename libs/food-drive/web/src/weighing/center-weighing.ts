@@ -63,7 +63,7 @@ import { WeighingEntry } from './weighing-entry.js';
           </section>
         }
       }
-      @if (!handle()?.queued()?.length && sender()?.confirmed()?.size) {
+      @if (!hasPending() && !handle()?.queued()?.length && sender()?.confirmed()?.size) {
         <h3 id="queue-result-title" class="text-lg font-bold" tabindex="-1">Envois confirmés par le serveur</h3>
       }
       @for (passage of sender()?.confirmed()?.values() ?? []; track passage) {
@@ -197,7 +197,7 @@ export class CenterWeighing {
   });
   /** A lot was left here: it is shown to the end, even if the entries were closed meanwhile. */
   protected readonly isResuming = linkedSignal(() => this.handle()?.basket !== undefined);
-  private readonly hasPending = signal(false);
+  protected readonly hasPending = signal(false);
   protected readonly isBlocked = signal(false);
   private readonly baskets = inject(BASKET_STORE);
   private readonly http = inject(HttpClient);
