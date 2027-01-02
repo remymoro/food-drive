@@ -90,7 +90,7 @@ import {
         @if (drive.status === 'preparation') {
           <fd-center-stores [foodDrive]="drive" />
         } @else {
-          <fd-center-weighing [foodDrive]="drive" [owner]="owner()" (focused)="isWeighing.set($event)" />
+          <fd-center-weighing [foodDrive]="drive" [owner]="owner()" [currentOwner]="currentOwner()" (focused)="isWeighing.set($event)" />
         }
       }
     </section>
@@ -100,6 +100,7 @@ export class CenterFoodDrives {
   readonly foodDriveId = input<string>();
   /** The signed-in account: what stays on this computer is kept apart for each one. */
   readonly owner = input.required<string>();
+  readonly currentOwner = input<() => string | undefined>(() => this.owner());
   readonly selectionChanged = output<string>();
 
   protected readonly foodDrives = httpResource(

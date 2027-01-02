@@ -1,19 +1,21 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { signal } from '@angular/core';
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { BASKET_STORE, type Basket, type BasketStore } from './basket-store.js';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { BASKET_STORE, type Basket, type BasketStore, type QueuedWeighing } from './basket-store.js';
 import { CenterWeighing } from './center-weighing.js';
 
 /** What a real computer does, without a disk. The real one is tried in apps/web-e2e. */
 class InMemoryBasketStore implements BasketStore {
   readonly kept = new Map<string, Basket>();
+  readonly queues = new Map<string, readonly QueuedWeighing[]>();
   isBroken = false;
   isReadBroken = false;
   /** Set when another tab holds the basket: calling it gives the turn back. */
   otherTab: { leave: () => void } | undefined;
 
-  async open(key: string, onBusy: () => void) {
+  async open(key: string, onBusy: () => void, until: AbortSignal) {
     if (this.isReadBroken) throw new Error('The saved lot cannot be read.');
     if (this.otherTab) {
       const { otherTab } = this;
@@ -23,7 +25,22 @@ class InMemoryBasketStore implements BasketStore {
     }
     const kept = this.kept;
     const isBroken = () => this.isBroken;
+    const queued = signal(this.queues.get(key) ?? []);
+    const change = (items: readonly QueuedWeighing[]) => {
+      if (isBroken()) throw new Error('The disk is full.');
+      this.queues.set(key, items);
+      queued.set(items);
+    };
     return {
+      queued,
+      get isOpen() { return !until.aborted; },
+      async enqueue(basket: Basket) {
+        change([...queued(), { basket: { ...basket, isInDoubt: true } }]);
+        kept.delete(key);
+      },
+      async acknowledge(id: string) { change(queued().filter(x => x.basket.weighingId !== id)); },
+      async refuse(id: string, refusal: string) { change(queued().map(x => x.basket.weighingId === id ? { ...x, refusal } : x)); },
+      async withSendLock(task: () => Promise<void>) { await task(); },
       get basket() {
         return kept.get(key);
       },
@@ -57,6 +74,12 @@ let fixture: ComponentFixture<CenterWeighing>;
 let page: HTMLElement;
 let focused: boolean[];
 let computer: InMemoryBasketStore;
+const pending = () => [...computer.queues.values()].flat();
+const passage = (url: string, number: number, cancelled = false) => ({
+  id: url.split('/').at(-1)!, number, recordedAt: '2027-01-10T12:00:00Z',
+  lines: [{ productId: 'rice', productCode: 'D000214', productFamilyId: 'grains', kilograms: 12 }],
+  ...(cancelled ? { cancellation: { reason: 'Erreur', at: '2027-01-10T12:10:00Z' } } : {}),
+});
 const tick = async () => { await new Promise((resolve) => setTimeout(resolve)); fixture.detectChanges(); };
 const text = () => page.textContent!.replace(/\s+/g, ' ');
 const button = (name: string) =>
@@ -96,7 +119,7 @@ beforeEach(() => {
   computer = new InMemoryBasketStore();
   openPage();
 });
-afterEach(() => { try { api.verify(); } finally { page.remove(); TestBed.resetTestingModule(); } });
+afterEach(() => { try { api.verify(); } finally { vi.restoreAllMocks(); page.remove(); TestBed.resetTestingModule(); } });
 
 describe('the store that a center weighs for', () => {
   it('only offers the participating stores, and warns of two with the same name', async () => {
@@ -229,36 +252,61 @@ describe('a lot', () => {
     const first = sent();
     first.flush(null, lost);
     await tick();
-    expect(message()).toContain('ce lot ne sera pas compté deux fois');
+    expect(text()).toContain('Lot gardé en attente d’envoi');
     // Nothing of the lot can change any more.
     expect(field()).toBeNull();
     expect(page.querySelector('[aria-label^="Retirer"]')).toBeNull();
 
-    await click('Réessayer d’enregistrer ce lot');
+    await click('Réessayer les envois');
     const second = sent();
     expect(second.request.url).toBe(first.request.url);
     expect(second.request.body).toEqual(first.request.body);
     second.flush({ number: 1 });
     await tick();
+    await answer('stores/market/weighings', [passage(second.request.url, 1)]);
     await answer('stores/market/weighings', []);
     expect(text()).toContain('Passage n° 1 enregistré');
   });
 
-  it('keeps the lot on the screen after a refusal, and sends the same one again', async () => {
+  it('keeps a definitively refused lot without sending it again', async () => {
     await weigh('D000214', '12');
     await click('Enregistrer ce lot (1 produit)');
-    const first = sent();
-    first.flush({ code: 'center-entry-completed' }, { status: 422, statusText: 'test' });
+    sent().flush({ code: 'center-entry-completed' }, { status: 422, statusText: 'test' });
     await tick();
-    expect(message()).toContain('Rien n’est enregistré');
-    expect(message()).toContain('Votre centre a terminé ses saisies.');
-    expect(text()).toContain('12 kg');
+    expect(text()).toContain('Votre centre a terminé ses saisies.');
+    expect(pending()[0]!.basket.lines[0]!.kilograms).toBe(12);
+    await click('Réessayer les envois');
+    api.expectNone(req => req.method === 'PUT');
+  });
+
+  it('keeps two offline lots and replays them one at a time when online', async () => {
+    const network = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    await weigh('D000214', '12');
     await click('Enregistrer ce lot (1 produit)');
-    const second = sent();
-    expect(second.request.url).toBe(first.request.url);
-    second.flush({ number: 1 });
+    await click('Du même magasin');
+    await weigh('D000418', '7');
+    await click('Enregistrer ce lot (1 produit)');
+    expect(pending()).toHaveLength(2);
+    expect(computer.kept.size).toBe(0);
+    api.expectNone(req => req.method === 'PUT');
+    network.mockReturnValue(true);
+    window.dispatchEvent(new Event('online'));
     await tick();
+    const [one, two] = pending();
+    const first = sent();
+    expect(first.request.url).toContain(one!.basket.weighingId);
+    first.flush({ number: 1 });
+    await tick();
+    await answer('stores/market/weighings', [passage(first.request.url, 1)]);
+    const second = sent();
+    expect(second.request.url).toContain(two!.basket.weighingId);
+    // The first acknowledgement refreshes the selected store's history.
     await answer('stores/market/weighings', []);
+    second.flush({ number: 2 });
+    await tick();
+    await answer('stores/market/weighings', [passage(second.request.url, 2)]);
+    await answer('stores/market/weighings', []);
+    expect(pending()).toHaveLength(0);
   });
 
   it('catches a scan when the keyboard is elsewhere', async () => {
@@ -301,21 +349,20 @@ describe('a lot that is left before it is recorded', () => {
     await click('Enregistrer ce lot (1 produit)');
     const request = sent();
     expect(request.request.url).toContain(before.weighingId);
-    expect([...computer.kept.values()][0]!.isInDoubt).toBe(true);
+    expect(pending()[0]!.basket.isInDoubt).toBe(true);
+    expect(computer.kept.size).toBe(0);
     request.error(new ProgressEvent('error'));
     await tick();
 
     openPageAgain();
     await open();
-    await answer('stores/market/weighings', []);
     expect(field()).toBeNull();
-    await click('Réessayer d’enregistrer ce lot');
     const retry = sent();
     expect(retry.request.url).toBe(request.request.url);
     retry.flush({ number: 1 });
     await tick();
-    await answer('stores/market/weighings', []);
-    expect(text()).toContain('Passage n° 1 enregistré');
+    await answer('stores/market/weighings', [passage(retry.request.url, 1)]);
+    expect(pending()).toHaveLength(0);
   });
 
   it('never starts a new lot while the previous local lot cannot be read', async () => {
@@ -386,23 +433,15 @@ describe('a lot that is left before it is recorded', () => {
     openPageAgain();
     // The entries were closed meanwhile: the server may still have kept this lot.
     await open([MARKET], []);
-    await answer('stores/market/weighings', []);
-    expect(text()).toContain('Ce lot a été envoyé, mais sa réponse s’est perdue.');
     expect(field()).toBeNull();
-    await click('Réessayer d’enregistrer ce lot');
     const second = sent();
     expect(second.request.url).toBe(first);
     second.flush({ number: 4 });
     await tick();
-    await answer('stores/market/weighings', []);
-    expect(text()).toContain('Passage n° 4 enregistré');
-    expect(button('Du même magasin')).toBeUndefined();
-    expect(field()).toBeNull();
-    await click('Voir un autre magasin');
-    await answer('possible-actions', { foodDrive: [], centers: [{ id: 'north', actions: [] }] });
-    await answer('stores', [MARKET]);
+    await answer('stores/market/weighings', [passage(first, 4, true)]);
+    expect(pending()).toHaveLength(0);
+    expect(text()).toContain('Passage n° 4 déjà annulé');
     expect(button('Peser pour ce magasin')).toBeUndefined();
-    expect(button('Voir ses pesées')).toBeDefined();
   });
 
   it('stays in doubt when a refusal says nothing of the lot', async () => {
@@ -412,54 +451,27 @@ describe('a lot that is left before it is recorded', () => {
     await click('Enregistrer ce lot (1 produit)');
     sent().error(new ProgressEvent('error'));
     await tick();
-    await click('Réessayer d’enregistrer ce lot');
+    await click('Réessayer les envois');
     sent().flush({ code: 'not-signed-in' }, { status: 401, statusText: 'test' });
     await tick();
-    expect(text()).not.toContain('Rien n’est enregistré');
-    expect(text()).toContain('On ne sait pas encore si ce lot est enregistré.');
-    expect([...computer.kept.values()][0]!.isInDoubt).toBe(true);
-
-    // The server looked for it, and has not found it: the lot can change again.
-    await click('Réessayer d’enregistrer ce lot');
+    expect(pending()[0]!.refusal).toBeUndefined();
+    await click('Réessayer les envois');
     sent().flush({ code: 'food-drive-entry-closed' }, { status: 422, statusText: 'test' });
     await tick();
-    expect(text()).toContain('Rien n’est enregistré');
-    expect([...computer.kept.values()][0]!.isInDoubt).toBe(false);
+    expect(pending()[0]!.refusal).toContain('La saisie est terminée');
   });
 
-  /** The server has the lot already, with something else in it. */
-  const sendRecordedOtherwise = async () => {
+  it('keeps a conflicting lot for verification without changing its identity', async () => {
     await start();
     await enter('D000214');
     await enter('12');
-    await enter('D000418');
-    await enter('7');
-    await click('Enregistrer ce lot (2 produits)');
+    await click('Enregistrer ce lot (1 produit)');
     const first = sent();
     first.flush({ code: 'weighing-already-recorded' }, { status: 422, statusText: 'test' });
     await tick();
-    // The list is read again: it may be older than this weighing.
-    await answer('stores/market/weighings', []);
-    return first.request.url;
-  };
-
-  it('says that the server has it with another content', async () => {
-    await sendRecordedOtherwise();
-    expect(text()).toContain('Un passage est déjà enregistré pour ce lot, avec un autre contenu.');
-    expect(text()).not.toContain('Rien n’est enregistré');
-  });
-
-  it('gives a new identity to what is left once a line is taken out', async () => {
-    const first = await sendRecordedOtherwise();
-    page.querySelector<HTMLButtonElement>('button[aria-label^="Retirer Riz"]')!.click();
-    await tick();
-    await click('Enregistrer ce lot (1 produit)');
-    const second = sent();
-    expect(second.request.url).not.toBe(first);
-    second.flush({ number: 2 });
-    await tick();
-    await answer('stores/market/weighings', []);
-    expect(text()).toContain('Passage n° 2 enregistré');
+    expect(text()).toContain('Un passage existe déjà avec un autre contenu');
+    expect(first.request.url).toContain(pending()[0]!.basket.weighingId);
+    expect(pending()[0]!.basket.lines[0]!.kilograms).toBe(12);
   });
 
   it('stays hidden from another account of the same computer', async () => {
@@ -470,6 +482,21 @@ describe('a lot that is left before it is recorded', () => {
     await open([MARKET], ['weigh'], 'another-account');
     expect(text()).toContain('De quel magasin viennent les dons ?');
     expect(computer.kept.size).toBe(1);
+  });
+
+  it('does not send an offline queue for a different account after reopening', async () => {
+    const network = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    await start();
+    await enter('D000214');
+    await enter('12');
+    await click('Enregistrer ce lot (1 produit)');
+    expect(pending()).toHaveLength(1);
+    openPageAgain();
+    network.mockReturnValue(true);
+    await open([MARKET], ['weigh'], 'another-account');
+    expect(text()).not.toContain('Passages en attente d’envoi');
+    api.expectNone(req => req.method === 'PUT');
+    expect(pending()).toHaveLength(1);
   });
 
   it('never says that it is kept when it is not', async () => {
