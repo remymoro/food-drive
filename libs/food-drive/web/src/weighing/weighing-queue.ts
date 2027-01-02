@@ -1,12 +1,13 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { signal } from '@angular/core';
-import { recordedWeighingSchema, weighingsSchema } from '@food-drive/food-drive-contract';
+import { recordedWeighingSchema, weighingsSchema, type WeighingView } from '@food-drive/food-drive-contract';
 import { firstValueFrom } from 'rxjs';
 import type { Basket, BasketHandle, QueuedWeighing } from './basket-store.js';
 import { endsDoubt, explainWeighingRefusal, isRecordedOtherwise, isRefused } from './explain-weighing-refusal.js';
 
 const FIRST_RETRY = 1_000;
 const LONGEST_RETRY = 30_000;
+const OTHER_CONTENT = 'Un passage existe déjà avec un autre contenu. Vérifiez les passages enregistrés.';
 
 export interface SentWeighing {
   number: number;
@@ -18,8 +19,13 @@ export type Abandonment =
   | { outcome: 'abandoned'; /** With a conflict, what the server keeps. */ other?: SentWeighing }
   /** The server had it all along: it counts, and nothing was thrown away. */
   | { outcome: 'recorded'; passage: SentWeighing }
+  /** The server has something else under this identity, which nobody knew: to be asked again. */
+  | { outcome: 'conflict' }
   /** The server did not say, or the disk refused: the lot is still here. */
   | { outcome: 'kept' };
+
+/** The lot left this computer, one way or the other. */
+export type Settled = Extract<Abandonment, { outcome: 'abandoned' | 'recorded' }>;
 
 /** One sender for the chosen account and food drive. The disk is its source of truth. */
 export class WeighingQueue {
@@ -67,15 +73,21 @@ export class WeighingQueue {
    * has something else under the same identity: that one stays, and only this copy leaves.
    */
   async abandon(id: string): Promise<Abandonment> {
-    let result: Abandonment = { outcome: 'kept' };
+    let result = { outcome: 'kept' } as Abandonment;
     try {
       await this.handle.withSendLock(async () => {
         const item = this.handle.queued().find(({ basket }) => basket.weighingId === id);
         if (item?.refusal === undefined || !this.canSend()) return;
         const passage = await this.findRecorded(item.basket);
         if (!this.canSend()) return;
+        if (passage && !passage.isSame && !item.isConflict) {
+          // Its identity alone proves nothing. Nobody agreed to lose the difference yet.
+          await this.handle.refuse(id, OTHER_CONTENT, true);
+          result = { outcome: 'conflict' };
+          return;
+        }
         await this.handle.acknowledge(id);
-        if (passage && !item.isConflict) {
+        if (passage?.isSame) {
           this.sent.update((previous) => new Map(previous).set(id, passage));
           result = { outcome: 'recorded', passage };
         } else {
@@ -85,14 +97,18 @@ export class WeighingQueue {
     } catch {
       // No answer, or nothing written: the lot did not move.
     }
-    if (result.outcome !== 'kept') this.onConfirmed();
+    if (result.outcome === 'abandoned' || result.outcome === 'recorded') this.onConfirmed();
     return result;
   }
 
-  private async findRecorded({ weighingId, store }: Basket): Promise<SentWeighing | undefined> {
+  private async findRecorded({ weighingId, store, lines }: Basket): Promise<(SentWeighing & { isSame: boolean }) | undefined> {
     const answer = await firstValueFrom(this.http.get(this.weighingsOf(store.id), { timeout: 15_000 }));
     const recorded = weighingsSchema.parse(answer).find(({ id }) => id === weighingId);
-    return recorded && { number: recorded.number, cancelled: recorded.cancellation !== undefined };
+    return recorded && {
+      number: recorded.number,
+      cancelled: recorded.cancellation !== undefined,
+      isSame: isSameContent(lines, recorded.lines),
+    };
   }
 
   private weighingsOf(storeId: string): string {
@@ -165,7 +181,7 @@ export class WeighingQueue {
       if (error instanceof HttpErrorResponse && [0, 401, 408, 409, 503].includes(error.status)) return false;
       if (isRefused(error) && (endsDoubt(error) || isRecordedOtherwise(error))) {
         await this.handle.refuse(id, isRecordedOtherwise(error)
-          ? 'Un passage existe déjà avec un autre contenu. Vérifiez les passages enregistrés.'
+          ? OTHER_CONTENT
           : explainWeighingRefusal(error), isRecordedOtherwise(error));
         return true;
       }
@@ -180,4 +196,11 @@ export class WeighingQueue {
     this.onConfirmed();
     return true;
   }
+}
+
+/** As the server compares: whole kilograms, rounded up, whatever the order of the lines. */
+function isSameContent(lines: Basket['lines'], recorded: WeighingView['lines']): boolean {
+  const here = lines.map(({ product, kilograms }) => `${Math.ceil(kilograms)} ${product.id}`).sort();
+  const there = recorded.map(({ productId, kilograms }) => `${kilograms} ${productId}`).sort();
+  return here.length === there.length && here.every((line, index) => line === there[index]);
 }
