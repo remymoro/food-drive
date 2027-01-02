@@ -36,7 +36,7 @@ export {
 export type {
   Notification,
   NotificationRepository,
-  Reminder,
+  Repeatable,
 } from './ports/notification.repository.js';
 export { NotifyCentersOfStart } from './preparation/notify-centers-of-start.js';
 export { ReassignStore, type ReassignStoreCommand } from './participation/reassign-store.js';

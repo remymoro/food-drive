@@ -360,6 +360,25 @@ describe("the notifications of a center", () => {
     ]);
   });
 
+  it("name the store that moved, and never the other center", async () => {
+    await test.current.query("UPDATE food_drive.food_drive SET status = 'preparation'");
+    await servers.here.reassign.execute({
+      foodDriveId,
+      storeId: "market",
+      toCenterId: "east",
+      reassignedBy: "account-secret",
+    });
+
+    const east = await read().notifications("east");
+    expect(east).toMatchObject([{ type: "store-received", storeName: "Market" }]);
+    expect(JSON.stringify(east)).not.toMatch(/north|secret/i);
+    const [latest] = await read().notifications("north");
+    expect((await read().notifications("north")).map(({ type }) => type)).toContain(
+      "store-handed-over",
+    );
+    expect(JSON.stringify(latest)).not.toMatch(/east|secret/i);
+  });
+
   it("are none for a center that was told nothing", async () => {
     expect(await read().notifications("east")).toEqual([]);
   });

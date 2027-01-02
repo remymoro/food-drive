@@ -208,6 +208,8 @@ model CenterProgressEvent {
 enum NotificationType {
   food_drive_started
   store_list_awaited
+  store_received
+  store_handed_over
 
   @@map("notification_type")
   @@schema("food_drive")
@@ -218,6 +220,8 @@ model Notification {
   centerId    String           @map("center_id")
   foodDriveId String           @map("food_drive_id")
   type        NotificationType
+  /// For a store that was received or handed over, and only then.
+  storeId     String?          @map("store_id")
   /// 1, then 2 when the center is told the same thing again.
   occurrence  Int              @default(1)
   at          DateTime         @db.Timestamptz(3)
@@ -225,7 +229,7 @@ model Notification {
   readAt      DateTime?        @map("read_at") @db.Timestamptz(3)
   foodDrive   FoodDrive        @relation(fields: [foodDriveId], references: [id], onDelete: Restrict)
 
-  /// A center is told once, unless it is reminded on purpose.
+  /// A center is told once, unless something happens again.
   @@unique([foodDriveId, centerId, type, occurrence])
   @@index([centerId])
   @@map("notification")

@@ -6,6 +6,7 @@ import type { FoodDriveRepository } from '../ports/food-drive.repository.js';
 import type { FoodDriveTransaction } from '../ports/food-drive-transaction.js';
 import { getFoodDrive } from '../get-food-drive.js';
 import { participationOf } from './participation-of.js';
+import type { NotificationRepository } from '../ports/notification.repository.js';
 import type { StoreListValidationRepository } from '../ports/store-list-validation.repository.js';
 import type { StoreParticipationRepository } from '../ports/store-participation.repository.js';
 
@@ -21,6 +22,7 @@ export interface ReassignStoreCommand {
 /**
  * For one food drive only: the store stays attached to its center in the directory. An answer
  * that was in a validated list stays closed, and a silent store opens the list that receives it.
+ * Both centers are told.
  */
 export class ReassignStore {
   constructor(
@@ -28,6 +30,7 @@ export class ReassignStore {
     private readonly foodDrives: FoodDriveRepository,
     private readonly participations: StoreParticipationRepository,
     private readonly validations: StoreListValidationRepository,
+    private readonly notifications: NotificationRepository,
     private readonly directory: Directory,
     private readonly clock: Clock,
   ) {}
@@ -68,8 +71,16 @@ export class ReassignStore {
     if (validated.includes(toCenterId) && participation.status === 'unanswered') {
       await this.openAgain(foodDriveId, toCenterId);
     }
-    participation.reassignTo(toCenterId, Signature.create(reassignedBy, this.clock.now()));
+    const signature = Signature.create(reassignedBy, this.clock.now());
+    participation.reassignTo(toCenterId, signature);
     await this.participations.save(participation);
+    const about = { foodDriveId, storeId, at: signature.at };
+    await this.notifications.addAgain({ ...about, type: 'store-received', centerId: toCenterId });
+    await this.notifications.addAgain({
+      ...about,
+      type: 'store-handed-over',
+      centerId: fromCenterId,
+    });
   }
 
   /** The center answers for the store that it receives. What it validated before stays closed. */

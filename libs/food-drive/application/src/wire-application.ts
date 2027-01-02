@@ -87,7 +87,15 @@ export function wireApplication({
     remind: new RemindCenter(transaction, drives, lists, notifications, directory, clock),
     pending: new ListPendingCenters(drives, lists, directory),
     correct: new CorrectStoreAnswer(transaction, drives, stores, directory, clock),
-    reassign: new ReassignStore(transaction, drives, stores, lists, directory, clock),
+    reassign: new ReassignStore(
+      transaction,
+      drives,
+      stores,
+      lists,
+      notifications,
+      directory,
+      clock,
+    ),
     productsBeforeStart: new ListProductsBeforeStart(drives, directory),
     start: new StartFoodDrive(transaction, drives, stores, catalogs, directory, clock, events),
     add: new AddStoreDuringFoodDrive(

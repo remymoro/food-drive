@@ -1,4 +1,4 @@
-import type { Notification, NotificationRepository, Reminder } from '@food-drive/food-drive-application';
+import type { Notification, NotificationRepository, Repeatable } from '@food-drive/food-drive-application';
 import { connectionOf, type Database } from '@food-drive/shared-infrastructure';
 import { COLUMN_TYPE } from './notification-type.js';
 
@@ -12,15 +12,21 @@ export class PrismaNotificationRepository implements NotificationRepository {
     });
   }
 
-  /** The food drive is locked meanwhile: two reminders never take the same number. */
-  async addReminder({ centerId, foodDriveId, type, at }: Reminder): Promise<void> {
+  /** The food drive is locked meanwhile: two of them never take the same number. */
+  async addAgain(added: Repeatable): Promise<void> {
     const { notification } = connectionOf(this.database);
+    const { centerId, foodDriveId, type, at } = added;
     const about = { centerId, foodDriveId, type: COLUMN_TYPE[type] };
     const earlier = await notification.count({ where: about });
-    await notification.create({ data: { ...about, at, occurrence: earlier + 1 } });
+    const storeId = 'storeId' in added ? added.storeId : null;
+    await notification.create({ data: { ...about, at, storeId, occurrence: earlier + 1 } });
   }
 
-  async hasUnread({ centerId, foodDriveId, type }: Omit<Notification, 'at'>): Promise<boolean> {
+  async hasUnread({
+    centerId,
+    foodDriveId,
+    type,
+  }: Pick<Notification, 'centerId' | 'foodDriveId' | 'type'>): Promise<boolean> {
     const unread = await connectionOf(this.database).notification.count({
       where: { centerId, foodDriveId, type: COLUMN_TYPE[type], readAt: null },
     });

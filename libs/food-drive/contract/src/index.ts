@@ -113,6 +113,7 @@ export const notificationsSchema = z.array(z.object({
   type: z.string().min(1),
   foodDriveId: id,
   foodDriveName: z.string().min(1),
+  storeName: z.string().min(1).optional(),
   at: z.iso.datetime({ offset: true }),
   readAt: z.iso.datetime({ offset: true }).optional(),
 }));

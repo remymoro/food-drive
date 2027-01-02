@@ -220,4 +220,17 @@ describe('CenterNotifications', () => {
       'Votre liste de magasins est attendue pour «\u00a0Collecte 2027\u00a0».',
     );
   });
+
+  it('names the store that the center receives, or no longer has', async () => {
+    await answer('/api/notifications', []);
+    button('Notifications')!.click();
+    await tick();
+    await answer('/api/notifications', [
+      { ...started, type: 'store-received', storeName: 'Halle' },
+      { ...started, id: '11', type: 'store-handed-over', storeName: 'Marché' },
+    ]);
+
+    expect(page.textContent).toContain('Le magasin «\u00a0Halle\u00a0» vous est confié');
+    expect(page.textContent).toContain('Le magasin «\u00a0Marché\u00a0» est confié à un autre centre');
+  });
 });

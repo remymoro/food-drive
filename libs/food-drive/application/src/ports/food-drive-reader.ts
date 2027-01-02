@@ -87,6 +87,8 @@ export interface NotificationView {
   type: Notification['type'];
   foodDriveId: string;
   foodDriveName: string;
+  /** The store that it is about, with its name of today. */
+  storeName?: string;
   at: string;
   /** Absent as long as the center has not marked it as read. */
   readAt?: string;

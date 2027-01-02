@@ -6,7 +6,7 @@ import {
   ReassignStore,
   ValidateStoreList,
 } from '../index.js';
-import { surveySetup } from '../testing/index.js';
+import { InMemoryNotificationRepository, surveySetup } from '../testing/index.js';
 
 const command = { foodDriveId: 'drive-2027', centerId: 'center-1', validatedBy: 'manager-1' };
 const answer = {
@@ -43,6 +43,7 @@ async function setup(options?: Parameters<typeof surveySetup>[0]) {
       foodDrives,
       participations,
       validations,
+      new InMemoryNotificationRepository(),
       directory,
       clock,
     ),
