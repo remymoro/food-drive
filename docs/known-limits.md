@@ -13,6 +13,12 @@ drives of the same year.
 The directory is not locked. A center that leaves it while an action runs is seen by
 the next action only.
 
+## The stores that never answered before this was written down
+
+The first closure of a food drive writes down its silent stores, with their center of that day.
+The food drives that were closed before received the stores of the day of the migration: a store
+created in between is among them. They were all invented.
+
 ## Listeners only write in the database
 
 An event is published inside the transaction of the action that caused it. The action

@@ -19,6 +19,13 @@ export class PrismaDirectory implements Directory {
     return store?.centerId;
   }
 
+  async stores(): Promise<{ id: string; centerId: string }[]> {
+    return connectionOf(this.database).store.findMany({
+      select: { id: true, centerId: true },
+      orderBy: { id: 'asc' },
+    });
+  }
+
   async products(): Promise<DirectoryProduct[]> {
     const rows = await connectionOf(this.database).product.findMany({ orderBy: { id: 'asc' } });
     return rows.map(({ id, code, name, productFamilyId }) => ({
