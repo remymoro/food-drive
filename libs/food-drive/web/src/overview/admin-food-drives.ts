@@ -295,6 +295,7 @@ import {
           <fd-admin-stores
             [foodDriveId]="drive.id"
             [actions]="storeActions()"
+            [centerActions]="centerActions()"
             [lists]="surveyedLists()"
             (changed)="refresh()"
             (refused)="actions.reload()"
@@ -338,6 +339,8 @@ export class AdminFoodDrives {
   /** None while the start is being confirmed: the stores must not move meanwhile. */
   protected readonly storeActions = computed(() =>
     this.actions.hasValue() && !this.starting() ? this.actions.value().foodDrive : []);
+  protected readonly centerActions = computed(() =>
+    this.actions.hasValue() && !this.starting() ? this.actions.value().centers : []);
   /** The survey is over at the start: its progress is no longer shown. */
   protected readonly surveyedLists = computed(() =>
     this.selected()?.status === 'preparation' && this.storeLists.hasValue() ? this.storeLists.value() : undefined);
