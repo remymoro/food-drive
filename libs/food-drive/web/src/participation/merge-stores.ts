@@ -91,6 +91,7 @@ const REFUSALS: Record<string, string> = {
   'store-list-incomplete': 'Un magasin n’a pas encore de réponse. Répondez pour chacun avant de valider.',
   'store-list-closed': 'Votre liste est validée. Pour changer une réponse, demandez à l’administrateur.',
   'store-list-already-validated': 'Votre liste de magasins est déjà validée.',
+  'reminder-not-read': 'Ce centre n’a pas encore lu la relance précédente.',
   'reason-required': 'Écrivez la raison.',
   'reason-too-long': 'La raison est trop longue.',
   'not-allowed': 'Vous n’êtes pas autorisé à effectuer cette action.',
